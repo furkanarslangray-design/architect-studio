@@ -1,15 +1,15 @@
-# PROJECT-SUMMARY — AI Principal Architect (v2.2.0)
+# PROJECT-SUMMARY — AI Principal Architect (v2.3.0)
 
-Yeni geliştirici devir teslim notu. Son güncelleme: 2026-11-24.
+Yeni geliştirici devir teslim notu. Son güncelleme: 2026-11-29.
 
 ## 1. Proje nerede?
 
 **Klasör:** `/home/furkanarslangray/architect-studio` (bu çalışma kopyasında worktree)
 **Branch:** `mvp` / `main` (çalışma dalı `freebuff/frontend-temizleme-ve-frontend-spec-olu-turma`)
-**Durum:** v2.2.0 — Nx monorepo, sohbet motoru, morluto/rea köprüsü ve arayüz sözleşmesi
-tamamlandı; `architect init`, `/api/reverse` güvenlik sınırları ve sözleşme testleri
-eklendi; test/typecheck yeşil. Studio arayüzü kod olarak depoda yok, sözleşmesi
-`FRONTEND_SPEC.md`.
+**Durum:** v2.3.0 — Nx monorepo, sohbet motoru, morluto/rea köprüsü, MCP güvenlik
+sertleştirmesi ve sınırlı önbellekler tamamlandı; `architect init`, `/api/reverse`
+güvenlik sınırları ve sözleşme testleri eklendi; test/typecheck yeşil. Web arayüzü
+kaldırıldı: depo bir MCP sunucusu, HTTP API ve CLI olarak çalışır.
 
 ```bash
 pnpm install
@@ -65,17 +65,15 @@ idea / ArchState / repository
   paketleri ve manifest aynı kataloğu kullanır. Doğrulayıcılar dilden bağımsız yapısal
   kontroller yapar.
 
-### Frontend (kod yok, sözleşme var)
+### Web arayüzü kaldırıldı (v2.3.0)
 
-- `web/index.html`, `web/app.js`, `web/styles.css` **kaldırıldı**; `packages/app/src/server.ts`
-  yalnızca HTTP API sunar; statik dosya yokken `GET /` `200` + `application/json` ile
-  `api-only` karşılama yanıtı verir (ad, sürüm, `FRONTEND_SPEC.md` referansı, `/api/*` uçları).
-- Yerine kök dizinde `FRONTEND_SPEC.md`: 5 bölüm — ürün özeti/akışlar, 11 ekran ve
-  bileşen/etkileşim listesi, tasarım sistemi (HEX token'lar, tipografi, dark/light,
-  layout, responsive), tüm uçların istek/yanıt sözleşmesi, hata + yüklenme durumları.
-- Arayüz yeni uç istemiyor; sözleşme mevcut backend ile birebir eşleşiyor. Frontend
-  yazılacaksa aynı üç yol (`web/index.html`, `web/app.js`, `web/styles.css`) yeniden
-  doldurulur, backend'e dokunulmaz.
+- `web/`, `FRONTEND_SPEC.md`, `e2e/` ve Playwright yapılandırması **silindi**; sistem
+  MCP sunucusu + HTTP API + CLI olarak çalışır.
+- `packages/app/src/server.ts` yalnızca API sunar; statik dosya katmanı ve `/js/*`
+  yolları yoktur. `GET /` `200` + `application/json` ile karşılama yanıtı verir
+  (ad, sürüm, `mode: "api"`, aktif `/api/*` uçları).
+- Arayüz istemcileri artık MCP araçlarını (`architect_generate`, `architect_preview`,
+  `architect_validate`, `architect_reverse_engineer`) veya HTTP API'yi kullanır.
 
 ### Tersine mühendislik (REA)
 
@@ -83,8 +81,8 @@ idea / ArchState / repository
 - Kaynaklar: kök/workspace `package.json`, `prisma/schema.prisma`, Compose dosyaları,
   ADR'ler ve UI bileşen dosyaları.
 - Çıktı `sanitizeState` + `validateState`'ten geçer; bulgular/uyarılar raporlanır.
-- CLI `--reverse`, API `POST /api/reverse`, MCP aracı ve arayüz `ReverseForm` aynı modülü
-  kullanır.
+- CLI `--reverse`, API `POST /api/reverse` ve MCP `architect_reverse_engineer` aynı
+  modülü kullanır.
 - Entity'siz projelerde Prisma generator'ı generic `Item` modeline düşer.
 
 ### Multi-Sandbox Runner
@@ -172,12 +170,13 @@ idea / ArchState / repository
   `x-task-count`, `x-entities`, `x-tokenizer`, `x-locale`) da şemalı.
 - `packages/app/tests/contract.test.ts`: her uç pozitif senaryoyla, 8 hata senaryosu `code`
   ile doğrulanır; state hem sözleşme şemasından hem `core.safeParseState`'ten geçer;
-  `FRONTEND_SPEC.md` §4'teki uç listesi `ENDPOINTS` ile **iki yönlü** karşılaştırılır.
+  `ENDPOINTS` listesi sunucunun gerçek rotalarıyla eşleşir.
 - Testler iki gerçek uyuşmazlık yakaladı ve spec düzeltildi: `locales` düz string değil
   `[{ id, label }]` nesneleridir; paket `wave` alanı sayı değil string grup kimliğidir
   (`"wave-0"`). Ayrıca `temp-dir` sürücüsünde `workspace` boş dönebilir.
-- Yeni hata kodları: `path_not_allowed` (400), `reverse_busy` (429), `reverse_timeout`
-  (504), `reverse_disabled` (403) — hepsi `FRONTEND_SPEC.md` §5 tablosunda.
+- Hata kodları: `path_not_allowed` (400), `reverse_busy` (429), `reverse_timeout`
+  (504), `reverse_disabled` (403) — hepsi `packages/app/src/contract.ts` `ERROR_CODES`
+  listesinde.
 
 #### `architect init` (`packages/app/src/init.ts`)
 
@@ -320,7 +319,7 @@ architect-studio/
 ├─ Dockerfile / .env.example / LICENSE
 ├─ .github/workflows/ci.yml
 ├─ examples/architecture.json
-├─ README.md / PROJECT-SUMMARY.md / FRONTEND_SPEC.md
+├─ README.md / PROJECT-SUMMARY.md / OPEN-ISSUES.md
 ├─ docs/mcp.md
 └─ packages/
    ├─ core/        # state, diff, i18n, tokenizer, metrics, task-packet
@@ -338,7 +337,7 @@ architect-studio/
 
 | Kontrol | Sonuç |
 |---|---|
-| `pnpm test` | 8 proje, 41 dosya, 338/338 test geçti |
+| `pnpm test` | 8 proje, 45 dosya, 358/358 test geçti |
 | Deterministik ZIP | 5 test: iki koşu aynı hash/bayt, sabit tarih+mod, store/deflate, `REPRODUCIBLE=1` |
 | `doctor --write` | 5 test: state oluşturma, tazeleme, bozuk JSON/şema onarımı, özel `--state` yolu |
 | `architect doctor` | 15 test: temiz repo, eklenen düğüm/alan, silinen entity/alan, bozuk state, çıkış 0/1/2, `--json` |
@@ -347,7 +346,7 @@ architect-studio/
 | Şema sürümleme | 12 test: `version` eksik → 1 + uyarı (`parseStateReport` / `safeParseStateReport` uyarıyı taşır), `version: 99` → `UnsupportedStateVersionError`, `safeParseState` alan hatası, `archState@1` JSON Schema sabitleri, sayı-olmayan sürüm reddi |
 | Proje/revizyon deposu | 18 test: proje oluşturma, iki revizyon + ilkine dönüş (state birebir), revizyon tavanı, dosyadan yeniden açma, bozuk yola bellek fallback'i, paket kaydı, iki worker sürecinin aynı dosyaya 20 revizyon yazması; HTTP akışı `201`/`404`/`400 invalid_name`/`invalid_state`; CLI `list/show/save/restore`, `--db=` biçimi ve çıkış 1/2 kodları |
 | Korpus şema uyumu | 25 test: 11 korpus dosyası zod `ArchStateSchema` ile parse edilir, zorunlu alanlar (node/edge/decision/entity/field) açıkça kontrol edilir, `ARCH_STATE_JSON_SCHEMA` required listeleri zod davranışıyla karşılaştırılır |
-| Sözleşme testleri | 19 test: 10 ucun şeması, 8 hata kodu, ZIP başlıkları, migrasyon uyarısının `stateWarnings` / `X-State-Warnings` olarak görünmesi, `FRONTEND_SPEC.md` ↔ `ENDPOINTS` iki yönlü |
+| Sözleşme testleri | 17 test: uç şemaları, 8 hata kodu, ZIP başlıkları ve migrasyon uyarısının `stateWarnings` / `X-State-Warnings` olarak görünmesi |
 | `architect init` | 13 test: config + 3 istemci dosyası + AGENTS.md bloğu; ikinci koşu hiçbir şey yazmıyor |
 | Artımlı reverse | 391 dosyalık fixture cold 104,9 ms → warm medyan 16,3 ms (**6,4x**); depo 60,3 → 9,5 ms (6,3x); manifest düzenlenince `cacheHit: false` |
 | SSE iş akışı | `POST /api/reverse/jobs` → `scan/rea/merge/validate/done`; `GET .../events` `text/event-stream`; geç bağlanma geçmişi alır |
@@ -360,7 +359,7 @@ architect-studio/
 | CLI reverse | mevcut repo analizi → geçerli `ArchState` + paket |
 | API reverse (HTTP) | `POST /api/reverse { useRea: true }` gerçek fixture'da `200`, `rea.engine: "rea"`, 4 REA bulgusu, 1 artifact |
 | 8 dil | katalog parity + yerelleştirilmiş doküman/manifest doğrulaması |
-| API | preview/generate/reverse/sandbox/sandboxes/chat/rea uçları testli; `GET /` `200` `api-only` karşılama JSON'u döner |
+| API | preview/generate/reverse/sandbox/sandboxes/chat/rea uçları testli; `GET /` `200` API karşılama JSON'u döner |
 | MCP | dört araç, ZIP yazımı, hata içerikleri ve `useRea` testli; `pnpm mcp` stdio girişi gerçek `initialize` + `tools/list` ile testli |
 | Güvenlik | zod 4.6.7 + vitest 5.1.2 (GHSA yamaları), sandbox `shell: false` argv yürütme testi, MCP tarayıcı el sıkışması |
 | Sohbet | TR/EN niyetler, tip çıkarımı, mikroservis bölme, LLM fallback ve `/api/chat` testli |
@@ -369,18 +368,15 @@ architect-studio/
 | Paket alias'ları + sınır | Tüm paketler `@architect-studio/*` adıyla ve `src/index.ts` genel girişiyle import edilir; derin/göreli çapraz import ve uygulama→tooling bağımlılığı testle yasak; `implicitDependencies` kaldırıldı |
 | Prompt-injection sınırı | Web sonuçları tek `<untrusted web results>` bloğunda, her satır `source_url` + `retrieved_at` taşır; talimat benzeri satırlar `[flagged]` ile işaretlenir ama atılmaz; kaynaksız dış düğümler nota yazılır (4 test) |
 | Eval koşum takımı | `pnpm eval` kayıtlardan anahtarsız 2/2 vaka geçti (ort. 294 token); eksik kayıt açık hata, `--record` yerel OpenAI-uyumlu stub'a karşı HTTP üzerinden doğrulandı (6 test) |
-| Web arayüzü | `web/index.html|styles.css|app.js`: 10 görünüm, Mermaid, SSE reverse, sandbox konsolu, 8 dil, koyu/açık tema; `GET /` HTML + CSP, `app.js`/`styles.css` 200; tarayıcıda preview → diyagram SVG, 3 entity, 18 metrik, sohbetle alan ekleme ve TR'ye canlı dil geçişi doğrulandı (4 test) |
+| MCP güvenliği | Katı zod şemaları, `REVERSE_ROOTS` izin listesi, yasak dizin reddi, çıktı yolu kısıtlaması, zaman aşımı ve maskelenmiş hata testleri (`packages/mcp/tests/security.test.ts`) |
 | OpenAPI reverse | `components.schemas`/Swagger `definitions` entity'lere dönüşür; tip eşlemesi (uuid/int/float/decimal/datetime/json) ve `$ref` ilişkileri (2 test) |
 | Şema migrasyonu | `PRAGMA user_version` + sıralı migrasyon çerçevesi; `schemaVersion` 1 olarak damgalanır, dosya yeniden açıldığında veri korunur (1 test) |
 | CLI yardımı | `--help`/`-h` her alt komutta çalışır (`doctor --help` artık çıkış 0), `--version` kök sürümü yazar (3 test) |
 | README diyagramları | README.md ve README.tr.md'deki 22 Mermaid bloğu jsdom + mermaid.parse ile doğrulandı (2 test) |
 | Canlı arama | DuckDuckGo anahtarsız yolu gerçek ağa karşı denendi (`kubernetes` → 3 sonuç, URL döndü) |
 
-Test dağılımı: core 44 (5 dosya), generators 10, validators 10, packager 53 (5 dosya),
-app 176 (22 dosya: app, server, chat, web-search, pipeline, eval, eval-record,
-module-boundaries, web-ui, readme-diagrams, cli-help, store-schema, stress, contract,
-reverse-guard, reverse-queue, reverse-jobs, init, doctor, store, projects, projects-cli),
-reverse 26 (4 dosya: index, rea, cache, openapi), sandbox 12, mcp 7.
+Test dağılımı: core 47, generators 10, validators 12, packager 53, app 177, reverse 26,
+sandbox 12, mcp 21 — toplam **358 test, 45 dosya**.
 
 ## 8. Kalan sınırlar (bilinçli)
 
@@ -389,13 +385,12 @@ reverse 26 (4 dosya: index, rea, cache, openapi), sandbox 12, mcp 7.
   JavaScript tarafında retry döngüsü yok); kümeleme, migrasyon çerçevesi veya uzak veritabanı
   yoktur.
 - Rate limit süreç başına; çok örnekli dağıtımda paylaşılmaz.
-- **Studio arayüzü kod olarak yok:** `FRONTEND_SPEC.md` sözleşme; `GET /` arayüz dosyası
-  yokken `200` `api-only` karşılama JSON'u döner, tüm `/api/*` uçları çalışır.
+- **Birlikte gelen web arayüzü yok:** depo MCP sunucusu, HTTP API ve CLI sunar;
+  `GET /` uç listesiyle API karşılama JSON'u döner.
 - Görev metinleri şablon; LLM yalnızca state üretir. Kabul kriterleri hedef repoda
   çalıştırılmaz.
 - Sandbox `podman`/`docker` sürücüleri imajın önceden çekilmiş olmasını bekler; Docker
   soketi konteyner içinde ayrıca verilmelidir.
-- Tarayıcı E2E (Playwright) yok; indirme akışı HTTP seviyesinde test edilir.
 - Web araması anahtarsız modda DuckDuckGo instant-answer kalitesine bağlıdır.
 - Tam OpenAPI/AsyncAPI meta-şema doğrulaması yerine yapısal kontroller kullanılır.
 - `rea` köprüsü Node `^22.23.4 || ^24.22.1 || >=26.12.1` ister; aksi halde yerleşik
@@ -403,8 +398,8 @@ reverse 26 (4 dosya: index, rea, cache, openapi), sandbox 12, mcp 7.
 - `/api/reverse` kimlik doğrulaması istemez: loopback dışına açıldığında `REVERSE_ROOTS`
   zorunludur, yoksa uç `403 reverse_disabled` döner. Kuyruk ve süre bütçeleri süreç içidir,
   çok örnekli dağıtımda paylaşılmaz.
-- Sözleşmenin kaynağı `packages/app/src/contract.ts` şemalarıdır; uç listesi testle
-  `FRONTEND_SPEC.md` §4 ile karşılaştırılır. Spec'i güncellemeden uç eklemek/kaldırmak
+- Sözleşmenin kaynağı `packages/app/src/contract.ts` şemalarıdır; sözleşme testleri
+  gerçek yanıtları bu şemalara karşı doğrular. Şemayı güncellemeden uç eklemek/kaldırmak
   `pnpm test`'i kırar.
 
 ## 9. Yeni geliştirici için ilk adımlar
@@ -412,13 +407,12 @@ reverse 26 (4 dosya: index, rea, cache, openapi), sandbox 12, mcp 7.
 1. `pnpm test && pnpm typecheck` (Nx önbelleği ile hızlı).
 2. `pnpm nx graph` ile 9 projenin bağımlılık haritasını gör.
 3. `pnpm dev`; `curl -s localhost:3000/api/health` ve `POST /api/preview` ile API'yi dene.
-4. `FRONTEND_SPEC.md`'ye göre `web/index.html|app.js|styles.css` yaz (backend'e dokunmadan).
+4. `docs/mcp.md` ile MCP istemcisini bağla; dört aracı gerçek bir istemciden dene.
 5. `pnpm nx g @architect-studio/workspace-plugin:package <ad> --dry-run` ile yeni paket
    iskeletini gör.
 6. `pnpm generate -- --reverse . --use-rea --sandbox auto` ile REA + sandbox akışını gör.
 7. `pnpm mcp` ve `docs/mcp.md` ile bir MCP istemcisine bağlan.
 8. Sonraki iyileştirme adayları:
-   - Playwright ile gerçek indirme/dil E2E testi.
    - Tam OpenAPI/AsyncAPI meta-şema doğrulaması (ajv + spec şemaları).
    - Sandbox içinde `install + test` çalıştıran paket doğrulama profilleri.
    - REA'da OpenAPI/SQL kaynaklarından ek entity çıkarımı.

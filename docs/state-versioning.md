@@ -58,7 +58,7 @@ Uyarılar sessizce yutulmaz:
 - [ ] `examples/corpus/` içine eski sürümden bir state eklendi ve
       `UPDATE_CORPUS=1 pnpm nx run packager:test` ile snapshot yenilendi (diff gerekçelendirildi).
 - [ ] `docs/state-versioning.md` tablosu ve `PROJECT-SUMMARY.md` güncellendi.
-- [ ] `FRONTEND_SPEC.md` içinde sürümden etkilenen yanıt alanları varsa güncellendi.
+- [ ] `packages/app/src/contract.ts` şemaları sürümden etkilenen alanlarla güncellendi.
 
 ## Hata davranışı
 

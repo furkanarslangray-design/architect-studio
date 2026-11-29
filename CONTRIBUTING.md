@@ -54,9 +54,8 @@ those edges.
 
 ## Conventions
 
-- Public HTTP behaviour is a contract: update `packages/app/src/contract.ts`, its schema tests
-  and the matching section of `FRONTEND_SPEC.md` together. The spec/`ENDPOINTS` parity test
-  fails otherwise.
+- Public HTTP behaviour is a contract: update `packages/app/src/contract.ts` together with
+  its schema tests and the MCP tool schemas in `packages/mcp/src/security.ts`.
 - Keep generated documents and error strings localized through `packages/core/src/i18n`.
 - Do not send API keys to disk, logs or generated packages.
 - Keep the README, `README.tr.md` and `PROJECT-SUMMARY.md` in sync when user-visible behaviour

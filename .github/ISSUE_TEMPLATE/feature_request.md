@@ -35,4 +35,4 @@ assignees: ""
 
 ## Additional context
 
-<!-- Links, examples, related issues. Note if the change would alter the FRONTEND_SPEC contract. -->
+<!-- Links, examples, related issues. Note if the change would alter the HTTP/MCP contract. -->

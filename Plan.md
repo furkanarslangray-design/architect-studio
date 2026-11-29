@@ -1,5 +1,9 @@
 # Plan — sonraki adımlar (implementasyon planı)
 
+> **Not (v2.3.0):** Web arayüzü, `FRONTEND_SPEC.md` ve Playwright kurulumu kaldırıldı;
+> sistem MCP sunucusu + HTTP API + CLI olarak çalışır. Bu dosyadaki arayüz maddeleri
+> tarihsel plan kaydıdır.
+
 **Durum:** §1–§12 arasındaki maddelerin **tamamı uygulandı** (2026-11-28 itibarıyla);
 ayrıca CPU/RAM optimizasyonu yapıldı ve CI (verify + docker) yeşile alındı. Bu dosya plan
 ve uygulama notlarıdır; bilinen eksikler `OPEN-ISSUES.md` içinde tutulur.

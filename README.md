@@ -1,12 +1,12 @@
 <div align="center">
 
-# AI Principal Architect — v2.2.0
+# AI Principal Architect — v2.3.0
 
 **Turn an idea — or an existing repository — into a verified, low-token agent package that coding agents can build from.**
 
 [![CI](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-24.22.1-339933?logo=node.js&logoColor=white)](.nvmrc)
-[![Tests](https://img.shields.io/badge/tests-325%20passed-brightgreen)](README.md#tests)
+[![Tests](https://img.shields.io/badge/tests-358%20passed-brightgreen)](README.md#tests)
 [![Nx](https://img.shields.io/badge/Nx-24-143055?logo=nx&logoColor=white)](https://nx.dev)
 [![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white)](pnpm-lock.yaml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
@@ -24,9 +24,8 @@ build from with a low token budget.
   artifacts, task packets and a ZIP out.
 - **Local-first.** The server binds `127.0.0.1` by default and the only network call is
   the LLM request you configure (demo mode needs none).
-- **No UI in this repository.** The Studio front end is written separately against
-  [`FRONTEND_SPEC.md`](FRONTEND_SPEC.md); this repo is the API, CLI, MCP server and
-  library.
+- **MCP-first.** The pipeline is exposed as an MCP stdio server (four tools) and, for
+  local use, as a CLI and HTTP API. There is no bundled web UI.
 
 ## Contents
 
@@ -56,7 +55,6 @@ flowchart TB
         I1["Idea (natural language)"]
         I2["ArchState JSON"]
         I3["Existing repository"]
-        I4["Studio UI (separate repo)"]
     end
 
     subgraph Interfaces
@@ -88,7 +86,6 @@ flowchart TB
     I1 --> C1
     I2 --> C3
     I3 --> C2
-    I4 --> A2
     A1 --> C4
     A2 --> C4
     A3 --> C4
@@ -101,15 +98,15 @@ flowchart TB
     C4 --> O3
 ```
 
-The two interfaces share one pipeline (`packages/app/src/pipeline.ts`); the CLI and the
-HTTP server therefore produce byte-identical packages for the same input.
+All interfaces share one pipeline (`packages/app/src/pipeline.ts`); the CLI, HTTP server
+and MCP tools therefore produce byte-identical packages for the same input.
 
 ### Request lifecycle
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant U as Client (UI / CLI / MCP agent)
+    participant U as Client (CLI / API / MCP agent)
     participant S as HTTP server
     participant R as Rate limit + body limit
     participant P as runPipeline
@@ -248,7 +245,7 @@ pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extr
 |---|---|
 | **Stream ZIP** | Node `Readable` + backpressure; the archive is never buffered whole. A 24 MB package profile is verified in tests. |
 | **8 languages** | `tr`, `en`, `de`, `es`, `fr`, `pt`, `ja`, `zh`; API errors and generated documents follow the selected language. |
-| **Studio contract** | No UI code lives in the repo; 11 screens, the component/interaction list, design tokens and the full API contract are in [`FRONTEND_SPEC.md`](FRONTEND_SPEC.md). |
+| **Hardened MCP** | Strict input schemas, reverse-path allowlists, output confinement, per-call timeouts and masked failures in `packages/mcp/src/security.ts`. |
 | **REA** | `repoToState` derives an `ArchState` from `package.json`, workspaces, Prisma, `docker-compose`, ADRs and component files; an optional `morluto/rea` bridge adds binary/bundle findings. |
 | **Multi-Sandbox** | `temp-dir`, `bwrap`, `podman`, `docker`, `firejail`, `systemd-run`; auto-detection and safe fallback. |
 | **Projects** | SQLite-backed project, revision and package history with a WAL database that several processes can write to. |
@@ -385,7 +382,7 @@ target so a downstream agent does not mix managers.
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/` | `api-only` welcome JSON when no UI is bundled (`name`, `version`, `mode`, `spec`, `endpoints`) |
+| GET | `/` | API welcome JSON (`name`, `version`, `mode`, `endpoints`) |
 | GET | `/api/health` | `{ ok, version }` |
 | GET | `/api/version` | Version, tokenizer and languages |
 | GET | `/api/i18n?locale=tr` | Message catalog |
@@ -428,19 +425,7 @@ Old states are upgraded by `parseStateReport`. Warnings are surfaced instead of 
 body), and the CLI prints `State migration: …` on stderr so `--preview` JSON on stdout
 stays machine-readable.
 
-### UI contract (`FRONTEND_SPEC.md`)
-
-The Studio UI is not part of this repository; its contract lives at the repo root:
-
-- **5 sections:** product summary/flows, screen + component/interaction list, design system
-  (HEX palette, typography, dark/light, layout, responsive), the full API contract, and
-  error and loading states.
-- **11 screens/components:** `IdeaComposer`, `ArchitectureCanvas` (Mermaid), `EntityTable`,
-  `ChatPanel`, `TaskBoard`, `MetricsGrid`, `ValidationPanel`, `ArtifactExplorer`,
-  `ReverseForm`, `SandboxPanel`, `SettingsDrawer`.
-- Contract tests compare the endpoint list in `FRONTEND_SPEC.md` §4 with `ENDPOINTS` in
-  `packages/app/src/contract.ts` in both directions; adding or removing an endpoint breaks
-  the test.
+### Architecture chat
 
 The architecture chat (`POST /api/chat`) applies natural-language commands (`add Redis
 cache`, `add a status field to the Order entity`, `split into microservices`) to the
@@ -479,8 +464,8 @@ flowchart LR
 
 Directories such as `node_modules`, `.git`, `dist`, `build`, `out`, `coverage`, `vendor`,
 `target` and files above 512 KB are skipped. The result is validated with `validateState`
-and can be packaged directly. CLI: `--reverse <dir>`, API: `POST /api/reverse`, UI:
-`ReverseForm` (`FRONTEND_SPEC.md` §2.2).
+and can be packaged directly. CLI: `--reverse <dir>`, API: `POST /api/reverse`, MCP:
+`architect_reverse_engineer`.
 
 ### morluto/rea bridge
 
@@ -523,9 +508,11 @@ child process are all skipped, and the response reports `cacheHit: true`.
   ADRs, 380 components) went from cold **104.9 ms** to a warm median of **16.3 ms** = 6.4x;
   this repo (125 files) 60.3 ms → 9.5 ms = 6.3x.
 - **CPU/RAM optimization:** a single directory walk, `mtimeMs` from the `stat` result, a
-  content-digest memo (4096 entries), an in-process result memo (4 entries) and a `skipped`
-  list capped at 200. Cold **110.5 → 52.9 ms**, warm **18.7 → 5.8 ms**, file reads on the
-  warm path **12 → 0**, heap flat at ~11–13 MB.
+  content-digest memo (4096 entries), an in-process result memo (LRU, 8 entries, 5-minute
+  TTL) and a `skipped` list capped at 200. Cold **110.5 → 52.9 ms**, warm **18.7 → 5.8 ms**,
+  file reads on the warm path **12 → 0**, heap flat at ~11–13 MB.
+- Tokenizer lookups (LRU, 2,000 entries, 30-minute TTL) and Mermaid rendering (per-state
+  `WeakMap`) use the same bounded-memo approach.
 
 ### Progress stream (SSE)
 
@@ -633,8 +620,8 @@ flowchart TD
 | `firejail` | Process jail | Firejail |
 | `systemd-run` | Transient systemd scope | systemd user session |
 
-CLI `--sandbox <type>` / `--sandbox-command <cmd>`, API `POST /api/sandbox` and the UI
-`SandboxPanel` all use the same drivers. `GET /api/sandboxes` lists the installed engines
+CLI `--sandbox <type>` / `--sandbox-command <cmd>`, API `POST /api/sandbox` and the MCP
+`architect_validate` tool all use the same drivers. `GET /api/sandboxes` lists the installed engines
 and their versions. A version probe is a health check, so it is capped at 2 s and a timed-out
 probe kills the whole process tree (POSIX process group): an installed but hanging binary
 reports itself unavailable instead of stalling the request or the test run.
@@ -650,7 +637,7 @@ sequenceDiagram
     participant A as Coding agent / scanner
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.2.0), capabilities
+    M-->>A: serverInfo (2.3.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -662,14 +649,18 @@ build step is needed, and a test performs the real `initialize` + `tools/list` h
 through `pnpm mcp` so an automated scanner sees the same tool surface. Configuration
 examples for Claude Code, Cursor, OpenCode and Freebuff: [`docs/mcp.md`](docs/mcp.md).
 
+Tool inputs are validated with strict zod schemas; reverse paths must fall inside
+`REVERSE_ROOTS` (default: the current directory), forbidden directories are rejected,
+output paths stay under the working directory or temp dir, calls time out, and failures
+are returned with masked messages (`packages/mcp/src/security.ts`).
+
 ## Web search
 
 An optional search layer runs before `ideaToState`. With provider `auto` it uses
 `TAVILY_API_KEY` or `BRAVE_API_KEY` when present, otherwise the keyless DuckDuckGo
 instant-answer API. Results are added to the prompt as a context block capped at 4,000
 characters. CLI `--web-search --search-provider <auto|tavily|brave|duckduckgo>`, body field
-`webSearch: true`, and the `SettingsDrawer`/`IdeaComposer` toggle in the UI
-(`FRONTEND_SPEC.md` §2.2).
+`webSearch: true`, and the `architect_generate` / `architect_preview` MCP tools.
 
 ## Language support (i18n)
 
@@ -847,35 +838,39 @@ flowchart LR
 ## Tests
 
 ```bash
-pnpm test        # nx run-many -t test — 338 tests, 41 files, 8 packages
+pnpm test        # nx run-many -t test — 358 tests, 45 files, 8 packages
 pnpm typecheck   # nx run-many -t typecheck — 9 projects
 pnpm build       # typecheck + test
 ```
 
 | Package | Tests |
 |---|---|
-| core | 44 |
+| core | 47 |
 | generators | 10 |
-| validators | 10 |
+| validators | 12 |
 | packager | 53 |
-| app | 176 |
+| app | 177 |
 | reverse | 26 |
 | sandbox | 12 |
-| mcp | 7 |
+| mcp | 21 |
 
 Coverage: core/state/diff/task-packet, 8-language i18n, generators, validators, packager,
 stream ZIP memory profile, a 54-node stress run + fuzz + concurrent downloads, the HTTP API,
 reverse engineering (REA envelope + fake CLI), chat intents, sandbox drivers, web search,
 MCP tools and the projects CLI. Contract tests (`packages/app/tests/contract.test.ts`)
-validate every endpoint against `packages/app/src/contract.ts`, bind the ZIP headers and
-compare the endpoint list in `FRONTEND_SPEC.md` §4 with `ENDPOINTS` in both directions.
-Store tests cover the file/memory modes and two worker processes writing one database.
+validate every endpoint against `packages/app/src/contract.ts` and bind the ZIP headers.
+Security tests cover the MCP path allowlists, output confinement and timeouts; fuzz and
+concurrency tests cover the chat engine, validators and parallel previews. Store tests
+cover the file/memory modes and two worker processes writing one database. Every README
+Mermaid block is parsed through the real renderer under jsdom by
+`packages/app/tests/readme-diagrams.test.ts`.
 
 ### Module boundaries
 
 Packages are imported only through their public entry point
 (`@architect-studio/core`, `…/generators`, `…/packager`, `…/validators`, `…/reverse`,
-`…/sandbox`): `tsconfig.base.json` maps each name to `packages/<pkg>/src/index.ts` and
+`…/sandbox`, `…/sandbox/types`): `tsconfig.base.json` maps each name to
+`packages/<pkg>/src/index.ts` and
 `vitest.config.ts` mirrors the mapping for tests. `implicitDependencies` is gone from every
 `project.json`. `packages/app/tests/module-boundaries.test.ts` enforces three rules without
 an eslint dependency: no deep import (`@architect-studio/core/src/diff` fails), no relative
@@ -906,19 +901,6 @@ packages each one reproducibly and compares the file list, every file's SHA-256 
 numeric metrics against `packages/packager/tests/__snapshots__/corpus.json`. Refresh
 intentionally with `UPDATE_CORPUS=1 pnpm nx run packager:test` and commit the snapshot next
 to the change that caused it.
-
-## Web UI
-
-The studio shell ships as three static files (`web/index.html`, `web/styles.css`,
-`web/app.js`) with no build step, so `GET /` serves it directly and the CSP stays
-`default-src 'self'`. Ten hash-routed views cover composer, architecture (Mermaid),
-chat, tasks, quality, artifacts, reverse (SSE progress), sandbox, settings and status;
-the eight-language catalogue is loaded from `GET /api/i18n`, the theme follows
-`prefers-color-scheme` and `architect.theme`, and the BYOK key lives in a memory-only
-variable — never in storage, cookies or the URL. `packages/app/tests/web-ui.test.ts`
-asserts the serving contract, the palette tokens and that all API paths the shell uses
-exist, while `packages/app/tests/readme-diagrams.test.ts` parses every README Mermaid
-block through the real renderer under jsdom.
 
 ## Docker
 
@@ -958,11 +940,10 @@ projection of it, and the README is updated *from* the code — never the other 
 
 | Location | Value | Rule |
 |---|---|---|
-| `package.json` → `version` | `2.2.0` | Source of truth |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.2.0` | Served by `/`, `/api/health`, `/api/version` |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.2.0` | Reported in the MCP handshake |
+| `package.json` → `version` | `2.3.0` | Source of truth |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.3.0` | Served by `/`, `/api/health`, `/api/version` |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.3.0` | Reported in the MCP handshake |
 | This README title, badge and [Tests](#tests) table | follows the code | No independent number |
-| `FRONTEND_SPEC.md` response examples | `2.2.0` | Illustrative payloads |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Private workspace packages; never published, never the release number |
 
 Internal packages stay at `0.1.0` on purpose: they are consumed by relative path, are
@@ -996,12 +977,11 @@ the code, the README is wrong — fix the README in the same change.
   history is global to the database file, not per user.
 - **Single process.** Persistence is a SQLite file (WAL) that several processes may write,
   but there is no clustering, migrations framework or remote database.
-- **No UI code:** `web/*` was removed and replaced by the `FRONTEND_SPEC.md` contract;
-  `GET /` returns an `api-only` welcome JSON when no UI bundle exists.
+- **No bundled UI:** the repository ships the MCP server, HTTP API and CLI only;
+  `GET /` returns the API welcome JSON with its route list.
 - Task text is templated per node kind; the LLM only produces the state.
 - Acceptance criteria are generated, not executed against the target codebase.
 - The sandbox isolates command execution; `podman`/`docker` images must already be pulled.
-- There is no browser E2E (Playwright); the download flow is tested at the HTTP level.
 - Web search falls back to keyless DuckDuckGo in `auto` mode; result quality depends on the
   provider.
 - The `rea` CLI requires Node `^22.23.4 || ^24.22.1 || >=26.12.1`; on older Node the bridge
@@ -1054,7 +1034,6 @@ Token counts use a real BPE tokenizer (`gpt-tokenizer`).
 
 ## Design and plan
 
-- [`FRONTEND_SPEC.md`](FRONTEND_SPEC.md) — Studio UI contract (screens, design system, API, error states)
 - [`docs/state-versioning.md`](docs/state-versioning.md) — `ArchState` version contract and migration
 - [`docs/mcp.md`](docs/mcp.md) — MCP tools and client configurations
 - [`PROJECT-SUMMARY.md`](PROJECT-SUMMARY.md) — developer handover notes

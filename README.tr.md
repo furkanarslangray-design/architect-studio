@@ -2,13 +2,13 @@
 
 <div align="center">
 
-# AI Principal Architect — v2.2.0
+# AI Principal Architect — v2.3.0
 
 **Bir fikri — veya mevcut bir depoyu — kodlama ajanlarının düşük token ile inşa edebileceği doğrulanmış bir ajan paketine çevirir.**
 
 [![CI](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-24.22.1-339933?logo=node.js&logoColor=white)](.nvmrc)
-[![Tests](https://img.shields.io/badge/tests-338%20passed-brightgreen)](README.md#tests)
+[![Tests](https://img.shields.io/badge/tests-358%20passed-brightgreen)](README.md#tests)
 [![Nx](https://img.shields.io/badge/Nx-24-143055?logo=nx&logoColor=white)](https://nx.dev)
 [![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white)](pnpm-lock.yaml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
@@ -23,8 +23,8 @@ OpenCode/Cursor/Claude gibi ajanların düşük token bütçesiyle inşa edebile
   artifact'lar, görev paketleri ve ZIP çıkar.
 - **Yerel öncelikli.** Sunucu varsayılan olarak `127.0.0.1`'e bağlanır; tek ağ çağrısı
   yapılandırdığın LLM isteğidir (demo modunda hiç yok).
-- **Bu depoda arayüz kodu yok.** Studio arayüzü [`FRONTEND_SPEC.md`](FRONTEND_SPEC.md)
-  sözleşmesine göre ayrı yazılır; bu depo API, CLI, MCP sunucusu ve kütüphanedir.
+- **MCP öncelikli.** Boru hattı bir MCP stdio sunucusu (dört araç) olarak ve yerel
+  kullanım için CLI ile HTTP API olarak sunulur. Birlikte gelen bir web arayüzü yoktur.
 
 ## İçindekiler
 
@@ -54,7 +54,6 @@ flowchart TB
         I1["Fikir (doğal dil)"]
         I2["ArchState JSON"]
         I3["Mevcut depo"]
-        I4["Studio arayüzü (ayrı depo)"]
     end
 
     subgraph Arayüzler
@@ -86,7 +85,6 @@ flowchart TB
     I1 --> C1
     I2 --> C3
     I3 --> C2
-    I4 --> A2
     A1 --> C4
     A2 --> C4
     A3 --> C4
@@ -99,15 +97,15 @@ flowchart TB
     C4 --> O3
 ```
 
-İki arayüz tek boru hattını (`packages/app/src/pipeline.ts`) paylaşır; aynı girdi için CLI
-ve HTTP sunucusu bayt bayt aynı paketi üretir.
+Tüm arayüzler tek boru hattını (`packages/app/src/pipeline.ts`) paylaşır; aynı girdi için
+CLI, HTTP sunucusu ve MCP araçları bayt bayt aynı paketi üretir.
 
 ### İstek yaşam döngüsü
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant U as İstemci (UI / CLI / MCP ajanı)
+    participant U as İstemci (CLI / API / MCP ajanı)
     participant S as HTTP sunucusu
     participant R as Rate limit + gövde sınırı
     participant P as runPipeline
@@ -224,9 +222,9 @@ komut şudur:
 pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extract out/package
 ```
 
-Sunucu **yalnızca HTTP API** sunar. Arayüz dosyaları yokken `GET /`, `200` +
-`application/json` ile `api-only` karşılama yanıtı döner (ad, sürüm, `FRONTEND_SPEC.md`
-referansı, aktif `/api/*` uçları); tüm `/api/*` uçları çalışır.
+Sunucu **HTTP API ve MCP stdio** sunar. `GET /`, `200` + `application/json` ile API
+karşılama yanıtı döner (ad, sürüm, `mode: "api"`, aktif `/api/*` uçları); tüm `/api/*`
+uçları çalışır.
 
 ## Boru hattı
 
@@ -249,7 +247,7 @@ referansı, aktif `/api/*` uçları); tüm `/api/*` uçları çalışır.
 |---|---|
 | **Stream ZIP** | Node `Readable` + backpressure; arşiv tek buffer'a alınmaz. 24 MB'lık paket profili testte doğrulanır. |
 | **8 dil** | `tr`, `en`, `de`, `es`, `fr`, `pt`, `ja`, `zh`; API hataları ve üretilen dokümanlar seçilen dilde. |
-| **Studio sözleşmesi** | Arayüz kodu depoda yok; 11 ekran, bileşen/etkileşim listesi, tasarım token'ları ve API sözleşmesi [`FRONTEND_SPEC.md`](FRONTEND_SPEC.md) içinde. |
+| **Sertleştirilmiş MCP** | Katı girdi şemaları, reverse yol izin listeleri, çıktı kısıtlaması, çağrı başına zaman aşımı ve maskelenmiş hatalar `packages/mcp/src/security.ts` içinde. |
 | **REA** | `repoToState`: `package.json`, workspace'ler, Prisma, `docker-compose`, ADR'ler ve bileşen dosyaları; isteğe bağlı `morluto/rea` köprüsü ikili/bundle bulguları ekler. |
 | **Multi-Sandbox** | `temp-dir`, `bwrap`, `podman`, `docker`, `firejail`, `systemd-run`; otomatik algılama ve güvenli fallback. |
 | **Projeler** | SQLite tabanlı proje, revizyon ve paket geçmişi; WAL sayesinde birden çok süreç yazabilir. |
@@ -349,7 +347,7 @@ ajan yöneticileri karıştırmaz.
 
 | Yöntem | Yol | Açıklama |
 |---|---|---|
-| GET | `/` | Arayüz yokken `api-only` karşılama JSON'u (`name`, `version`, `mode`, `spec`, `endpoints`) |
+| GET | `/` | API karşılama JSON'u (`name`, `version`, `mode`, `endpoints`) |
 | GET | `/api/health` | `{ ok, version }` |
 | GET | `/api/version` | Sürüm, tokenizer ve diller |
 | GET | `/api/i18n?locale=tr` | Mesaj kataloğu |
@@ -551,8 +549,8 @@ flowchart TD
 | `firejail` | Süreç jail'i | Firejail |
 | `systemd-run` | Geçici systemd scope | systemd kullanıcı oturumu |
 
-CLI `--sandbox <tür>` / `--sandbox-command <cmd>`, API `POST /api/sandbox` ve arayüzdeki
-`SandboxPanel` aynı sürücüleri kullanır. `GET /api/sandboxes` kurulu motorları ve
+CLI `--sandbox <tür>` / `--sandbox-command <cmd>`, API `POST /api/sandbox` ve MCP
+`architect_validate` aracı aynı sürücüleri kullanır. `GET /api/sandboxes` kurulu motorları ve
 sürümlerini listeler. Sürüm sorgusu bir sağlık kontrolüdür: 2 sn ile sınırlıdır ve zaman
 aşımında tüm süreç ağacı (POSIX süreç grubu) öldürülür; kurulu ama asılan bir ikili isteği
 veya test koşusunu bekletmek yerine kendini kullanılamaz olarak bildirir.
@@ -568,7 +566,7 @@ sequenceDiagram
     participant A as Kodlama ajanı / tarayıcı
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.2.0), capabilities
+    M-->>A: serverInfo (2.3.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -579,6 +577,11 @@ Dört araç stdio üzerinden sunulur. `pnpm mcp` sunucuyu doğrudan `tsx` ile ba
 build adımı yoktur ve bir test gerçek `initialize` + `tools/list` el sıkışmasını `pnpm mcp`
 üzerinden yapar. Claude Code, Cursor, OpenCode ve Freebuff yapılandırma örnekleri:
 [`docs/mcp.md`](docs/mcp.md).
+
+Araç girdileri katı zod şemalarıyla doğrulanır; reverse yolları `REVERSE_ROOTS` (varsayılan:
+çalışma dizini) içinde olmalıdır, yasak dizinler reddedilir, çıktı yolları çalışma dizini
+veya geçici dizin altında kalır, çağrılar zaman aşımına uğrar ve hatalar maskelenmiş
+mesajlarla döner (`packages/mcp/src/security.ts`).
 
 ## Web araması
 
@@ -758,34 +761,37 @@ flowchart LR
 ## Testler
 
 ```bash
-pnpm test        # nx run-many -t test — 338 test, 41 dosya, 8 paket
+pnpm test        # nx run-many -t test — 358 test, 45 dosya, 8 paket
 pnpm typecheck   # nx run-many -t typecheck — 9 proje
 pnpm build       # typecheck + test
 ```
 
 | Paket | Test |
 |---|---|
-| core | 44 |
+| core | 47 |
 | generators | 10 |
-| validators | 10 |
+| validators | 12 |
 | packager | 53 |
-| app | 176 |
+| app | 177 |
 | reverse | 26 |
 | sandbox | 12 |
-| mcp | 7 |
+| mcp | 21 |
 
 Kapsam: core/state/diff/task-packet, 8 dilli i18n, generator'lar, doğrulayıcılar, packager,
 stream ZIP bellek profili, 54 düğümlü stres + fuzz + eşzamanlı indirme, HTTP API, tersine
 mühendislik (REA zarfı + sahte CLI), sohbet niyetleri, sandbox sürücüleri, web arama, MCP
 araçları ve `projects` CLI. Sözleşme testleri (`packages/app/tests/contract.test.ts`) her
-ucu `packages/app/src/contract.ts` şemasına karşı doğrular, ZIP başlıklarını bağlar ve
-`FRONTEND_SPEC.md` §4'teki uç listesini `ENDPOINTS` ile iki yönlü karşılaştırır. Store
-testleri dosya/bellek modlarını ve tek veritabanına yazan iki worker sürecini kapsar.
+ucu `packages/app/src/contract.ts` şemasına karşı doğrular ve ZIP başlıklarını bağlar.
+Güvenlik testleri MCP yol izin listelerini, çıktı kısıtlamasını ve zaman aşımlarını; fuzz
+ve eşzamanlılık testleri sohbet motorunu, doğrulayıcıları ve paralel önizlemeleri kapsar.
+Store testleri dosya/bellek modlarını ve tek veritabanına yazan iki worker sürecini kapsar.
+Her README Mermaid bloğu jsdom altında gerçek renderer ile parse edilir
+(`packages/app/tests/readme-diagrams.test.ts`).
 
 ### Modül sınırları
 
 Paketler yalnızca genel giriş noktalarından import edilir (`@architect-studio/core`,
-`…/generators`, `…/packager`, `…/validators`, `…/reverse`, `…/sandbox`):
+`…/generators`, `…/packager`, `…/validators`, `…/reverse`, `…/sandbox`, `…/sandbox/types`):
 `tsconfig.base.json` her adı `packages/<pkg>/src/index.ts` dosyasına eşler, `vitest.config.ts`
 aynı eşlemeyi testler için yineler. `project.json` dosyalarındaki `implicitDependencies`
 kaldırıldı. `packages/app/tests/module-boundaries.test.ts` eslint bağımlılığı olmadan üç
@@ -815,20 +821,6 @@ tr/ja/zh başlıklar). `packages/packager/tests/corpus.test.ts` her birini tekra
 şekilde paketler ve dosya listesini, her dosyanın SHA-256'sını ve sayısal metrikleri
 `packages/packager/tests/__snapshots__/corpus.json` ile karşılaştırır. Bilinçli tazeleme:
 `UPDATE_CORPUS=1 pnpm nx run packager:test`; yeni anlık görüntüyü nedeniyle birlikte commit et.
-
-## Web arayüzü
-
-Studio kabuğu üç statik dosya olarak gelir (`web/index.html`, `web/styles.css`,
-`web/app.js`); derleme adımı yoktur, `GET /` doğrudan bu dosyayı sunar ve CSP
-`default-src 'self'` kalır. On hash yönlendirmeli görünüm composer, mimari (Mermaid),
-sohbet, görevler, kalite, artifact'lar, reverse (SSE ilerleme), sandbox, ayarlar ve
-durum ekranlarını kapsar; sekiz dilli katalog `GET /api/i18n`'den gelir, tema
-`prefers-color-scheme` ve `architect.theme` ile yönetilir, BYOK anahtarı yalnızca
-bellekteki bir değişkende tutulur — storage, çerez veya URL'e yazılmaz.
-`packages/app/tests/web-ui.test.ts` servis sözleşmesini, palet token'larını ve kabuğun
-kullandığı her API yolunun var olduğunu doğrular;
-`packages/app/tests/readme-diagrams.test.ts` README'lerdeki her Mermaid bloğunu jsdom
-altında gerçek renderer ile parse eder.
 
 ## Docker
 
@@ -867,11 +859,10 @@ README koddan güncellenir, tersi değil:
 
 | Yer | Değer | Kural |
 |---|---|---|
-| `package.json` → `version` | `2.2.0` | Tek kaynak |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.2.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.2.0` | MCP el sıkışmasında bildirilir |
+| `package.json` → `version` | `2.3.0` | Tek kaynak |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.3.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.3.0` | MCP el sıkışmasında bildirilir |
 | Bu README başlığı, rozetler ve [Testler](#testler) tablosu | kodu izler | Bağımsız sürüm numarası yok |
-| `FRONTEND_SPEC.md` yanıt örnekleri | `2.2.0` | Örnek payload |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Özel workspace paketleri; yayınlanmaz, sürüm numarası değildir |
 
 İç paketler bilinçli olarak `0.1.0` kalır: göreli yolla tüketilirler, `private: true`'dır ve
@@ -904,13 +895,12 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
   dosyasına aittir, kullanıcı başına değildir.
 - **Tek süreç.** Kalıcılık, birden çok sürecin yazabildiği bir SQLite (WAL) dosyasıdır;
   kümeleme, migrasyon çerçevesi veya uzak veritabanı yoktur.
-- **Arayüz kodu yoktur:** `web/*` silindi, yerine `FRONTEND_SPEC.md` sözleşmesi geçti;
-  `GET /` arayüz yokken `api-only` karşılama JSON'u döner.
+- **Birlikte gelen arayüz yoktur:** depo yalnızca MCP sunucusu, HTTP API ve CLI sunar;
+  `GET /` uç listesiyle birlikte API karşılama JSON'u döner.
 - Görev metinleri node türüne göre şablonlanır; LLM yalnızca state üretir.
 - Kabul kriterleri üretilir, hedef kod tabanında çalıştırılmaz.
 - Sandbox komut çalıştırma izolasyonu sağlar; `podman`/`docker` imajı önceden çekilmiş
   olmalıdır.
-- Tarayıcı E2E (Playwright) yoktur; indirme akışı HTTP seviyesinde test edilir.
 - Web araması `auto` modunda anahtarsız DuckDuckGo'ya düşer; kalite sağlayıcıya bağlıdır.
 - `rea` CLI'ı Node `^22.23.4 || ^24.22.1 || >=26.12.1` ister; eski Node'da köprü yerleşik
   analizöre düşer (`rea.engine: "static"`).
@@ -961,7 +951,6 @@ Token sayımı gerçek BPE tokenizer (`gpt-tokenizer`) ile yapılır.
 
 ## Tasarım ve plan
 
-- [`FRONTEND_SPEC.md`](FRONTEND_SPEC.md) — Studio arayüzü sözleşmesi
 - [`docs/state-versioning.md`](docs/state-versioning.md) — `ArchState` sürüm sözleşmesi ve migrasyon
 - [`docs/mcp.md`](docs/mcp.md) — MCP araçları ve istemci yapılandırmaları
 - [`PROJECT-SUMMARY.md`](PROJECT-SUMMARY.md) — geliştirici devir notu

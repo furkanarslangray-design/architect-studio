@@ -1,20 +1,23 @@
-# Açık konular — 2026-11-28 oturumu (güncellendi)
+# Açık konular — 2026-11-29 (v2.3.0)
 
-Bu dosya oturum boyunca kapatılan ve kapatılamayan hataları/eksikleri listeler.
+Bu dosya kapatılan ve kapatılamayan hataları/eksikleri listeler.
 
 ## Bu turda kapatıldı
 
 | Konu | Kanıt |
 |---|---|
-| Mermaid şemaları render edilemiyordu | `readme-diagrams.test.ts`: README.md + README.tr.md'deki **22 blok** jsdom altında `mermaid.parse` ile geçti; arayüzde de gerçek SVG render edildi |
-| `pnpm eval --record` gerçek modelle denenmemişti | `eval-record.test.ts`: yerel OpenAI-uyumlu HTTP sunucusuna karşı `--record` çalıştı, kayıt yazıldı, replay endpoint'siz geçti |
-| Canlı web arama sağlayıcıları denenmemişti | DuckDuckGo anahtarsız yolu gerçek ağa karşı denendi: `kubernetes` → 3 sonuç + URL |
-| `architect doctor --help` hata veriyordu | Ortak yardım: `--help`/`-h` her alt komutta çıkış 0; `cli-help.test.ts` 3 test |
-| CLI bayraklarında ortak yardım yoktu | `helpText(topic)` tek kaynak; init/doctor/projects/eval başlıkları + `--version` |
-| Arayüz (`FRONTEND_SPEC.md`) kodlanmamıştı | `web/index.html`, `web/styles.css`, `web/app.js`: 10 görünüm, Mermaid, SSE reverse, sandbox konsolu, 8 dil, koyu/açık tema; `web-ui.test.ts` 4 test; tarayıcıda preview → diyagram + 3 entity + 18 metrik, sohbetle `Order.priorityCount`, TR'ye canlı geçiş |
-| OpenAPI/SQL entity çıkarımı yoktu | `components.schemas`/Swagger `definitions` entity'ye dönüşür; tip eşlemesi + `$ref` ilişkileri; `openapi.test.ts` 2 test (SQL çıkarımı hâlâ yok) |
-| `node:sqlite` deneysel uyarısı | Uyarı yalnızca modül yüklenirken susturulur, dinleyiciler geri konur; çalıştırmada uyarı yok |
-| Şema migrasyon çerçevesi yoktu | `PRAGMA user_version` + sıralı `MIGRATIONS`; `schemaVersion` 1, dosya yeniden açılışta korunur; `store-schema.test.ts` |
+| MCP araç girdileri gevşek doğrulanıyordu | `packages/mcp/src/security.ts`: katı zod şemaları, `LIMITS`, maskelenmiş hatalar; `security.test.ts` |
+| Reverse yolları ve çıktı yolları sınırsızdı | `REVERSE_ROOTS` izin listesi (varsayılan cwd), yasak dizinler, çıktı yalnızca cwd/tmp altında; yol kaçışı testli |
+| MCP çağrıları süresiz kalabiliyordu | `withTimeout` ile araç başına bütçe; zaman aşımı testi |
+| Önbellekler sınırsız büyüyordu | `packages/core/src/lru.ts`; reverse sonuç memo'su 8 giriş / 5 dk, tokenizer memo'su 2.000 giriş / 30 dk, Mermaid state başına `WeakMap` |
+| Sandbox sürücüsü her açılışta yükleniyordu | Ağır sürücü `dynamic import`; kimlikler `packages/sandbox/src/types.ts` altında |
+| Test kapsamı dar boşluklar bırakıyordu | `lru`, `fuzz` (validators + chat), `concurrency`, MCP `security` testleri eklendi |
+| `architect doctor --help` hata veriyordu | Ortak yardım: `--help`/`-h` her alt komutta çıkış 0; `cli-help.test.ts` |
+| Mermaid şemaları render edilemiyordu | `readme-diagrams.test.ts`: README.md + README.tr.md blokları jsdom altında `mermaid.parse` ile geçti |
+| OpenAPI/SQL entity çıkarımı yoktu | `components.schemas`/Swagger `definitions` entity'ye dönüşür; tip eşlemesi + `$ref` ilişkileri; `openapi.test.ts` (SQL çıkarımı hâlâ yok) |
+| `node:sqlite` deneysel uyarısı | Uyarı yalnızca modül yüklenirken susturulur, dinleyiciler geri konur |
+| Şema migrasyon çerçevesi yoktu | `PRAGMA user_version` + sıralı `MIGRATIONS`; `schemaVersion` 1, yeniden açılışta veri korunur |
+| Web arayüzü bakım yükü | v2.3.0'da `web/`, `FRONTEND_SPEC.md`, `e2e/` ve Playwright yapılandırması kaldırıldı; sistem MCP sunucusu + HTTP API + CLI |
 
 ## Kapatılamayan / bilinçli kalanlar
 
@@ -23,24 +26,21 @@ Bu dosya oturum boyunca kapatılan ve kapatılamayan hataları/eksikleri listele
 2. **Tavily/Brave canlı yolları denenmedi.** Anahtar yok; yalnızca sahte `fetch` testleri
    ve DuckDuckGo canlı testi var.
 3. **Docker imajı yerelde build edilmedi.** Makinede `docker` yok; CI `docker` işi imajı
-   başarıyla derliyor (run `46137330642`).
-4. **Playwright E2E ve ajv meta-şema doğrulaması yok.** Tarayıcı akışı bu turda elle
-   (preview araçlarıyla) doğrulandı ve jsdom testleri eklendi; otomatik tarayıcı suite'i
-   ve OpenAPI/AsyncAPI şema doğrulaması eklenmedi.
+   başarıyla derliyor.
+4. **ajv meta-şema doğrulaması yok.** OpenAPI/AsyncAPI çıktıları yapısal kontrollerle
+   doğrulanır; tam meta-şema doğrulaması eklenmedi.
 5. **Sandbox `install + test` profilleri yok.** Yalnızca sürücü algılama + tek komut
    yürütme var; ağ üzerinden bağımlılık kurulumu bilinçli olarak eklenmedi.
 6. **Modül sınırı kuralı lint değil test.** `@nx/enforce-module-boundaries` yerine
-   `module-boundaries.test.ts`; editörde anlık uyarı vermez.
+   `module-boundaries.test.ts`; editörde anlık uyarı vermez. `package.json` `exports`
+   alt yolları (`/types` gibi) yasal sayılır, derin `src/` importları yasaktır.
 7. **Kümeleme / uzak veritabanı yok.** SQLite dosyası WAL + `busy_timeout` ile çok
-   süreçli yazmaya dayanıklı; şema sürümü artık izleniyor ama kümeleme yok.
-8. **Arayüz metinlerinin bir kısmı yalnızca İngilizce.** Katalogda anahtarı olan metinler
-   (`ui.preview`, `ui.chatTitle`, …) çevriliyor; gezinme/başlık gibi yeni metinler şimdilik
-   İngilizce sabit — katalog anahtarları eklenmeli.
+   süreçli yazmaya dayanıklı; şema sürümü izleniyor ama kümeleme yok.
+8. **Birlikte gelen web arayüzü yok.** Bu bilinçli bir ürün kararı: istemciler MCP
+   araçlarını veya HTTP API'yi kullanır.
 
 ## Doğrulama özeti
 
-- `pnpm typecheck` 9/9, `pnpm test` **338/338** (41 dosya, 8 paket, `--skip-nx-cache`),
-  `pnpm install --frozen-lockfile` temiz.
-- Tarayıcı: 10 görünüm yüklendi, konsol hatası yok; preview → SVG diyagram, 3 entity,
-  18 metrik, 2 görev, 17 artifact; sohbet `Order.priorityCount` ekledi; dil TR'ye geçti.
+- `pnpm typecheck` 9/9, `pnpm test` **358/358** (45 dosya, 8 paket).
+- `GET /` API karşılama JSON'u döner; `/app.js` ve `/styles.css` artık `404 not_found`.
 - Canlı DuckDuckGo: `kubernetes` → 3 sonuç.

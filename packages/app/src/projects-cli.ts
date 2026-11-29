@@ -91,7 +91,7 @@ export function runProjectsCommand(argv: string[], deps: ProjectsCommandDeps = {
     if (command === "list") {
       const projects = store.listProjects();
       if (projects.length === 0) {
-        write("No projects yet. Create one with POST /api/projects or the Studio UI.");
+        write("No projects yet. Create one with POST /api/projects.");
         return 0;
       }
       for (const project of projects) {
