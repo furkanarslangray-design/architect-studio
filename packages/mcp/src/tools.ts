@@ -1,5 +1,5 @@
 import { createWriteStream, mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { generateMermaid } from "@architect-studio/generators";
 import { validateArtifacts } from "@architect-studio/validators";
@@ -8,6 +8,19 @@ import { repoToState, repoToStateWithRea, summarizeReverse } from "@architect-st
 import { safeParseState, type ArchState } from "@architect-studio/core";
 import type { Locale } from "@architect-studio/core";
 import { runPipeline } from "../../app/src/pipeline";
+import {
+  LIMITS,
+  McpToolError,
+  generateInputSchema,
+  parseStrict,
+  previewInputSchema,
+  resolveOutputPath,
+  resolveReversePath,
+  reverseInputSchema,
+  safeFailure,
+  validateInputSchema,
+  withTimeout,
+} from "./security";
 
 export interface ToolContent {
   type: "text";
@@ -63,15 +76,14 @@ function ok(payload: unknown): ToolResult {
   return { content: [{ type: "text", text: typeof payload === "string" ? payload : JSON.stringify(payload, null, 2) }] };
 }
 
-function fail(message: string): ToolResult {
-  return { isError: true, content: [{ type: "text", text: message }] };
-}
-
 function parseStateInput(input: unknown): ArchState {
   const parsed = safeParseState(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    throw new Error(`Invalid architecture state: ${issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "schema error"}`);
+    throw new McpToolError(
+      "invalid_input",
+      `Invalid architecture state: ${issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "schema error"}`,
+    );
   }
   return parsed.data;
 }
@@ -83,7 +95,9 @@ async function buildFromInput(input: GenerateInput | PreviewInput) {
     return { state, ...(await buildPackage(state, { locale })) };
   }
   const idea = typeof input.idea === "string" ? input.idea.trim() : "";
-  if (idea.length < 3) throw new Error("Provide either a non-empty `idea` or an ArchState `state`.");
+  if (idea.length < 3) {
+    throw new McpToolError("invalid_input", "Provide either a non-empty `idea` or an ArchState `state`.");
+  }
   const result = await runPipeline(idea, {
     demo: input.demo ?? !input.apiKey,
     apiKey: input.apiKey,
@@ -111,10 +125,14 @@ function summaryOf(state: ArchState, packets: Array<{ id: string; title: string;
  * `architect_generate` — builds and verifies a complete agent package, writes
  * the ZIP to disk and returns the same summary the CLI prints.
  */
-export async function architectGenerate(input: GenerateInput): Promise<ToolResult> {
+export async function architectGenerate(rawInput: unknown): Promise<ToolResult> {
   try {
-    const built = await buildFromInput(input);
-    const outputPath = resolve(input.outputPath ?? "out/agent-package.zip");
+    const input = parseStrict(generateInputSchema, rawInput) as GenerateInput;
+    const built = await withTimeout(buildFromInput(input), LIMITS.generateTimeoutMs, "architect_generate");
+    if (built.zip.sizeBytes > LIMITS.outputBytes) {
+      throw new McpToolError("too_large", `The package exceeds the ${LIMITS.outputBytes} byte limit.`);
+    }
+    const outputPath = resolveOutputPath(input.outputPath);
     mkdirSync(dirname(outputPath), { recursive: true });
     await pipeline(built.zip.stream(), createWriteStream(outputPath));
     return ok({
@@ -132,14 +150,15 @@ export async function architectGenerate(input: GenerateInput): Promise<ToolResul
       artifacts: Object.keys(built.files).sort(),
     });
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Generation failed");
+    return safeFailure(error);
   }
 }
 
 /** `architect_preview` — the same payload as the Studio preview, without writing a ZIP. */
-export async function architectPreview(input: PreviewInput): Promise<ToolResult> {
+export async function architectPreview(rawInput: unknown): Promise<ToolResult> {
   try {
-    const built = await buildFromInput(input);
+    const input = parseStrict(previewInputSchema, rawInput) as PreviewInput;
+    const built = await withTimeout(buildFromInput(input), LIMITS.previewTimeoutMs, "architect_preview");
     return ok({
       state: built.state,
       diagram: generateMermaid(built.state),
@@ -163,34 +182,44 @@ export async function architectPreview(input: PreviewInput): Promise<ToolResult>
       ...(input.includeFiles ? { files: built.files } : {}),
     });
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Preview failed");
+    return safeFailure(error);
   }
 }
 
 /** `architect_validate` — deterministic validation for explicit files or a state. */
-export async function architectValidate(input: ValidateInput): Promise<ToolResult> {
+export async function architectValidate(rawInput: unknown): Promise<ToolResult> {
   try {
+    const input = parseStrict(validateInputSchema, rawInput) as ValidateInput;
     if (input.files && typeof input.files === "object") {
       const report = validateArtifacts(input.files, { requireTaskFiles: true });
       return ok({ validation: report });
     }
     if (input.state !== undefined) {
       const state = parseStateInput(input.state);
-      const built = await buildPackage(state, { locale: (input.locale ?? "en") as Locale });
+      const built = await withTimeout(
+        buildPackage(state, { locale: (input.locale ?? "en") as Locale }),
+        LIMITS.previewTimeoutMs,
+        "architect_validate",
+      );
       return ok({ validation: built.validation, metrics: built.metrics, artifacts: Object.keys(built.files).sort() });
     }
-    return fail("Provide `files` (a path → content map) or a `state`.");
+    throw new McpToolError("invalid_input", "Provide `files` (a path → content map) or a `state`.");
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Validation failed");
+    return safeFailure(error);
   }
 }
 
 /** `architect_reverse_engineer` — derives an ArchState from an existing repository. */
-export async function architectReverseEngineer(input: ReverseEngineerInput): Promise<ToolResult> {
+export async function architectReverseEngineer(rawInput: unknown): Promise<ToolResult> {
   try {
+    const input = parseStrict(reverseInputSchema, rawInput) as ReverseEngineerInput;
+    const target = resolveReversePath(input.path);
     const options = { maxFiles: input.maxFiles, maxDepth: input.maxDepth };
-    const result =
-      input.useRea === true ? await repoToStateWithRea(input.path, options) : repoToState(input.path, options);
+    const result = await withTimeout(
+      Promise.resolve(input.useRea === true ? repoToStateWithRea(target, options) : repoToState(target, options)),
+      LIMITS.reverseTimeoutMs,
+      "architect_reverse_engineer",
+    );
     return ok({
       summary: summarizeReverse(result),
       scannedFiles: result.scannedFiles,
@@ -209,7 +238,7 @@ export async function architectReverseEngineer(input: ReverseEngineerInput): Pro
         : {}),
     });
   } catch (error) {
-    return fail(error instanceof Error ? error.message : "Reverse engineering failed");
+    return safeFailure(error);
   }
 }
 

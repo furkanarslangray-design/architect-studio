@@ -12,8 +12,11 @@ import {
 import { createMcpServer, MCP_SERVER_VERSION } from "../src";
 
 const scratch = mkdtempSync(join(tmpdir(), "mcp-test-"));
+// Reverse engineering is allowlisted: scratch is the only readable root here.
+process.env.REVERSE_ROOTS = scratch;
 
 afterAll(() => {
+  delete process.env.REVERSE_ROOTS;
   rmSync(scratch, { recursive: true, force: true });
 });
 
@@ -21,7 +24,7 @@ describe("MCP tools", () => {
   it("creates a stdio server with the four documented tools", () => {
     const server = createMcpServer();
     expect(server).toBeTruthy();
-    expect(MCP_SERVER_VERSION).toBe("2.2.0");
+    expect(MCP_SERVER_VERSION).toBe("2.3.0");
     expect(Object.keys(TOOL_SUMMARIES)).toEqual([
       "architect_generate",
       "architect_preview",

@@ -11,15 +11,17 @@ import {
   type ToolResult,
 } from "./tools";
 
-export const MCP_SERVER_VERSION = "2.2.0";
+export const MCP_SERVER_VERSION = "2.3.0";
 
-const locale = z.string().describe("Output language: en, tr, de, es, fr, pt, ja or zh").optional();
+// The SDK enforces these shapes for transport; every handler re-validates with
+// the same bounds in `security.ts` (strict objects, unknown fields rejected).
+const locale = z.string().max(8).describe("Output language: en, tr, de, es, fr, pt, ja or zh").optional();
 const runtime = {
   demo: z.boolean().optional().describe("Use the deterministic demo producer instead of an LLM call"),
   locale,
-  apiKey: z.string().optional().describe("BYOK OpenAI-compatible key; never persisted"),
-  baseUrl: z.string().optional().describe("OpenAI-compatible base URL"),
-  model: z.string().optional().describe("Model name"),
+  apiKey: z.string().max(4_096).optional().describe("BYOK OpenAI-compatible key; never persisted"),
+  baseUrl: z.string().max(2_048).optional().describe("OpenAI-compatible base URL"),
+  model: z.string().max(200).optional().describe("Model name"),
 };
 
 /**
@@ -47,13 +49,17 @@ export function createMcpServer(): McpServer {
     server,
     "architect_generate",
     {
-      idea: z.string().optional().describe("Natural-language architecture idea"),
+      idea: z.string().max(20_000).optional().describe("Natural-language architecture idea"),
       state: z.unknown().optional().describe("Existing ArchState JSON"),
       ...runtime,
       webSearch: z.boolean().optional().describe("Augment the idea with live web search references"),
       packageManager: z.enum(["pnpm", "npm", "yarn", "bun"]).optional(),
       testRunner: z.enum(["vitest", "jest", "node"]).optional(),
-      outputPath: z.string().optional().describe("Where to write the ZIP (default out/agent-package.zip)"),
+      outputPath: z
+        .string()
+        .max(4_096)
+        .optional()
+        .describe("ZIP path inside the working directory (default out/agent-package.zip)"),
     },
     (args) => architectGenerate(args),
   );
@@ -62,7 +68,7 @@ export function createMcpServer(): McpServer {
     server,
     "architect_preview",
     {
-      idea: z.string().optional().describe("Natural-language architecture idea"),
+      idea: z.string().max(20_000).optional().describe("Natural-language architecture idea"),
       state: z.unknown().optional().describe("Existing ArchState JSON"),
       ...runtime,
       webSearch: z.boolean().optional(),
@@ -75,7 +81,7 @@ export function createMcpServer(): McpServer {
     server,
     "architect_validate",
     {
-      files: z.record(z.string(), z.string()).optional().describe("Map of artifact path to content"),
+      files: z.record(z.string().max(1_024), z.string()).optional().describe("Map of artifact path to content"),
       state: z.unknown().optional().describe("Existing ArchState JSON"),
       locale,
     },
@@ -86,9 +92,12 @@ export function createMcpServer(): McpServer {
     server,
     "architect_reverse_engineer",
     {
-      path: z.string().describe("Absolute or relative path to the repository"),
-      maxFiles: z.number().int().positive().max(20_000).optional(),
-      maxDepth: z.number().int().positive().max(32).optional(),
+      path: z
+        .string()
+        .max(4_096)
+        .describe("Repository path; must resolve inside REVERSE_ROOTS (default: working directory)"),
+      maxFiles: z.number().int().positive().max(5_000).optional(),
+      maxDepth: z.number().int().positive().max(16).optional(),
       useRea: z
         .boolean()
         .optional()
