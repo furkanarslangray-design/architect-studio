@@ -1,6 +1,21 @@
 import type { ArchState } from "@architect-studio/core";
 
+/**
+ * Repeated renders of the same state object (docs, preview, ZIP summary) reuse
+ * one string. A WeakMap keys on the state instance, so entries disappear with
+ * the state itself and the cache cannot grow with request count.
+ */
+const MERMAID_MEMO = new WeakMap<ArchState, string>();
+
 export function generateMermaid(state: ArchState): string {
+  const cached = MERMAID_MEMO.get(state);
+  if (cached !== undefined) return cached;
+  const rendered = renderMermaid(state);
+  MERMAID_MEMO.set(state, rendered);
+  return rendered;
+}
+
+function renderMermaid(state: ArchState): string {
   const ids = new Map(state.nodes.map((node) => [node.id, mermaidId(node.id)]));
   const lines = ["flowchart LR"];
 

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
-import { validateState } from "@architect-studio/core";
+import { LruCache, validateState } from "@architect-studio/core";
 import { sanitizeState, type ArchEdge, type ArchNode, type ArchState, type Decision, type Entity, type NodeKind } from "@architect-studio/core";
 import { analyzeWithRea, type ReaAnalysis, type ReaFinding, type ReaOptions } from "./rea";
 import { digestContents, fingerprintKey, isReverseCacheEnabled, readCache, reverseCacheDir, writeCache } from "./cache";
@@ -835,13 +835,12 @@ export async function repoToStateWithRea(root: string, options: ReverseOptions =
 
 /**
  * A few most recent results per process. Warm runs then skip the JSON parse of a
- * potentially large cached entry; the map is bounded so memory stays flat.
+ * potentially large cached entry. The LRU has a hard capacity and a TTL, so a
+ * server that sees many repositories does not accumulate heap.
  */
-const RESULT_MEMO_LIMIT = 4;
-const RESULT_MEMO = new Map<string, ReverseResult>();
+const RESULT_MEMO = new LruCache<string, ReverseResult>({ maxEntries: 8, ttlMs: 5 * 60_000 });
 
 function rememberResult(key: string, result: ReverseResult): void {
-  if (RESULT_MEMO.size >= RESULT_MEMO_LIMIT) RESULT_MEMO.clear();
   RESULT_MEMO.set(key, result);
 }
 
