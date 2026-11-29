@@ -1,5 +1,4 @@
-import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { readFileSync } from "node:fs";
+import { createServer as createHttpServer, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { safeParseStateReport, type ArchState } from "@architect-studio/core";
 import {
@@ -17,7 +16,6 @@ import {
   normalizeLocale,
   t,
   type Locale,
-  type MessageKey,
 } from "@architect-studio/core";
 import { buildPackage, type PackageResult } from "@architect-studio/packager";
 import { generateMermaid } from "@architect-studio/generators";
@@ -31,14 +29,17 @@ import {
 import { createJobStore, type ReverseJob, type ReverseJobEvent } from "./jobs";
 import { createProjectStore } from "./store";
 import type { ReversePhase } from "@architect-studio/reverse";
+import { isSandboxType, type SandboxType } from "@architect-studio/sandbox/types";
 import {
-  detectSandboxes,
-  isSandboxType,
-  resolveSandbox,
-  SandboxUnavailableError,
-  verifyPackage,
-  type SandboxType,
-} from "@architect-studio/sandbox";
+  MAX_BODY_BYTES,
+  HttpError,
+  applySecurityHeaders,
+  clientKey,
+  enforceRateLimit,
+  numberFromEnv,
+  readJsonBody,
+  sendJson,
+} from "./http";
 import { architectChat } from "./chat";
 import { runPipeline, type PipelineOptions, type PipelineResult } from "./pipeline";
 import { isSearchProvider, type WebSearchResult } from "./web-search";
@@ -47,8 +48,7 @@ import { parseReverseRoots, resolveReversePath, ReversePathError } from "./rever
 import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
 import { ENDPOINTS } from "./contract";
 
-const MAX_BODY_BYTES = 256 * 1024;
-export const APP_VERSION = "2.2.0";
+export const APP_VERSION = "2.3.0";
 
 type BuiltPackage = PackageResult & {
   state: ArchState;
@@ -93,11 +93,6 @@ export interface ServerOptions {
   dbPath?: string;
   /** Newest revisions kept per project (default 50). */
   maxRevisions?: number;
-}
-
-function numberFromEnv(value: string | undefined, fallback: number): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
 export function createServer(options: ServerOptions = {}) {
@@ -170,6 +165,8 @@ export function createServer(options: ServerOptions = {}) {
       }
 
       if (request.method === "GET" && request.url === "/api/sandboxes") {
+        // Driver probing spawns child processes; load it only when asked for.
+        const { detectSandboxes } = await import("@architect-studio/sandbox");
         const sandboxes = await detectSandboxes();
         sendJson(response, 200, { sandboxes });
         return;
@@ -181,54 +178,11 @@ export function createServer(options: ServerOptions = {}) {
         return;
       }
 
-      if (request.method === "GET" && request.url === "/vendor/mermaid.min.js") {
-        const source = readFileSync(join(process.cwd(), "node_modules", "mermaid", "dist", "mermaid.min.js"));
-        response.writeHead(200, {
-          "Content-Type": "application/javascript; charset=utf-8",
-          "Cache-Control": "public, max-age=86400",
-          "Content-Length": String(source.length),
-        });
-        response.end(source);
-        return;
-      }
-
-      if (request.method === "GET" && (request.url === "/app.js" || request.url === "/styles.css")) {
-        const file = request.url.slice(1);
-        const source = readStatic(join("web", file));
-        // The UI bundle is optional; a missing asset is a plain 404, not an
-        // ENOENT-driven 500 from the file system read.
-        if (source === undefined) {
-          throw new HttpError(404, { key: "error.notFound", code: "not_found" });
-        }
-        response.writeHead(200, {
-          "Content-Type": file.endsWith(".js") ? "application/javascript; charset=utf-8" : "text/css; charset=utf-8",
-          "Cache-Control": "no-store",
-          "Content-Length": String(source.length),
-        });
-        response.end(source);
-        return;
-      }
-
-      if (request.method === "GET" && (request.url === "/" || request.url === "/index.html")) {
-        // A UI is optional: when `web/index.html` exists it is served, otherwise
-        // the root answers with a machine-readable welcome payload instead of
-        // the ENOENT-driven 500 this route used to produce.
-        const html = readStatic("web/index.html");
-        if (html !== undefined) {
-          response.writeHead(200, {
-            "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "no-store",
-            "Content-Security-Policy":
-              "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:",
-          });
-          response.end(html);
-          return;
-        }
+      if (request.method === "GET" && request.url === "/") {
         sendJson(response, 200, {
           name: "architect-studio",
           version: APP_VERSION,
-          mode: "api-only",
-          spec: "FRONTEND_SPEC.md",
+          mode: "api",
           endpoints: ENDPOINTS.map((endpoint) => `${endpoint.method} ${endpoint.path}`),
         });
         return;
@@ -454,12 +408,14 @@ export function createServer(options: ServerOptions = {}) {
           });
         }
         try {
+          const { verifyPackage } = await import("@architect-studio/sandbox");
           const run = await verifyPackage(result.files, {
             sandbox: requested,
             fallback: body.fallback !== false,
           });
           sendJson(response, 200, { ...run, ...withStateWarnings(result.stateWarnings), validation: result.validation });
         } catch (error) {
+          const { SandboxUnavailableError } = await import("@architect-studio/sandbox");
           if (error instanceof SandboxUnavailableError) throw error;
           throw new HttpError(400, {
             key: "error.sandboxFailed",
@@ -572,6 +528,7 @@ export function createServer(options: ServerOptions = {}) {
         );
         return;
       }
+      const { SandboxUnavailableError } = await import("@architect-studio/sandbox");
       if (error instanceof SandboxUnavailableError) {
         sendJson(response, 400, {
           error: t(locale, "error.sandboxUnavailable", { detail: message }),
@@ -673,6 +630,7 @@ async function buildFromBody(
 async function describeSandbox(requested: unknown) {
   if (requested === undefined) return undefined;
   const type: SandboxType = isSandboxType(requested) ? requested : "auto";
+  const { resolveSandbox } = await import("@architect-studio/sandbox");
   const resolved = await resolveSandbox(type, { fallback: true });
   return {
     requested: type,
@@ -821,107 +779,4 @@ function readTaskOptions(body: Record<string, unknown>): TaskBuildOptions {
     packageManager: packageManager as PackageManager | undefined,
     testRunner: testRunner as TestRunner | undefined,
   };
-}
-
-async function readJsonBody(request: IncomingMessage): Promise<Record<string, unknown>> {
-  let size = 0;
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) {
-    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    size += buffer.length;
-    if (size > MAX_BODY_BYTES) {
-      throw new HttpError(413, { key: "error.payloadTooLarge", code: "payload_too_large" });
-    }
-    chunks.push(buffer);
-  }
-  if (chunks.length === 0) return {};
-  const raw = Buffer.concat(chunks).toString("utf8");
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    throw new HttpError(400, { key: "error.invalidJson", code: "invalid_json" });
-  }
-}
-
-function applySecurityHeaders(response: ServerResponse): void {
-  response.setHeader("X-Content-Type-Options", "nosniff");
-  response.setHeader("Referrer-Policy", "no-referrer");
-  response.setHeader("X-Frame-Options", "DENY");
-}
-
-function sendJson(
-  response: ServerResponse,
-  status: number,
-  payload: unknown,
-  headers: Record<string, string> = {},
-): void {
-  const body = JSON.stringify(payload);
-  response.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Content-Length": String(Buffer.byteLength(body)),
-    "Cache-Control": "no-store",
-    ...headers,
-  });
-  response.end(body);
-}
-
-function readStatic(relativePath: string): Buffer | undefined {
-  try {
-    return readFileSync(join(process.cwd(), relativePath));
-  } catch {
-    return undefined;
-  }
-}
-
-function clientKey(request: IncomingMessage): string {
-  return request.socket.remoteAddress ?? "unknown";
-}
-
-function enforceRateLimit(
-  buckets: Map<string, { count: number; resetAt: number }>,
-  limit: number,
-  key: string,
-): void {
-  if (!Number.isFinite(limit) || limit <= 0) return;
-  const now = Date.now();
-  const bucket = buckets.get(key);
-  if (!bucket || bucket.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + 60_000 });
-    return;
-  }
-  bucket.count += 1;
-  if (bucket.count > limit) {
-    throw new HttpError(429, {
-      key: "error.rateLimited",
-      code: "rate_limited",
-      headers: { "Retry-After": String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))) },
-    });
-  }
-}
-
-interface HttpErrorOptions {
-  key?: MessageKey;
-  vars?: Record<string, string | number>;
-  code?: string;
-  headers?: Record<string, string>;
-}
-
-class HttpError extends Error {
-  readonly key?: MessageKey;
-  readonly vars: Record<string, string | number>;
-  readonly code: string;
-  readonly headers: Record<string, string>;
-
-  constructor(
-    readonly status: number,
-    options: HttpErrorOptions = {},
-  ) {
-    super(options.key ?? "HTTP error");
-    this.name = "HttpError";
-    this.key = options.key;
-    this.vars = options.vars ?? {};
-    this.code = options.code ?? "error";
-    this.headers = options.headers ?? {};
-  }
 }

@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 /**
- * HTTP contract for `FRONTEND_SPEC.md` §4/§5.
+ * HTTP and MCP contract for the API.
  *
- * The schemas are the machine-readable half of the spec: the contract tests
- * validate real responses against them, and the spec text is checked against
- * `ENDPOINTS` so a route cannot appear in one place only. `passthrough()` keeps
- * additive fields legal; only documented fields are required.
+ * The schemas are the machine-readable half of the contract: the contract tests
+ * validate real responses against them, so a route cannot drift from its
+ * documented shape. `passthrough()` keeps additive fields legal; only required
+ * fields are enforced.
  */
 
 export const ENDPOINTS = [
@@ -124,13 +124,12 @@ export const archStateSchema = z
 
 export const healthSchema = z.object({ ok: z.literal(true), version: z.string().min(1) });
 
-/** `GET /` in api-only mode: no UI bundle, just a pointer at the API. */
+/** `GET /`: the API/MCP server answers with its identity and route list. */
 export const rootWelcomeSchema = z
   .object({
     name: z.literal("architect-studio"),
     version: z.string().min(1),
-    mode: z.literal("api-only"),
-    spec: z.literal("FRONTEND_SPEC.md"),
+    mode: z.literal("api"),
     endpoints: z.array(z.string().min(1)).min(1),
   })
   .passthrough();

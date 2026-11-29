@@ -1,0 +1,104 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { MessageKey } from "@architect-studio/core";
+
+export const MAX_BODY_BYTES = 256 * 1024;
+
+export function numberFromEnv(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+export interface HttpErrorOptions {
+  key?: MessageKey;
+  vars?: Record<string, string | number>;
+  code?: string;
+  headers?: Record<string, string>;
+}
+
+export class HttpError extends Error {
+  readonly key?: MessageKey;
+  readonly vars: Record<string, string | number>;
+  readonly code: string;
+  readonly headers: Record<string, string>;
+
+  constructor(
+    readonly status: number,
+    options: HttpErrorOptions = {},
+  ) {
+    super(options.key ?? "HTTP error");
+    this.name = "HttpError";
+    this.key = options.key;
+    this.vars = options.vars ?? {};
+    this.code = options.code ?? "error";
+    this.headers = options.headers ?? {};
+  }
+}
+
+export async function readJsonBody(request: IncomingMessage): Promise<Record<string, unknown>> {
+  let size = 0;
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buffer.length;
+    if (size > MAX_BODY_BYTES) {
+      throw new HttpError(413, { key: "error.payloadTooLarge", code: "payload_too_large" });
+    }
+    chunks.push(buffer);
+  }
+  if (chunks.length === 0) return {};
+  const raw = Buffer.concat(chunks).toString("utf8");
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    throw new HttpError(400, { key: "error.invalidJson", code: "invalid_json" });
+  }
+}
+
+export function applySecurityHeaders(response: ServerResponse): void {
+  response.setHeader("X-Content-Type-Options", "nosniff");
+  response.setHeader("Referrer-Policy", "no-referrer");
+  response.setHeader("X-Frame-Options", "DENY");
+}
+
+export function sendJson(
+  response: ServerResponse,
+  status: number,
+  payload: unknown,
+  headers: Record<string, string> = {},
+): void {
+  const body = JSON.stringify(payload);
+  response.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": String(Buffer.byteLength(body)),
+    "Cache-Control": "no-store",
+    ...headers,
+  });
+  response.end(body);
+}
+
+export function clientKey(request: IncomingMessage): string {
+  return request.socket.remoteAddress ?? "unknown";
+}
+
+export function enforceRateLimit(
+  buckets: Map<string, { count: number; resetAt: number }>,
+  limit: number,
+  key: string,
+): void {
+  if (!Number.isFinite(limit) || limit <= 0) return;
+  const now = Date.now();
+  const bucket = buckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    buckets.set(key, { count: 1, resetAt: now + 60_000 });
+    return;
+  }
+  bucket.count += 1;
+  if (bucket.count > limit) {
+    throw new HttpError(429, {
+      key: "error.rateLimited",
+      code: "rate_limited",
+      headers: { "Retry-After": String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))) },
+    });
+  }
+}

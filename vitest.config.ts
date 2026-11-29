@@ -11,6 +11,7 @@ export default defineConfig({
       "@architect-studio/packager": pkg("packager"),
       "@architect-studio/validators": pkg("validators"),
       "@architect-studio/reverse": pkg("reverse"),
+      "@architect-studio/sandbox/types": fileURLToPath(new URL("./packages/sandbox/src/types.ts", import.meta.url)),
       "@architect-studio/sandbox": pkg("sandbox"),
     },
   },

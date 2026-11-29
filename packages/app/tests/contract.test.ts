@@ -1,6 +1,6 @@
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -26,8 +26,6 @@ import { createServer } from "../src/server";
 let server: Server;
 let baseUrl: string;
 const fixtures = mkdtempSync(join(tmpdir(), "contract-fixtures-"));
-
-const specPath = join(process.cwd(), "FRONTEND_SPEC.md");
 
 function post(path: string, body: unknown, raw?: string): Promise<Response> {
   return fetch(`${baseUrl}${path}`, {
@@ -67,43 +65,11 @@ afterAll(async () => {
   rmSync(fixtures, { recursive: true, force: true });
 });
 
-describe("FRONTEND_SPEC.md parity", () => {
-  it("documents exactly the endpoints the server ships", () => {
-    const spec = readFileSync(specPath, "utf8");
-    const start = spec.search(/##\s*4\./);
-    const end = spec.search(/##\s*5\./);
-    expect(start).toBeGreaterThan(-1);
-    expect(end).toBeGreaterThan(start);
-    const section = spec.slice(start, end);
-
-    const documented = new Set<string>();
-    // Paths may contain `/` (job routes), and `/api/reverse/jobs/{id}` must map
-    // to the collection route that ENDPOINTS declares.
-    for (const match of section.matchAll(/`(GET|POST)\s+(\/api\/[A-Za-z0-9/-]+)/g)) {
-      const path = match[2].replace(/\{[^}]*\}/g, "").replace(/\/+$/, "");
-      documented.add(`${match[1]} ${path}`);
-    }
-
-    const shipped = new Set(ENDPOINTS.map((endpoint) => `${endpoint.method} ${endpoint.path}`));
-    expect([...documented].sort()).toEqual([...shipped].sort());
-  });
-
-  it("keeps the new reverse codes in the error table", () => {
-    const spec = readFileSync(specPath, "utf8");
-    for (const code of ["path_not_allowed", "reverse_busy", "reverse_timeout", "reverse_disabled"]) {
-      expect(spec).toContain(`\`${code}\``);
-    }
-  });
-});
-
 describe("GET contract", () => {
   it("root, health, version, i18n, sandboxes and rea match their schemas", async () => {
-    // The UI is shipped again, so `/` serves the shell; the api-only welcome
-    // payload remains the documented fallback when `web/index.html` is absent.
-    const root = await fetch(`${baseUrl}/`);
-    expect(root.headers.get("content-type")).toBe("text/html; charset=utf-8");
-    expect(root.headers.get("content-security-policy")).toContain("default-src 'self'");
-    expect((await root.text()).length).toBeGreaterThan(500);
+    const root = await expectSchema(await fetch(`${baseUrl}/`), rootWelcomeSchema);
+    expect(root.mode).toBe("api");
+    expect(root.endpoints).toContain("GET /api/health");
 
     expect(await expectSchema(await fetch(`${baseUrl}/api/health`), healthSchema)).toMatchObject({ ok: true });
 
@@ -275,13 +241,8 @@ describe("error contract", () => {
     });
   }
 
-  it("serves the UI assets and still answers 404 for unknown ones", async () => {
-    for (const asset of ["/app.js", "/styles.css"]) {
-      const response = await fetch(`${baseUrl}${asset}`);
-      expect(response.status).toBe(200);
-      expect(response.headers.get("cache-control")).toBe("no-store");
-    }
-    const missing = await fetch(`${baseUrl}/missing.css`);
+  it("answers 404 for the removed UI assets", async () => {
+    const missing = await fetch(`${baseUrl}/app.js`);
     expect(missing.status).toBe(404);
     expect(errorEnvelopeSchema.parse(await missing.json()).code).toBe("not_found");
   });

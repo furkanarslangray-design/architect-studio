@@ -17,6 +17,7 @@
       "@architect-studio/validators": ["./packages/validators/src/index.ts"],
       "@architect-studio/reverse": ["./packages/reverse/src/index.ts"],
       "@architect-studio/sandbox": ["./packages/sandbox/src/index.ts"],
+      "@architect-studio/sandbox/types": ["./packages/sandbox/src/types.ts"],
       "@architect-studio/workspace-plugin": ["./packages/nx-plugin/src/index.ts"]
     }
   }

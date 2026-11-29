@@ -12,19 +12,16 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
 
-export const SANDBOX_TYPES = [
-  "auto",
-  "temp-dir",
-  "bwrap",
-  "podman",
-  "docker",
-  "firejail",
-  "systemd-run",
-] as const;
+import {
+  SANDBOX_TYPES,
+  isSandboxType,
+  type IsolationLevel,
+  type SandboxId,
+  type SandboxType,
+} from "./types";
 
-export type SandboxType = (typeof SANDBOX_TYPES)[number];
-export type SandboxId = Exclude<SandboxType, "auto">;
-export type IsolationLevel = "directory" | "process" | "namespace" | "container";
+export { SANDBOX_TYPES, isSandboxType } from "./types";
+export type { IsolationLevel, SandboxId, SandboxType } from "./types";
 
 export interface SandboxAvailability {
   id: SandboxId;
@@ -594,9 +591,6 @@ export async function verifyPackage(
   });
 }
 
-export function isSandboxType(value: unknown): value is SandboxType {
-  return typeof value === "string" && (SANDBOX_TYPES as readonly string[]).includes(value);
-}
 
 export function normalizeSandboxType(value: unknown): SandboxType {
   if (isSandboxType(value)) return value;

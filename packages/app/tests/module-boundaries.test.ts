@@ -17,10 +17,36 @@ function walk(directory: string, out: string[] = []): string[] {
 
 const sources = walk(packagesDir).map((path) => ({ path, text: readFileSync(path, "utf8") }));
 
+/** Subpaths a package deliberately publishes through its `exports` map. */
+const declaredSubpaths = new Map<string, Set<string>>();
+for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  try {
+    const manifest = JSON.parse(readFileSync(join(packagesDir, entry.name, "package.json"), "utf8")) as {
+      name?: string;
+      exports?: Record<string, string>;
+    };
+    if (manifest.name) declaredSubpaths.set(manifest.name, new Set(Object.keys(manifest.exports ?? {})));
+  } catch {
+    /* a package without a manifest has no public surface */
+  }
+}
+
+function isPublicWorkspaceImport(specifier: string): boolean {
+  const scoped = /^(@[^/]+\/[^/]+)(\/.*)?$/.exec(specifier);
+  if (!scoped) return true;
+  const [, name, rest] = scoped;
+  if (!declaredSubpaths.has(name)) return true; // not a workspace package
+  if (!rest) return true;
+  return declaredSubpaths.get(name)!.has(`.${rest}`);
+}
+
 describe("module boundaries", () => {
-  it("imports workspace packages through their public entry point", () => {
+  it("imports workspace packages through a published entry point", () => {
     const deepImports = sources.flatMap(({ path, text }) =>
-      [...text.matchAll(/@architect-studio\/[a-z-]+\/[^";]+/g)].map((match) => `${relative(root, path)}: ${match[0]}`),
+      [...text.matchAll(/@architect-studio\/[a-z-]+\/[^";]+/g)]
+        .filter((match) => !isPublicWorkspaceImport(match[0]))
+        .map((match) => `${relative(root, path)}: ${match[0]}`),
     );
     expect(deepImports).toEqual([]);
   });
