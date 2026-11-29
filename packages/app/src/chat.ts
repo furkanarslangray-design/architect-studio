@@ -234,23 +234,53 @@ function looksLikeFieldAddition(message: string, entity: Entity): boolean {
   return /^[a-z]+(?:[A-Z][A-Za-z0-9]*)+$/.test(candidate) || candidate.includes("_");
 }
 
+/**
+ * Ordered intent rules. The first match wins, which keeps the parser readable
+ * and makes precedence explicit (field removal before field addition, splitting
+ * before technology addition).
+ */
+const INTENT_RULES: Array<{ resolve: (message: string, state: ArchState) => ChatIntent | undefined }> = [
+  {
+    resolve: (message, state) => {
+      const entity = findEntity(message, state);
+      return entity && REMOVE_WORDS.test(message) && FIELD_WORDS.test(message) ? "remove-field" : undefined;
+    },
+  },
+  {
+    resolve: (message, state) => {
+      const entity = findEntity(message, state);
+      return entity && looksLikeFieldAddition(message, entity) ? "add-field" : undefined;
+    },
+  },
+  {
+    // Splitting requires an explicit service/microservice context; a bare
+    // "böl" (divide) must not reshape the architecture.
+    resolve: (message) =>
+      /mikroservis|microservices?/i.test(message) || (SPLIT_WORDS.test(message) && SERVICE_WORDS.test(message))
+        ? "split-services"
+        : undefined,
+  },
+  {
+    resolve: (message, state) =>
+      REMOVE_WORDS.test(message) && findNode(message, state) ? "remove-component" : undefined,
+  },
+  {
+    resolve: (message) => {
+      if (!ADD_WORDS.test(message) && !/(ekleyelim|koyal[ıi]m)/i.test(message)) return undefined;
+      return TECH_CATALOG.find((entry) => entry.match.test(message))?.intent;
+    },
+  },
+  {
+    resolve: (message) =>
+      /(özetle|ozetle|durum|summary|summarize|what|neler|describ)/i.test(message) ? "describe" : undefined,
+  },
+];
+
 function detectIntent(message: string, state: ArchState): ChatIntent {
-  const entity = findEntity(message, state);
-  if (entity && REMOVE_WORDS.test(message) && FIELD_WORDS.test(message)) return "remove-field";
-  if (entity && looksLikeFieldAddition(message, entity)) return "add-field";
-  // Splitting requires an explicit service/microservice context; a bare
-  // "böl" (divide) must not reshape the architecture.
-  if (SPLIT_WORDS.test(message) && SERVICE_WORDS.test(message)) return "split-services";
-  if (/mikroservis|microservices?/i.test(message)) return "split-services";
-  if (/(kald[ıi]r|sil|remove|delete|drop)/i.test(message)) {
-    const node = findNode(message, state);
-    if (node) return "remove-component";
+  for (const rule of INTENT_RULES) {
+    const intent = rule.resolve(message, state);
+    if (intent) return intent;
   }
-  if (ADD_WORDS.test(message) || /(ekleyelim|koyal[ıi]m)/i.test(message)) {
-    const hit = TECH_CATALOG.find((entry) => entry.match.test(message));
-    if (hit) return hit.intent;
-  }
-  if (/(özetle|ozetle|durum|summary|summarize|what|neler|describ)/i.test(message)) return "describe";
   return "unknown";
 }
 

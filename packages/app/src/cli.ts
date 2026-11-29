@@ -7,19 +7,22 @@ import { isLocale, LOCALES, normalizeLocale } from "@architect-studio/core";
 import type { PackageResult } from "@architect-studio/packager";
 import { buildPackage } from "@architect-studio/packager";
 import { repoToState, repoToStateWithRea, summarizeReverse, type ReverseResult } from "@architect-studio/reverse";
-import {
-  isSandboxType,
-  SANDBOX_TYPES,
-  verifyPackage,
-  type SandboxRun,
-  type SandboxType,
-} from "@architect-studio/sandbox";
+// Type/identifier-only import: the driver module (child_process, fs probes) is
+// loaded with a dynamic import when a sandbox run is actually requested.
+import { isSandboxType, SANDBOX_TYPES, type SandboxType } from "@architect-studio/sandbox/types";
 import { isSearchProvider, WEB_SEARCH_PROVIDERS, type SearchProvider } from "./web-search";
 import { runPipeline } from "./pipeline";
 import { runInitCommand } from "./init";
 import { runDoctorCommand } from "./doctor";
 import { runProjectsCommand } from "./projects-cli";
 import { APP_VERSION } from "./server";
+
+/** Subcommands with their own option parser. */
+const SUBCOMMANDS: Record<string, (argv: string[]) => number> = {
+  init: runInitCommand,
+  doctor: runDoctorCommand,
+  projects: runProjectsCommand,
+};
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
@@ -31,19 +34,12 @@ async function main(): Promise<void> {
     console.log(APP_VERSION);
     return;
   }
-  // `architect init` is a subcommand; everything else keeps the historical flags.
-  if (argv[0] === "init") {
-    process.exitCode = runInitCommand(argv.slice(1));
+  const subcommand = argv[0] ? SUBCOMMANDS[argv[0]] : undefined;
+  if (subcommand) {
+    process.exitCode = subcommand(argv.slice(1));
     return;
   }
-  if (argv[0] === "doctor") {
-    process.exitCode = runDoctorCommand(argv.slice(1));
-    return;
-  }
-  if (argv[0] === "projects") {
-    process.exitCode = runProjectsCommand(argv.slice(1));
-    return;
-  }
+
   const args = parseArgs(argv);
   if (args.reproducible) process.env.REPRODUCIBLE = "1";
   const out = args.out ?? "out/agent-package.zip";
@@ -130,9 +126,9 @@ async function main(): Promise<void> {
     );
   }
 
-  let sandboxRun: SandboxRun | undefined;
   if (args.sandbox) {
-    sandboxRun = await verifyPackage(result.files, {
+    const { verifyPackage } = await import("@architect-studio/sandbox");
+    const sandboxRun = await verifyPackage(result.files, {
       sandbox: args.sandbox,
       fallback: true,
       ...(args.sandboxCommand ? { command: args.sandboxCommand, args: [] } : {}),
@@ -178,107 +174,89 @@ async function main(): Promise<void> {
   if (!result.validation.ok && args.json) process.exitCode = 2;
 }
 
-function parseArgs(argv: string[]) {
-  const result: {
-    idea?: string;
-    json?: string;
-    reverse?: string;
-    out?: string;
-    extract?: string;
-    demo: boolean;
-    preview: boolean;
-    apiKey?: string;
-    baseUrl?: string;
-    model?: string;
-    packageManager?: PackageManager;
-    testRunner?: TestRunner;
-    locale?: string;
-    sandbox?: SandboxType;
-    sandboxCommand?: string;
-    webSearch: boolean;
-    searchProvider?: SearchProvider;
-    useRea: boolean;
-    reproducible: boolean;
-  } = { demo: false, preview: false, webSearch: false, useRea: false, reproducible: false };
+interface CliArgs {
+  idea?: string;
+  json?: string;
+  reverse?: string;
+  out?: string;
+  extract?: string;
+  demo: boolean;
+  preview: boolean;
+  apiKey?: string;
+  baseUrl?: string;
+  model?: string;
+  packageManager?: PackageManager;
+  testRunner?: TestRunner;
+  locale?: string;
+  sandbox?: SandboxType;
+  sandboxCommand?: string;
+  webSearch: boolean;
+  searchProvider?: SearchProvider;
+  useRea: boolean;
+  reproducible: boolean;
+}
 
+type FlagSpec =
+  | { kind: "boolean"; apply: (args: CliArgs) => void }
+  | { kind: "value"; apply: (args: CliArgs, value: string) => void };
+
+/** One table instead of a long switch: adding a flag is one entry. */
+const FLAGS: Record<string, FlagSpec> = {
+  "--idea": { kind: "value", apply: (args, value) => { args.idea = value; } },
+  "--json": { kind: "value", apply: (args, value) => { args.json = value; } },
+  "--reverse": { kind: "value", apply: (args, value) => { args.reverse = value; } },
+  "--out": { kind: "value", apply: (args, value) => { args.out = value; } },
+  "--extract": { kind: "value", apply: (args, value) => { args.extract = value; } },
+  "--demo": { kind: "boolean", apply: (args) => { args.demo = true; } },
+  "--preview": { kind: "boolean", apply: (args) => { args.preview = true; } },
+  "--api-key": { kind: "value", apply: (args, value) => { args.apiKey = value; } },
+  "--base-url": { kind: "value", apply: (args, value) => { args.baseUrl = value; } },
+  "--model": { kind: "value", apply: (args, value) => { args.model = value; } },
+  "--package-manager": {
+    kind: "value",
+    apply: (args, value) => { args.packageManager = value as PackageManager; },
+  },
+  "--test-runner": { kind: "value", apply: (args, value) => { args.testRunner = value as TestRunner; } },
+  "--locale": { kind: "value", apply: (args, value) => { args.locale = value; } },
+  "--sandbox": {
+    kind: "value",
+    apply: (args, value) => {
+      if (!isSandboxType(value)) {
+        throw new Error(`Unsupported sandbox: ${value}. Use one of ${SANDBOX_TYPES.join(", ")}.`);
+      }
+      args.sandbox = value;
+    },
+  },
+  "--sandbox-command": { kind: "value", apply: (args, value) => { args.sandboxCommand = value; } },
+  "--web-search": { kind: "boolean", apply: (args) => { args.webSearch = true; } },
+  "--use-rea": { kind: "boolean", apply: (args) => { args.useRea = true; } },
+  "--reproducible": { kind: "boolean", apply: (args) => { args.reproducible = true; } },
+  "--search-provider": {
+    kind: "value",
+    apply: (args, value) => {
+      if (!isSearchProvider(value)) {
+        throw new Error(`Unsupported search provider: ${value}. Use one of ${WEB_SEARCH_PROVIDERS.join(", ")}.`);
+      }
+      args.searchProvider = value;
+    },
+  },
+};
+
+function parseArgs(argv: string[]): CliArgs {
+  const result: CliArgs = { demo: false, preview: false, webSearch: false, useRea: false, reproducible: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    const next = () => argv[++index];
-    switch (arg) {
-      case "--idea":
-        result.idea = next();
-        break;
-      case "--json":
-        result.json = next();
-        break;
-      case "--reverse":
-        result.reverse = next();
-        break;
-      case "--out":
-        result.out = next();
-        break;
-      case "--extract":
-        result.extract = next();
-        break;
-      case "--demo":
-        result.demo = true;
-        break;
-      case "--preview":
-        result.preview = true;
-        break;
-      case "--api-key":
-        result.apiKey = next();
-        break;
-      case "--base-url":
-        result.baseUrl = next();
-        break;
-      case "--model":
-        result.model = next();
-        break;
-      case "--package-manager":
-        result.packageManager = next() as PackageManager;
-        break;
-      case "--test-runner":
-        result.testRunner = next() as TestRunner;
-        break;
-      case "--locale":
-        result.locale = next();
-        break;
-      case "--sandbox": {
-        const value = next();
-        if (!isSandboxType(value)) {
-          throw new Error(`Unsupported sandbox: ${value}. Use one of ${SANDBOX_TYPES.join(", ")}.`);
-        }
-        result.sandbox = value;
-        break;
-      }
-      case "--sandbox-command":
-        result.sandboxCommand = next();
-        break;
-      case "--web-search":
-        result.webSearch = true;
-        break;
-      case "--use-rea":
-        result.useRea = true;
-        break;
-      case "--reproducible":
-        result.reproducible = true;
-        break;
-      case "--search-provider": {
-        const value = next();
-        if (!isSearchProvider(value)) {
-          throw new Error(`Unsupported search provider: ${value}. Use one of ${WEB_SEARCH_PROVIDERS.join(", ")}.`);
-        }
-        result.searchProvider = value;
-        break;
-      }
-      case "--help":
-      case "-h":
-        printHelp();
-        process.exit(0);
-      default:
-        break;
+    if (arg === "--help" || arg === "-h") {
+      printHelp();
+      process.exit(0);
     }
+    const spec = FLAGS[arg];
+    if (!spec) continue;
+    if (spec.kind === "boolean") {
+      spec.apply(result);
+      continue;
+    }
+    spec.apply(result, argv[++index] ?? "");
   }
   return result;
 }
