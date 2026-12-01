@@ -7,6 +7,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@architect-studio/core": pkg("core"),
+      "@architect-studio/cloud": pkg("cloud"),
       "@architect-studio/db/schema": fileURLToPath(
         new URL("./packages/db/src/schema.ts", import.meta.url),
       ),

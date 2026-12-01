@@ -16,6 +16,7 @@
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+import type { ObjectStore } from "@architect-studio/cloud";
 import type { Plan } from "./auth";
 import { HttpError } from "./http";
 
@@ -23,6 +24,9 @@ export interface McpHttpContext {
   userId: string;
   plan: Plan;
   locale?: string;
+  /** Object storage for `architect_generate`; absent keeps the local file path. */
+  storage?: ObjectStore;
+  presignSeconds?: number;
 }
 
 export async function serveMcpHttp(
@@ -49,6 +53,8 @@ export async function serveMcpHttp(
     userId: context.userId,
     plan: context.plan,
     locale: context.locale,
+    storage: context.storage,
+    presignSeconds: context.presignSeconds,
   });
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
 

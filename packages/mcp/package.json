@@ -4,6 +4,7 @@
   "private": true,
   "main": "src/index.ts",
   "dependencies": {
+    "@architect-studio/cloud": "workspace:*",
     "@architect-studio/core": "workspace:*",
     "@architect-studio/generators": "workspace:*",
     "@architect-studio/packager": "workspace:*",

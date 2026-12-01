@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import type { ObjectStore } from "@architect-studio/cloud";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -23,6 +24,10 @@ export interface McpRequestContext {
   userId: string;
   plan: string;
   locale?: string;
+  /** When present, `architect_generate` uploads the ZIP instead of writing it. */
+  storage?: ObjectStore;
+  /** Presigned download lifetime; the store clamps it. */
+  presignSeconds?: number;
 }
 
 // The SDK enforces these shapes for transport; every handler re-validates with

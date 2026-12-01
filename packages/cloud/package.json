@@ -1,0 +1,9 @@
+{
+  "name": "@architect-studio/cloud",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.ts",
+  "dependencies": {
+    "@architect-studio/core": "workspace:*"
+  }
+}

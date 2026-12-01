@@ -25,6 +25,26 @@ export const LOCAL_USER_ID = "local-user";
  * fixed one there. Nothing written by sqlite mode carries this id.
  */
 export const LOCAL_USER_UUID = "00000000-0000-4000-8000-000000000001";
+
+/**
+ * Tenant key for the Postgres project store.
+ *
+ * `projects.user_id` is a `uuid` referencing `users.id`, while the local
+ * single-user mode is the string `local-user`. This is the **only** place that
+ * translates between them, and the mapping is one-way and narrow on purpose:
+ *
+ * - a signed-in subject (a uuid minted for a GitHub account) passes through
+ *   untouched, so a mapping can never merge two real accounts;
+ * - only `LOCAL_USER_ID` itself maps, and only callers that are about to write
+ *   to Postgres may call this — sqlite keeps the string id, and nothing outside
+ *   the hosted project store should persist `LOCAL_USER_UUID`.
+ *
+ * In other words: a local deployment gains a fixed hosted identity, never the
+ * other way round.
+ */
+export function postgresTenantId(userId: string): string {
+  return userId === LOCAL_USER_ID ? LOCAL_USER_UUID : userId;
+}
 const MAX_TOKEN_LENGTH = 4_096;
 
 export interface AuthContext {

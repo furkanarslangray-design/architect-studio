@@ -27,7 +27,12 @@ import {
   type ReverseOptions,
 } from "@architect-studio/reverse";
 import { createJobStore, type ReverseJob, type ReverseJobEvent } from "./jobs";
-import { createProjectStore, type ProjectStore, type StoreFromEnv } from "./store";
+import {
+  createStoreFromEnv as createObjectStoreFromEnv,
+  presignTtlSeconds,
+  type ObjectStore,
+} from "@architect-studio/cloud";
+import { createStoreFromEnv, type ProjectStore, type StoreFromEnv } from "./store";
 import type { ReversePhase } from "@architect-studio/reverse";
 import { isSandboxType, type SandboxType } from "@architect-studio/sandbox/types";
 import {
@@ -41,7 +46,7 @@ import {
   readJsonBody,
   sendJson,
 } from "./http";
-import { createPostgresStore, type AuthStore, type TenantProjectStore } from "@architect-studio/db";
+import type { AuthStore, TenantProjectStore } from "@architect-studio/db";
 import { architectChat } from "./chat";
 import { runPipeline, type PipelineOptions, type PipelineResult } from "./pipeline";
 import { isSearchProvider, type WebSearchResult } from "./web-search";
@@ -50,7 +55,7 @@ import { parseReverseRoots, resolveReversePath, ReversePathError } from "./rever
 import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
 import { ENDPOINTS } from "./contract";
 import { createApiKeyRegistry } from "./api-keys";
-import { createAuthenticator, LOCAL_USER_ID, LOCAL_USER_UUID } from "./auth";
+import { createAuthenticator, postgresTenantId } from "./auth";
 import { createAuthStoreFromEnv } from "./auth-store";
 import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
@@ -141,6 +146,8 @@ export interface ServerOptions {
   dbPath?: string;
   /** Overrides `DATABASE_URL`; when either is set, project history lives in Postgres. */
   databaseUrl?: string;
+  /** Overrides the `S3_*` object store (tests, embedding). */
+  objects?: ObjectStore;
   /** Newest revisions kept per project (default 50). */
   maxRevisions?: number;
   /** Overrides the auth configuration read from the environment (tests, embedding). */
@@ -165,24 +172,21 @@ export function createServer(options: ServerOptions = {}) {
     timeoutMs: options.reverseTimeoutMs ?? numberFromEnv(process.env.REVERSE_TIMEOUT_MS, 120_000),
   });
   const jobs = createJobStore();
-  // A connection string moves project history to Postgres (`dbPath` then only
-  // applies to a local, sqlite-backed server). Without one nothing changes:
-  // the sqlite file when `dbPath`/`ARCHITECT_DB` is set, memory otherwise.
+  // One decision, in `createStoreFromEnv`: a connection string moves project
+  // history to Postgres (`dbPath` then only applies to a sqlite-backed server),
+  // and without one nothing changes — the sqlite file or memory, as before.
   const connectionString = options.databaseUrl?.trim() || process.env.DATABASE_URL?.trim();
-  const projectStore: StoreFromEnv = connectionString
-    ? {
-        kind: "postgres",
-        store: createPostgresStore({ connectionString, maxRevisions: options.maxRevisions }),
-      }
-    : {
-        kind: "sqlite",
-        store: createProjectStore({
-          path: options.dbPath ?? process.env.ARCHITECT_DB,
-          maxRevisions: options.maxRevisions,
-        }),
-      };
+  const projectStore: StoreFromEnv = createStoreFromEnv(process.env, {
+    connectionString,
+    path: options.dbPath,
+    maxRevisions: options.maxRevisions,
+  });
   /** Tenants whose `users` row is already known to exist in Postgres. */
   const ensuredTenants = new Set<string>();
+  // `S3_BUCKET` turns on hosted downloads; without it `architect_generate`
+  // keeps writing the ZIP to a local path, exactly as before.
+  const objectStore = options.objects ?? createObjectStoreFromEnv();
+  const presignSeconds = presignTtlSeconds();
   const reverseCacheDir = options.reverseCacheDir;
   const listenHost = options.host ?? resolveListenHost(process.env);
 
@@ -376,10 +380,10 @@ export function createServer(options: ServerOptions = {}) {
       const tenant = async (): Promise<TenantProjectStore> => {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
         if (projectStore.kind === "sqlite") return tenantView(projectStore.store, context.userId);
-        // `projects.user_id` references `users`, and the local user has no
-        // uuid of its own, so it gets a fixed one here. The row is created once
-        // and remembered for the life of the process.
-        const userId = context.userId === LOCAL_USER_ID ? LOCAL_USER_UUID : context.userId;
+        // `projects.user_id` references `users`, so the tenant row has to exist.
+        // `postgresTenantId` is the only place that gives the local user a uuid;
+        // signed-in subjects pass through unchanged.
+        const userId = postgresTenantId(context.userId);
         if (authStore && !ensuredTenants.has(userId)) {
           await authStore.ensureUser(userId);
           ensuredTenants.add(userId);
@@ -390,7 +394,12 @@ export function createServer(options: ServerOptions = {}) {
       if (pathname === "/mcp") {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
         // The transport reads the request stream itself; buffering it first hangs.
-        await serveMcpHttp(request, response, { userId: context.userId, plan: context.plan });
+        await serveMcpHttp(request, response, {
+          userId: context.userId,
+          plan: context.plan,
+          storage: objectStore,
+          presignSeconds,
+        });
         return;
       }
 

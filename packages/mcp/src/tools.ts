@@ -1,6 +1,7 @@
 import { createWriteStream, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { pipeline } from "node:stream/promises";
+import { storePackage, type ObjectStore } from "@architect-studio/cloud";
 import { generateMermaid } from "@architect-studio/generators";
 import { validateArtifacts } from "@architect-studio/validators";
 import { buildPackage } from "@architect-studio/packager";
@@ -40,6 +41,9 @@ export interface ToolContext {
   userId: string;
   plan: string;
   locale?: string;
+  /** Hosted deployments store the ZIP and hand back a presigned URL. */
+  storage?: ObjectStore;
+  presignSeconds?: number;
 }
 
 export interface GenerateInput {
@@ -147,10 +151,33 @@ export async function architectGenerate(rawInput: unknown, context?: ToolContext
       throw new McpToolError("too_large", `The package exceeds the ${LIMITS.outputBytes} byte limit.`);
     }
     const outputPath = resolveOutputPath(input.outputPath);
-    mkdirSync(dirname(outputPath), { recursive: true });
-    await pipeline(built.zip.stream(), createWriteStream(outputPath));
+    // Remote mode has no working directory a client could reach, so the streamed
+    // ZIP goes to object storage and the caller gets a presigned URL instead.
+    const stored = context?.storage
+      ? await storePackage(context.storage, {
+          userId: context.userId,
+          sha256: built.zip.sha256,
+          bytes: built.zip.sizeBytes,
+          body: built.zip.stream(),
+          expiresInSeconds: context.presignSeconds,
+        })
+      : undefined;
+    if (!stored) {
+      mkdirSync(dirname(outputPath), { recursive: true });
+      await pipeline(built.zip.stream(), createWriteStream(outputPath));
+    }
     return ok({
-      outputPath,
+      ...(stored
+        ? {
+            package: {
+              sha256: stored.sha256,
+              bytes: stored.bytes,
+              downloadUrl: stored.downloadUrl,
+              expiresAt: stored.expiresAt,
+              deduped: stored.deduped,
+            },
+          }
+        : { outputPath }),
       sizeBytes: built.zip.sizeBytes,
       locale: (input.locale ?? context?.locale ?? "en") as Locale,
       validation: built.validation,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createApiKeyRegistry } from "../src/api-keys";
-import { LOCAL_USER_ID, createAuthenticator } from "../src/auth";
+import { LOCAL_USER_ID, LOCAL_USER_UUID, createAuthenticator, postgresTenantId } from "../src/auth";
 import { HttpError } from "../src/http";
 import { createOAuthServer, pkceChallenge } from "../src/oauth";
 
@@ -142,5 +142,16 @@ describe("authenticator", () => {
     await expect(authenticator.resolve(request("Bearer whatever"))).resolves.toMatchObject({
       userId: LOCAL_USER_ID,
     });
+  });
+});
+
+describe("postgres tenant mapping", () => {
+  it("gives only the local user a fixed uuid, and never rewrites a hosted subject", () => {
+    const hosted = "8a1c0f1e-6a2b-4c3d-9e4f-123456789abc";
+    expect(LOCAL_USER_UUID).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(postgresTenantId(LOCAL_USER_ID)).toBe(LOCAL_USER_UUID);
+    // One-way: a signed-in tenant is already a uuid and stays exactly itself.
+    expect(postgresTenantId(hosted)).toBe(hosted);
+    expect(postgresTenantId(LOCAL_USER_UUID)).toBe(LOCAL_USER_UUID);
   });
 });

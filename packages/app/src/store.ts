@@ -477,10 +477,29 @@ export type StoreFromEnv =
   | { kind: "sqlite"; store: ProjectStore }
   | { kind: "postgres"; store: TenantedStore };
 
-export function createStoreFromEnv(env: NodeJS.ProcessEnv = process.env): StoreFromEnv {
-  const connectionString = env.DATABASE_URL?.trim();
+export interface StoreFromEnvOptions {
+  /** Explicit connection string; wins over `DATABASE_URL`. */
+  connectionString?: string;
+  /** sqlite file for the non-Postgres path; wins over `ARCHITECT_DB`. */
+  path?: string;
+  maxRevisions?: number;
+}
+
+export function createStoreFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+  options: StoreFromEnvOptions = {},
+): StoreFromEnv {
+  // The single place that maps configuration to a backend: the server and the
+  // CLI both come through here, so `DATABASE_URL` cannot mean two things.
+  const connectionString = options.connectionString?.trim() || env.DATABASE_URL?.trim();
   if (connectionString) {
-    return { kind: "postgres", store: createPostgresStore({ connectionString }) };
+    return {
+      kind: "postgres",
+      store: createPostgresStore({ connectionString, maxRevisions: options.maxRevisions }),
+    };
   }
-  return { kind: "sqlite", store: createProjectStore({ path: env.ARCHITECT_DB }) };
+  return {
+    kind: "sqlite",
+    store: createProjectStore({ path: options.path ?? env.ARCHITECT_DB, maxRevisions: options.maxRevisions }),
+  };
 }
