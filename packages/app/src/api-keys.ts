@@ -2,10 +2,13 @@
  * Personal API keys for the hosted deployment.
  *
  * The crypto (format, hashing, constant-time compare, throttled `last_used_at`)
- * lives in `@architect-studio/db`; this module only owns the registry that maps
- * a presented token to a user. Plaintext tokens leave `issue()` exactly once.
+ * lives in `@architect-studio/db`; this module owns the registry that maps a
+ * presented token to a user. Records go through an `AuthStore`, so a key issued
+ * before a deploy still authenticates after it when `DATABASE_URL` is set.
+ * Plaintext tokens leave `issue()` exactly once.
  */
 
+import { randomUUID } from "node:crypto";
 import {
   API_KEY_PREFIX_LENGTH,
   createLastUsedTracker,
@@ -13,20 +16,14 @@ import {
   isApiKeyFormat,
   issueApiKey,
   verifyApiKey,
+  type AuthApiKeyRecord,
+  type AuthStore,
 } from "@architect-studio/db";
 
+import { createMemoryAuthStore } from "./auth-store";
 import type { Plan } from "./auth";
 
-export interface ApiKeyRecord {
-  id: string;
-  userId: string;
-  name: string;
-  prefix: string;
-  tokenHash: string;
-  createdAt: string;
-  lastUsedAt: string | null;
-  revokedAt: string | null;
-}
+export type ApiKeyRecord = AuthApiKeyRecord;
 
 export interface VerifiedApiKey {
   userId: string;
@@ -41,11 +38,10 @@ export interface IssuedApiKeyResponse {
 }
 
 export interface ApiKeyRegistry {
-  issue(userId: string, name?: string): IssuedApiKeyResponse;
-  list(userId: string): ApiKeyRecord[];
-  revoke(userId: string, keyId: string): boolean;
-  verify(token: string): VerifiedApiKey | undefined;
-  readonly size: number;
+  issue(userId: string, name?: string): Promise<IssuedApiKeyResponse>;
+  list(userId: string): Promise<ApiKeyRecord[]>;
+  revoke(userId: string, keyId: string): Promise<boolean>;
+  verify(token: string): Promise<VerifiedApiKey | undefined>;
 }
 
 export interface ApiKeyRegistryOptions {
@@ -53,6 +49,8 @@ export interface ApiKeyRegistryOptions {
   /** Keys one account may hold at once (default 20). */
   maxPerUser?: number;
   planFor?: (userId: string) => Plan;
+  /** Durable state; defaults to an in-memory store. */
+  store?: AuthStore;
 }
 
 const DEFAULT_MAX_PER_USER = 20;
@@ -61,23 +59,21 @@ export function createApiKeyRegistry(options: ApiKeyRegistryOptions = {}): ApiKe
   const now = options.now ?? (() => new Date());
   const maxPerUser = Math.max(1, options.maxPerUser ?? DEFAULT_MAX_PER_USER);
   const planFor = options.planFor ?? (() => "free" as Plan);
-  const keys = new Map<string, ApiKeyRecord>();
+  const store = options.store ?? createMemoryAuthStore();
   // Same clock as the records, so an injected time in tests also drives the TTL.
   const lastUsed = createLastUsedTracker({ now: () => now().getTime() });
 
-  const activeFor = (userId: string) =>
-    [...keys.values()].filter((record) => record.userId === userId && !record.revokedAt);
-
   return {
-    issue(userId, name) {
-      if (!userId.trim()) throw new Error("issue needs a user id.");
-      if (activeFor(userId).length >= maxPerUser) {
+    async issue(userId, name) {
+      const owner = userId?.trim() ?? "";
+      if (!owner) throw new Error("issue needs a user id.");
+      if ((await store.countActiveApiKeys(owner)) >= maxPerUser) {
         throw new Error(`This account already holds ${maxPerUser} active keys; revoke one first.`);
       }
       const issued = issueApiKey();
       const record: ApiKeyRecord = {
-        id: crypto.randomUUID(),
-        userId,
+        id: randomUUID(),
+        userId: owner,
         name: (name ?? "").trim().slice(0, 80),
         prefix: issued.prefix,
         tokenHash: issued.tokenHash,
@@ -85,38 +81,32 @@ export function createApiKeyRegistry(options: ApiKeyRegistryOptions = {}): ApiKe
         lastUsedAt: null,
         revokedAt: null,
       };
-      keys.set(record.id, record);
+      await store.saveApiKey(record);
       return { token: issued.token, key: { ...record } };
     },
 
     list(userId) {
-      return [...keys.values()]
-        .filter((record) => record.userId === userId)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .map((record) => ({ ...record }));
+      return store.listApiKeys(userId?.trim() ?? "");
     },
 
-    revoke(userId, keyId) {
-      const record = keys.get(keyId);
+    async revoke(userId, keyId) {
+      const owner = userId?.trim() ?? "";
+      const record = await store.getApiKey(owner, keyId);
       // A key that belongs to someone else is reported as missing, not forbidden:
       // the caller must not learn that the id exists.
-      if (!record || record.userId !== userId) return false;
-      if (!record.revokedAt) record.revokedAt = now().toISOString();
+      if (!record || record.userId !== owner) return false;
+      if (!record.revokedAt) await store.revokeApiKey(owner, keyId, now().toISOString());
       return true;
     },
 
-    verify(token) {
+    async verify(token) {
       if (!isApiKeyFormat(token)) return undefined;
       const tokenHash = hashApiKey(token);
-      const record = [...keys.values()].find((entry) => entry.tokenHash === tokenHash);
+      const record = await store.getApiKeyByHash(tokenHash);
       if (!record || record.revokedAt) return undefined;
       if (!verifyApiKey(token, record.tokenHash)) return undefined;
-      if (lastUsed.shouldWrite(record.id)) record.lastUsedAt = now().toISOString();
+      if (lastUsed.shouldWrite(record.id)) await store.touchApiKey(record.id, now().toISOString());
       return { userId: record.userId, keyId: record.id, plan: planFor(record.userId) };
-    },
-
-    get size() {
-      return keys.size;
     },
   };
 }

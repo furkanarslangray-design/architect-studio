@@ -26,6 +26,14 @@ export {
 export type { IssuedApiKey, LastUsedTracker } from "./keys";
 export { createPostgresStore, POSTGRES_SCHEMA_VERSION } from "./store";
 export type { PostgresStoreOptions } from "./store";
+export { createPostgresAuthStore } from "./auth-store";
+export type {
+  AuthApiKeyRecord,
+  AuthClientRecord,
+  AuthStore,
+  AuthTokenRecord,
+  PostgresAuthStoreOptions,
+} from "./auth-store";
 export type {
   Project,
   ProjectPackage,

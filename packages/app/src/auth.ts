@@ -83,7 +83,7 @@ export function createAuthenticator(options: AuthenticatorOptions): Authenticato
       if (token.length > MAX_TOKEN_LENGTH) throw unauthorized();
 
       if (token.startsWith("arch_live_")) {
-        const verified = options.apiKeys.verify(token);
+        const verified = await options.apiKeys.verify(token);
         if (!verified) throw unauthorized();
         return {
           userId: verified.userId,
@@ -93,7 +93,7 @@ export function createAuthenticator(options: AuthenticatorOptions): Authenticato
         };
       }
 
-      const info = options.oauth?.verifyAccessToken(token);
+      const info = await options.oauth?.verifyAccessToken(token);
       if (!info) throw unauthorized();
       const { userId, plan } = info.extra;
       return { userId, kind: "oauth", plan, scopes: info.scopes };

@@ -6,6 +6,12 @@
  * `node:http` router, the flows are the four required ones, and every secret in
  * here is a hash at rest.
  *
+ * Durable state (clients, issued tokens, the GitHub account -> user mapping)
+ * lives behind an `AuthStore`: the in-memory one by default, the Postgres one
+ * when `DATABASE_URL` is set, so a restart no longer invalidates every token.
+ * Short-lived protocol state (a 10 min authorization request, a 60 s code) stays
+ * in memory on purpose — losing it only forces the client to start over.
+ *
  * Rules that are not negotiable:
  * - `S256` only; `plain` is rejected as `invalid_request`.
  * - codes live 60 s and are single use; a reused code fails with `invalid_grant`.
@@ -13,8 +19,10 @@
  * - redirect URIs must be https, except loopback http for local MCP clients.
  */
 
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import type { AuthClientRecord, AuthStore } from "@architect-studio/db";
 
+import { createMemoryAuthStore } from "./auth-store";
 import type { Plan } from "./auth";
 
 export const ACCESS_TOKEN_TTL_MS = 60 * 60 * 1000;
@@ -28,6 +36,8 @@ const MAX_CLIENT_NAME_LENGTH = 80;
 const MAX_CLIENTS_PER_IP_PER_HOUR = 10;
 const MIN_VERIFIER_LENGTH = 43;
 const MAX_VERIFIER_LENGTH = 128;
+/** Expired token rows are swept at most once a minute, not on every issue. */
+const PRUNE_INTERVAL_MS = 60 * 1000;
 
 export const SUPPORTED_SCOPES = ["architect:read", "architect:write"] as const;
 export const DEFAULT_SCOPES = ["architect:read", "architect:write"] as const;
@@ -49,13 +59,7 @@ export class OAuthError extends Error {
   }
 }
 
-export interface OAuthClientRecord {
-  clientId: string;
-  clientName: string;
-  redirectUris: string[];
-  createdAt: string;
-  ip: string | null;
-}
+export type OAuthClientRecord = AuthClientRecord;
 
 export interface AuthInfoLike {
   token: string;
@@ -98,6 +102,8 @@ export interface OAuthServerOptions {
   /** Plan lookup; the billing task replaces this with a database read. */
   planForUser?: (userId: string) => Plan;
   maxClientsPerIpPerHour?: number;
+  /** Durable state; defaults to an in-memory store. */
+  store?: AuthStore;
 }
 
 interface PendingAuthorization {
@@ -118,31 +124,23 @@ interface StoredCode {
   expiresAt: number;
 }
 
-interface StoredToken {
-  userId: string;
-  clientId: string;
-  scopes: string[];
-  expiresAt: number;
-}
-
 export interface OAuthServer {
   readonly issuerUrl: string;
   readonly githubConfigured: boolean;
   protectedResourceMetadata(): Record<string, unknown>;
   authorizationServerMetadata(): Record<string, unknown>;
-  registerClient(input: { clientName?: string; redirectUris: unknown; ip?: string }): OAuthClientRecord;
-  createAuthorizationRequest(input: AuthorizationRequestInput): { redirectUrl: string };
+  registerClient(input: { clientName?: string; redirectUris: unknown; ip?: string }): Promise<OAuthClientRecord>;
+  createAuthorizationRequest(input: AuthorizationRequestInput): Promise<{ redirectUrl: string }>;
   handleGithubCallback(input: { code: string; state: string }): Promise<{ redirectUrl: string }>;
   exchangeAuthorizationCode(input: {
     code: string;
     codeVerifier: string;
     clientId: string;
     redirectUri?: string;
-  }): TokenResponse;
-  exchangeRefreshToken(input: { refreshToken: string; clientId?: string }): TokenResponse;
-  verifyAccessToken(token: string): AuthInfoLike | undefined;
-  revoke(token: string): boolean;
-  readonly clientCount: number;
+  }): Promise<TokenResponse>;
+  exchangeRefreshToken(input: { refreshToken: string; clientId?: string }): Promise<TokenResponse>;
+  verifyAccessToken(token: string): Promise<AuthInfoLike | undefined>;
+  revoke(token: string): Promise<boolean>;
 }
 
 export function sha256(value: string): string {
@@ -189,14 +187,13 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
   const planForUser = options.planForUser ?? (() => "free" as Plan);
   const maxClientsPerIpPerHour = options.maxClientsPerIpPerHour ?? MAX_CLIENTS_PER_IP_PER_HOUR;
   const github = options.github;
+  const store = options.store ?? createMemoryAuthStore();
 
-  const clients = new Map<string, OAuthClientRecord>();
+  // Short-lived protocol state: a restart invalidates it, which is correct.
   const registrationsByIp = new Map<string, number[]>();
   const pending = new Map<string, PendingAuthorization>();
   const codes = new Map<string, StoredCode>();
-  const accessTokens = new Map<string, StoredToken>();
-  const refreshTokens = new Map<string, StoredToken>();
-  const usersByGithubId = new Map<string, string>();
+  let lastPrune = 0;
 
   const githubAuthorizeUrl = github?.authorizeUrl ?? "https://github.com/login/oauth/authorize";
   const githubTokenUrl = github?.tokenUrl ?? "https://github.com/login/oauth/access_token";
@@ -206,21 +203,34 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
     const at = now();
     for (const [key, value] of pending) if (value.expiresAt <= at) pending.delete(key);
     for (const [key, value] of codes) if (value.expiresAt <= at) codes.delete(key);
-    for (const [key, value] of accessTokens) if (value.expiresAt <= at) accessTokens.delete(key);
-    for (const [key, value] of refreshTokens) if (value.expiresAt <= at) refreshTokens.delete(key);
   }
 
-  function issueTokens(userId: string, clientId: string, scopes: string[]): TokenResponse {
+  async function issueTokens(userId: string, clientId: string, scopes: string[]): Promise<TokenResponse> {
     sweep();
     const at = now();
     const access = opaqueToken("arch_at_");
     const refresh = opaqueToken("arch_rt_");
-    accessTokens.set(sha256(access), { userId, clientId, scopes, expiresAt: at + ACCESS_TOKEN_TTL_MS });
-    refreshTokens.set(sha256(refresh), {
-      userId,
+    if (at - lastPrune >= PRUNE_INTERVAL_MS) {
+      lastPrune = at;
+      await store.pruneOAuthTokens(new Date(at).toISOString());
+    }
+    // One row per token, so an access token and its refresh token expire on
+    // their own schedule and neither can keep the other alive.
+    await store.saveOAuthToken({
+      tokenHash: sha256(access),
       clientId,
+      userId,
       scopes,
-      expiresAt: at + REFRESH_TOKEN_TTL_MS,
+      expiresAt: new Date(at + ACCESS_TOKEN_TTL_MS).toISOString(),
+      revokedAt: null,
+    });
+    await store.saveOAuthToken({
+      tokenHash: sha256(refresh),
+      clientId,
+      userId,
+      scopes,
+      expiresAt: new Date(at + REFRESH_TOKEN_TTL_MS).toISOString(),
+      revokedAt: null,
     });
     return {
       access_token: access,
@@ -231,8 +241,8 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
     };
   }
 
-  function requireClient(clientId: string): OAuthClientRecord {
-    const client = clients.get(clientId);
+  async function requireClient(clientId: string): Promise<OAuthClientRecord> {
+    const client = await store.getOAuthClient(clientId);
     if (!client) throw new OAuthError(400, "invalid_client", "Unknown client_id.");
     return client;
   }
@@ -252,10 +262,6 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 
     get githubConfigured() {
       return Boolean(github?.clientId && github?.clientSecret);
-    },
-
-    get clientCount() {
-      return clients.size;
     },
 
     protectedResourceMetadata() {
@@ -283,9 +289,10 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
       };
     },
 
-    registerClient(input) {
+    async registerClient(input) {
       const at = now();
       const ip = input.ip ?? "unknown";
+      // The throttle is per process on purpose: it guards a burst, not identity.
       const recent = (registrationsByIp.get(ip) ?? []).filter((stamp) => at - stamp < 60 * 60 * 1000);
       if (recent.length >= maxClientsPerIpPerHour) {
         throw new OAuthError(429, "temporarily_unavailable", "Too many client registrations from this address.");
@@ -317,12 +324,12 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
         createdAt: new Date(at).toISOString(),
         ip,
       };
-      clients.set(client.clientId, client);
+      await store.saveOAuthClient(client);
       registrationsByIp.set(ip, [...recent, at]);
       return { ...client };
     },
 
-    createAuthorizationRequest(input) {
+    async createAuthorizationRequest(input) {
       if (!github?.clientId || !github.clientSecret) {
         throw new OAuthError(503, "temporarily_unavailable", "GitHub sign-in is not configured on this server.");
       }
@@ -332,7 +339,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
       if (!/^[A-Za-z0-9_-]{43}$/.test(input.codeChallenge)) {
         throw new OAuthError(400, "invalid_request", "code_challenge must be 43 base64url characters.");
       }
-      const client = requireClient(input.clientId);
+      const client = await requireClient(input.clientId);
       if (!client.redirectUris.includes(input.redirectUri)) {
         throw new OAuthError(400, "invalid_request", "redirect_uri is not registered for this client.");
       }
@@ -397,11 +404,8 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
       const githubId = githubUser.id === undefined ? "" : String(githubUser.id);
       if (!githubId) throw new OAuthError(502, "server_error", "GitHub returned no user id.");
 
-      let userId = usersByGithubId.get(githubId);
-      if (!userId) {
-        userId = randomUUID();
-        usersByGithubId.set(githubId, userId);
-      }
+      // The mapping is in the store, so a returning account keeps its tenant.
+      const userId = await store.resolveGithubUser({ githubId, githubLogin: githubUser.login });
 
       sweep();
       const code = randomBytes(24).toString("base64url");
@@ -420,7 +424,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
       return { redirectUrl: redirect.toString() };
     },
 
-    exchangeAuthorizationCode(input) {
+    async exchangeAuthorizationCode(input) {
       sweep();
       const key = sha256(input.code);
       const record = codes.get(key);
@@ -438,37 +442,39 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
       return issueTokens(record.userId, record.clientId, record.scopes);
     },
 
-    exchangeRefreshToken(input) {
+    async exchangeRefreshToken(input) {
       sweep();
       const key = sha256(input.refreshToken);
-      const record = refreshTokens.get(key);
-      refreshTokens.delete(key);
-      if (!record) throw new OAuthError(400, "invalid_grant", "Unknown, expired or already used refresh token.");
-      if (record.expiresAt <= now()) throw new OAuthError(400, "invalid_grant", "Refresh token expired.");
+      const record = await store.getOAuthToken(key);
+      // Single use: the refresh token is consumed before any other check.
+      if (record) await store.revokeOAuthToken(key, new Date(now()).toISOString());
+      if (!record || record.revokedAt) {
+        throw new OAuthError(400, "invalid_grant", "Unknown, expired or already used refresh token.");
+      }
+      if (Date.parse(record.expiresAt) <= now()) {
+        throw new OAuthError(400, "invalid_grant", "Refresh token expired.");
+      }
       if (input.clientId && input.clientId !== record.clientId) {
         throw new OAuthError(400, "invalid_grant", "Refresh token was issued to another client.");
       }
       return issueTokens(record.userId, record.clientId, record.scopes);
     },
 
-    verifyAccessToken(token) {
+    async verifyAccessToken(token) {
       sweep();
-      const record = accessTokens.get(sha256(token));
-      if (!record || record.expiresAt <= now()) return undefined;
+      const record = await store.getOAuthToken(sha256(token));
+      if (!record || record.revokedAt || Date.parse(record.expiresAt) <= now()) return undefined;
       return {
         token,
         clientId: record.clientId,
         scopes: record.scopes,
-        expiresAt: Math.floor(record.expiresAt / 1000),
+        expiresAt: Math.floor(Date.parse(record.expiresAt) / 1000),
         extra: { userId: record.userId, plan: planForUser(record.userId) },
       };
     },
 
     revoke(token) {
-      const hash = sha256(token);
-      const removedAccess = accessTokens.delete(hash);
-      const removedRefresh = refreshTokens.delete(hash);
-      return removedAccess || removedRefresh;
+      return store.revokeOAuthToken(sha256(token), new Date(now()).toISOString());
     },
   };
 }

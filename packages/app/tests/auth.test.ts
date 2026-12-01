@@ -35,8 +35,8 @@ function setup(clock: { now: number } = { now: Date.now() }) {
 
 async function oauthToken(oauth: ReturnType<typeof createOAuthServer>): Promise<string> {
   const redirectUri = "http://127.0.0.1:4000/callback";
-  const client = oauth.registerClient({ redirectUris: [redirectUri], ip: "127.0.0.1" });
-  const { redirectUrl } = oauth.createAuthorizationRequest({
+  const client = await oauth.registerClient({ redirectUris: [redirectUri], ip: "127.0.0.1" });
+  const { redirectUrl } = await oauth.createAuthorizationRequest({
     clientId: client.clientId,
     redirectUri,
     codeChallenge: CHALLENGE,
@@ -46,12 +46,13 @@ async function oauthToken(oauth: ReturnType<typeof createOAuthServer>): Promise<
   const state = new URL(redirectUrl).searchParams.get("state")!;
   const callback = await oauth.handleGithubCallback({ code: "gh", state });
   const code = new URL(callback.redirectUrl).searchParams.get("code")!;
-  return oauth.exchangeAuthorizationCode({
+  const tokens = await oauth.exchangeAuthorizationCode({
     code,
     codeVerifier: VERIFIER,
     clientId: client.clientId,
     redirectUri,
-  }).access_token;
+  });
+  return tokens.access_token;
 }
 
 async function expectUnauthorized(promise: Promise<unknown>): Promise<HttpError> {
@@ -91,7 +92,7 @@ describe("authenticator", () => {
 
   it("resolves a valid personal API key", async () => {
     const { authenticator, apiKeys } = setup();
-    const issued = apiKeys.issue("user-1", "laptop");
+    const issued = await apiKeys.issue("user-1", "laptop");
     const context = await authenticator.resolve(request(`Bearer ${issued.token}`));
     expect(context).toMatchObject({
       userId: "user-1",
@@ -102,8 +103,8 @@ describe("authenticator", () => {
 
   it("rejects a revoked personal API key", async () => {
     const { authenticator, apiKeys } = setup();
-    const issued = apiKeys.issue("user-1");
-    apiKeys.revoke("user-1", issued.key.id);
+    const issued = await apiKeys.issue("user-1");
+    await apiKeys.revoke("user-1", issued.key.id);
     await expectUnauthorized(authenticator.resolve(request(`Bearer ${issued.token}`)));
   });
 

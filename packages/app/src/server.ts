@@ -41,6 +41,7 @@ import {
   readJsonBody,
   sendJson,
 } from "./http";
+import type { AuthStore } from "@architect-studio/db";
 import { architectChat } from "./chat";
 import { runPipeline, type PipelineOptions, type PipelineResult } from "./pipeline";
 import { isSearchProvider, type WebSearchResult } from "./web-search";
@@ -50,7 +51,8 @@ import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
 import { ENDPOINTS } from "./contract";
 import { createApiKeyRegistry } from "./api-keys";
 import { createAuthenticator } from "./auth";
-import { createOAuthServer, OAuthError } from "./oauth";
+import { createAuthStoreFromEnv } from "./auth-store";
+import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
 
 export const APP_VERSION = "2.3.0";
 
@@ -118,6 +120,16 @@ export interface ServerOptions {
   dbPath?: string;
   /** Newest revisions kept per project (default 50). */
   maxRevisions?: number;
+  /** Overrides the auth configuration read from the environment (tests, embedding). */
+  auth?: ServerAuthOptions;
+}
+
+export interface ServerAuthOptions {
+  /** Enables remote auth; without it every request is the local user. */
+  issuerUrl?: string;
+  github?: GithubConfig;
+  /** Durable auth state; defaults to the env-selected store when auth is on. */
+  store?: AuthStore;
 }
 
 export function createServer(options: ServerOptions = {}) {
@@ -139,20 +151,21 @@ export function createServer(options: ServerOptions = {}) {
 
   // Auth is on only when a remote deployment is configured; otherwise every
   // request resolves to the local user and the API behaves exactly as before.
-  const issuerUrl = process.env.OAUTH_ISSUER_URL?.trim() ?? "";
-  const apiKeys = createApiKeyRegistry();
-  const oauth = issuerUrl
-    ? createOAuthServer({
-        issuerUrl,
-        github:
-          process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
-            ? {
-                clientId: process.env.GITHUB_CLIENT_ID,
-                clientSecret: process.env.GITHUB_CLIENT_SECRET,
-              }
-            : undefined,
-      })
-    : undefined;
+  // With auth on, clients, tokens and keys live in `DATABASE_URL` when it is
+  // set, so a restart no longer signs clients out; without it they stay in
+  // memory.
+  const issuerUrl = options.auth?.issuerUrl?.trim() || (process.env.OAUTH_ISSUER_URL?.trim() ?? "");
+  const authStore = issuerUrl ? (options.auth?.store ?? createAuthStoreFromEnv().store) : undefined;
+  const github =
+    options.auth?.github ??
+    (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
+      ? {
+          clientId: process.env.GITHUB_CLIENT_ID,
+          clientSecret: process.env.GITHUB_CLIENT_SECRET,
+        }
+      : undefined);
+  const apiKeys = createApiKeyRegistry({ store: authStore });
+  const oauth = issuerUrl ? createOAuthServer({ issuerUrl, github, store: authStore }) : undefined;
   const authenticator = createAuthenticator({ issuerUrl: issuerUrl || undefined, apiKeys, oauth });
 
   const startReverseJob = (job: ReverseJob, target: string, body: Record<string, unknown>) => {
@@ -209,7 +222,7 @@ export function createServer(options: ServerOptions = {}) {
         if (!oauth) throw authRequired();
         enforceRateLimit(buckets, rateLimit, `register:${clientKey(request)}`);
         const body = await readJsonBody(request);
-        const client = oauth.registerClient({
+        const client = await oauth.registerClient({
           clientName: typeof body.client_name === "string" ? body.client_name : undefined,
           redirectUris: body.redirect_uris,
           ip: clientKey(request),
@@ -232,7 +245,7 @@ export function createServer(options: ServerOptions = {}) {
         if (responseType !== "code") {
           throw new OAuthError(400, "unsupported_response_type", "Only response_type=code is supported.");
         }
-        const authorization = oauth.createAuthorizationRequest({
+        const authorization = await oauth.createAuthorizationRequest({
           clientId: url.searchParams.get("client_id") ?? "",
           redirectUri: url.searchParams.get("redirect_uri") ?? "",
           codeChallenge: url.searchParams.get("code_challenge") ?? "",
@@ -262,14 +275,14 @@ export function createServer(options: ServerOptions = {}) {
         const grantType = body.grant_type ?? "";
         const tokens =
           grantType === "authorization_code"
-            ? oauth.exchangeAuthorizationCode({
+            ? await oauth.exchangeAuthorizationCode({
                 code: body.code ?? "",
                 codeVerifier: body.code_verifier ?? "",
                 clientId: body.client_id ?? "",
                 redirectUri: body.redirect_uri,
               })
             : grantType === "refresh_token"
-              ? oauth.exchangeRefreshToken({
+              ? await oauth.exchangeRefreshToken({
                   refreshToken: body.refresh_token ?? "",
                   clientId: body.client_id,
                 })
@@ -283,7 +296,7 @@ export function createServer(options: ServerOptions = {}) {
       if (request.method === "POST" && pathname === "/revoke") {
         if (!oauth) throw authRequired();
         const body = await readFormBody(request);
-        oauth.revoke(body.token ?? "");
+        await oauth.revoke(body.token ?? "");
         sendJson(response, 200, {});
         return;
       }
@@ -291,20 +304,20 @@ export function createServer(options: ServerOptions = {}) {
       if (pathname === "/api/keys" || pathname.startsWith("/api/keys/")) {
         const context = await authenticator.resolve(request);
         if (request.method === "GET" && pathname === "/api/keys") {
-          sendJson(response, 200, { keys: apiKeys.list(context.userId).map(publicKey) });
+          sendJson(response, 200, { keys: (await apiKeys.list(context.userId)).map(publicKey) });
           return;
         }
         if (request.method === "POST" && pathname === "/api/keys") {
           enforceRateLimit(buckets, rateLimit, clientKey(request));
           const body = await readJsonBody(request);
-          const created = apiKeys.issue(context.userId, typeof body.name === "string" ? body.name : "");
+          const created = await apiKeys.issue(context.userId, typeof body.name === "string" ? body.name : "");
           // The token is in this response and nowhere else, ever.
           sendJson(response, 201, { token: created.token, key: publicKey(created.key) });
           return;
         }
         const keyMatch = /^\/api\/keys\/([^/]+)$/.exec(pathname);
         if (request.method === "DELETE" && keyMatch) {
-          const revoked = apiKeys.revoke(context.userId, decodeURIComponent(keyMatch[1]));
+          const revoked = await apiKeys.revoke(context.userId, decodeURIComponent(keyMatch[1]));
           if (!revoked) throw new HttpError(404, { message: "Unknown key", code: "not_found" });
           sendJson(response, 200, { revoked: true });
           return;
@@ -745,7 +758,10 @@ export function createServer(options: ServerOptions = {}) {
     }
   });
 
-  server.on("close", () => store.close());
+  server.on("close", () => {
+    store.close();
+    void authStore?.close().catch(() => undefined);
+  });
   return server;
 }
 
