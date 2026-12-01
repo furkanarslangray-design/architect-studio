@@ -3,18 +3,21 @@
  *
  * Two constraints shaped this file:
  *
- * 1. **Nothing Postgres-shaped may load unless a connection string exists.** The
- *    local sqlite path, the CLI and every offline test import this module, so
- *    `postgres`, `drizzle-orm` and the schema are all `require`d lazily inside
- *    the factory. Only type imports sit at the top, and TypeScript erases them.
+ * 1. **No database driver loads unless a connection string exists.** The local
+ *    sqlite path, the CLI and every offline test import this module, so the
+ *    ESM-only `postgres` driver is `require`d inside the factory; the schema and
+ *    Drizzle are plain JavaScript with no I/O and load with the module. Nothing
+ *    here connects until a method is called.
  * 2. **Tenancy is not a parameter.** `forUser(userId)` closes over the id and
  *    every statement filters on it, so a caller cannot forget a `where` clause
  *    and leak another tenant's rows.
  */
 
 import type { ArchState } from "@architect-studio/core";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
+import * as schema from "./schema";
 import type {
   Project,
   ProjectPackage,
@@ -24,8 +27,7 @@ import type {
   TenantProjectStore,
 } from "./types";
 
-type Schema = typeof import("./schema");
-type Database = PostgresJsDatabase<Schema>;
+type Database = PostgresJsDatabase<typeof schema>;
 
 const DEFAULT_MAX_REVISIONS = 50;
 const DEFAULT_POOL_SIZE = 10;
@@ -54,13 +56,9 @@ export function createPostgresStore(options: PostgresStoreOptions): TenantedStor
     throw new Error("createPostgresStore needs a connection string; set DATABASE_URL.");
   }
 
-  // Loaded here, never at module scope: the sqlite/memory path must not pay for
-  // a Postgres driver, and offline tests must not need one installed at runtime.
+  // `postgres` ships ESM only and opens sockets, so it is loaded at the latest
+  // possible moment: a sqlite-only process never touches it.
   const postgresModule = require("postgres") as typeof import("postgres");
-  const { drizzle } = require("drizzle-orm/postgres-js") as typeof import("drizzle-orm/postgres-js");
-  const orm = require("drizzle-orm") as typeof import("drizzle-orm");
-  const schema = require("./schema") as Schema;
-  const { and, desc, eq, sql } = orm;
 
   const maxRevisions = Math.max(1, options.maxRevisions ?? DEFAULT_MAX_REVISIONS);
   const client = postgresModule.default(connectionString, {

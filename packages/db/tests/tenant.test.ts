@@ -1,26 +1,45 @@
 import { randomUUID } from "node:crypto";
 
 import { emptyState } from "@architect-studio/core";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const connectionString = process.env.TEST_DATABASE_URL?.trim();
+import { startTempPostgres, type TempPostgres } from "./support/embedded-pg";
 
 /**
  * Integration coverage for the one invariant the type system cannot express:
  * a facade returned by `forUser(a)` must not reach `b`'s rows.
  *
- * Skipped unless `TEST_DATABASE_URL` points at a database with the committed
- * migration set applied (`pnpm db:migrate`). CI and the offline suite therefore
- * stay green with no Postgres at all.
+ * `TEST_DATABASE_URL` selects an already-migrated database; without it the
+ * suite starts its own PostgreSQL from the bundled binaries (see
+ * `support/embedded-pg.ts`), so it runs everywhere — no Docker, no system
+ * install, no root.
  */
-describe.skipIf(!connectionString)("postgres tenant store", () => {
+const externalUrl = process.env.TEST_DATABASE_URL?.trim();
+
+describe("postgres tenant store", () => {
+  let temp: TempPostgres | undefined;
+  let connectionString = "";
+
+  beforeAll(async () => {
+    if (externalUrl) {
+      connectionString = externalUrl;
+      return;
+    }
+    temp = await startTempPostgres();
+    connectionString = temp.url;
+  }, 180_000);
+
+  afterAll(async () => {
+    await temp?.stop();
+  });
+
   it("isolates two tenants with identical project names", async () => {
     const postgres = (await import("postgres")).default;
     const { createPostgresStore } = await import("../src/store");
 
-    const admin = postgres(connectionString!, { max: 2 });
+    const admin = postgres(connectionString, { max: 2 });
     const suffix = randomUUID();
-    const store = createPostgresStore({ connectionString: connectionString!, max: 2 });
+    const store = createPostgresStore({ connectionString, max: 2 });
     const userIds: string[] = [];
 
     try {
