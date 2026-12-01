@@ -10,6 +10,19 @@
 
 import type { ArchState } from "@architect-studio/core";
 
+/** The three plans auth, billing and the webhook state machine agree on. */
+export type Plan = "free" | "pro" | "team";
+
+/** Cached subscription state of one user; `billing` is the only writer. */
+export interface UserBillingState {
+  userId: string;
+  plan: Plan;
+  /** ISO timestamp of the paid period's end, or null for free accounts. */
+  planPeriodEnd: string | null;
+  /** A cancellation is pending: the plan survives until `planPeriodEnd`. */
+  cancelAtPeriodEnd: boolean;
+}
+
 export interface Project {
   id: string;
   name: string;

@@ -6,6 +6,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@architect-studio/cloud": "workspace:*",
+    "@architect-studio/billing": "workspace:*",
     "@architect-studio/core": "workspace:*",
     "@architect-studio/db": "workspace:*",
     "@architect-studio/generators": "workspace:*",

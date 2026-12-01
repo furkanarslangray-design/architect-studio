@@ -36,18 +36,29 @@ export class HttpError extends Error {
   }
 }
 
-async function readTextBody(request: IncomingMessage): Promise<string> {
+async function readTextBody(request: IncomingMessage, maxBytes: number = MAX_BODY_BYTES): Promise<string> {
   let size = 0;
   const chunks: Buffer[] = [];
   for await (const chunk of request) {
     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     size += buffer.length;
-    if (size > MAX_BODY_BYTES) {
+    if (size > maxBytes) {
       throw new HttpError(413, { key: "error.payloadTooLarge", code: "payload_too_large" });
     }
     chunks.push(buffer);
   }
   return chunks.length === 0 ? "" : Buffer.concat(chunks).toString("utf8");
+}
+
+/**
+ * The untouched request body. Signatures are computed over the bytes that were
+ * sent, so a webhook must never go through JSON.parse/stringify first.
+ */
+export async function readRawBody(
+  request: IncomingMessage,
+  maxBytes: number = MAX_BODY_BYTES,
+): Promise<string> {
+  return readTextBody(request, maxBytes);
 }
 
 /** `application/x-www-form-urlencoded`, as used by the OAuth token endpoint. */

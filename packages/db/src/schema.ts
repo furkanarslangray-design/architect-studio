@@ -12,7 +12,7 @@
  */
 
 import type { ArchState } from "@architect-studio/core";
-import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -26,6 +26,8 @@ export const users = pgTable(
     /** Denormalized cache of billing state; `billing` is the only writer. */
     plan: text("plan").notNull().default("free"),
     planPeriodEnd: timestamp("plan_period_end", { withTimezone: true }),
+    /** Set by `subscription.canceled`: the plan runs until `plan_period_end`. */
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
     createdAt: createdAt(),
   },
   (table) => [

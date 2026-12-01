@@ -150,19 +150,24 @@ export async function architectGenerate(rawInput: unknown, context?: ToolContext
     if (built.zip.sizeBytes > LIMITS.outputBytes) {
       throw new McpToolError("too_large", `The package exceeds the ${LIMITS.outputBytes} byte limit.`);
     }
-    const outputPath = resolveOutputPath(input.outputPath);
     // Remote mode has no working directory a client could reach, so the streamed
     // ZIP goes to object storage and the caller gets a presigned URL instead.
     const stored = context?.storage
-      ? await storePackage(context.storage, {
-          userId: context.userId,
-          sha256: built.zip.sha256,
-          bytes: built.zip.sizeBytes,
-          body: built.zip.stream(),
-          expiresInSeconds: context.presignSeconds,
-        })
+      ? await withTimeout(
+          storePackage(context.storage, {
+            userId: context.userId,
+            sha256: built.zip.sha256,
+            bytes: built.zip.sizeBytes,
+            body: built.zip.stream(),
+            expiresInSeconds: context.presignSeconds,
+          }),
+          LIMITS.generateTimeoutMs,
+          "architect_generate upload",
+        )
       : undefined;
-    if (!stored) {
+    // With storage there is no file to write, so `outputPath` is not required.
+    const outputPath = stored ? undefined : resolveOutputPath(input.outputPath);
+    if (outputPath) {
       mkdirSync(dirname(outputPath), { recursive: true });
       await pipeline(built.zip.stream(), createWriteStream(outputPath));
     }

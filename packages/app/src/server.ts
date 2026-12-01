@@ -44,6 +44,7 @@ import {
   numberFromEnv,
   readFormBody,
   readJsonBody,
+  readRawBody,
   sendJson,
 } from "./http";
 import type { AuthStore, TenantProjectStore } from "@architect-studio/db";
@@ -57,6 +58,7 @@ import { ENDPOINTS } from "./contract";
 import { createApiKeyRegistry } from "./api-keys";
 import { createAuthenticator, postgresTenantId } from "./auth";
 import { createAuthStoreFromEnv } from "./auth-store";
+import { createBillingFromEnv, type BillingSetup } from "./billing";
 import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
 
@@ -148,6 +150,8 @@ export interface ServerOptions {
   databaseUrl?: string;
   /** Overrides the `S3_*` object store (tests, embedding). */
   objects?: ObjectStore;
+  /** Overrides the Polar billing wiring (tests, embedding). */
+  billing?: BillingSetup;
   /** Newest revisions kept per project (default 50). */
   maxRevisions?: number;
   /** Overrides the auth configuration read from the environment (tests, embedding). */
@@ -187,6 +191,8 @@ export function createServer(options: ServerOptions = {}) {
   // keeps writing the ZIP to a local path, exactly as before.
   const objectStore = options.objects ?? createObjectStoreFromEnv();
   const presignSeconds = presignTtlSeconds();
+  // `POLAR_WEBHOOK_SECRET` enables the webhook; without it the route is closed.
+  const billing = options.billing ?? createBillingFromEnv();
   const reverseCacheDir = options.reverseCacheDir;
   const listenHost = options.host ?? resolveListenHost(process.env);
 
@@ -370,6 +376,21 @@ export function createServer(options: ServerOptions = {}) {
           return;
         }
         throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
+      }
+
+      // Public: Polar signs the body instead of presenting a bearer token.
+      if (pathname === "/api/webhooks/polar") {
+        if (request.method !== "POST") {
+          throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
+        }
+        if (!billing) {
+          throw new HttpError(503, { message: "Billing is not configured", code: "billing_disabled" });
+        }
+        // The raw bytes are what the signature covers; never re-serialize them.
+        const raw = await readRawBody(request);
+        const result = await billing.handle(raw, request.headers);
+        sendJson(response, result.status, result.body);
+        return;
       }
 
       // Everything tenant-scoped resolves a context before touching data, and
@@ -842,6 +863,7 @@ export function createServer(options: ServerOptions = {}) {
     if (projectStore.kind === "postgres") void projectStore.store.close().catch(() => undefined);
     else projectStore.store.close();
     void authStore?.close().catch(() => undefined);
+    void billing?.close().catch(() => undefined);
   });
   return server;
 }

@@ -12,11 +12,14 @@
 
 import type { IncomingMessage } from "node:http";
 
+import type { Plan as DbPlan } from "@architect-studio/db";
+
 import type { ApiKeyRegistry } from "./api-keys";
 import { HttpError } from "./http";
 import type { OAuthServer } from "./oauth";
 
-export type Plan = "free" | "pro" | "team";
+/** Plans come from `db`, so auth, billing and the webhook table cannot drift. */
+export type Plan = DbPlan;
 
 /** Single tenant used by the CLI, `pnpm dev` and the existing test suite. */
 export const LOCAL_USER_ID = "local-user";

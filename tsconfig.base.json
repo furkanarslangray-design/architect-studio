@@ -13,6 +13,7 @@
     "paths": {
       "@architect-studio/core": ["./packages/core/src/index.ts"],
       "@architect-studio/cloud": ["./packages/cloud/src/index.ts"],
+      "@architect-studio/billing": ["./packages/billing/src/index.ts"],
       "@architect-studio/db": ["./packages/db/src/index.ts"],
       "@architect-studio/db/schema": ["./packages/db/src/schema.ts"],
       "@architect-studio/generators": ["./packages/generators/src/index.ts"],

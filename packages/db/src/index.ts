@@ -41,7 +41,11 @@ export type {
   RevisionSummary,
   TenantedStore,
   TenantProjectStore,
+  Plan,
+  UserBillingState,
 } from "./types";
+export { createPostgresBillingStore } from "./billing-store";
+export type { BillingStore, PostgresBillingStoreOptions } from "./billing-store";
 
 export const PACKAGE_NAME = "db" as const;
 

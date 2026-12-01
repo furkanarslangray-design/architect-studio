@@ -1,0 +1,114 @@
+/**
+ * Durable billing state: the webhook ledger and the cached plan on `users`.
+ *
+ * Two invariants drive this file:
+ *
+ * 1. **A webhook may be delivered more than once.** Polar retries, so the
+ *    `billing_events` primary key is the dedupe: `recordEvent` reports whether
+ *    the row is new, and a replay never touches a plan.
+ * 2. **`users` is the read model.** Every entitlement check reads one row, so a
+ *    transition is a single update — no joins, no vendor round-trip.
+ */
+
+import { eq } from "drizzle-orm";
+import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
+
+import * as schema from "./schema";
+import type { Plan, UserBillingState } from "./types";
+
+type Database = PostgresJsDatabase<typeof schema>;
+
+export interface BillingStore {
+  /**
+   * Records one webhook delivery. Resolves `true` for a new event id and
+   * `false` when it was already applied (a replay must be a no-op).
+   */
+  recordEvent(event: { id: string; type: string }): Promise<boolean>;
+  getPlan(userId: string): Promise<UserBillingState | undefined>;
+  setPlan(state: UserBillingState): Promise<void>;
+  close(): Promise<void>;
+}
+
+export interface PostgresBillingStoreOptions {
+  /** `postgres://user:pass@host:5432/db`; normally `DATABASE_URL`. */
+  connectionString: string;
+  /** Pool size; billing sees one webhook at a time, so a small pool is right. */
+  max?: number;
+}
+
+const PLANS: readonly Plan[] = ["free", "pro", "team"];
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DEFAULT_POOL_SIZE = 5;
+
+function asPlan(value: unknown): Plan {
+  return PLANS.includes(value as Plan) ? (value as Plan) : "free";
+}
+
+function toIso(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  return value instanceof Date ? value.toISOString() : String(value);
+}
+
+export function createPostgresBillingStore(options: PostgresBillingStoreOptions): BillingStore {
+  const connectionString = options.connectionString?.trim();
+  if (!connectionString) {
+    throw new Error("createPostgresBillingStore needs a connection string; set DATABASE_URL.");
+  }
+
+  // Loaded here so an sqlite-only deployment never opens a socket.
+  const postgresModule = require("postgres") as typeof import("postgres");
+  const client = postgresModule.default(connectionString, {
+    max: options.max ?? DEFAULT_POOL_SIZE,
+    connect_timeout: 10,
+    idle_timeout: 30,
+  });
+  const db: Database = drizzle(client, { schema });
+
+  return {
+    async recordEvent(event) {
+      const rows = await db
+        .insert(schema.billingEvents)
+        .values({ eventId: event.id, type: event.type })
+        .onConflictDoNothing({ target: schema.billingEvents.eventId })
+        .returning({ eventId: schema.billingEvents.eventId });
+      return rows.length > 0;
+    },
+
+    async getPlan(userId) {
+      const id = userId?.trim() ?? "";
+      if (!UUID_PATTERN.test(id)) return undefined;
+      const rows = await db
+        .select({
+          plan: schema.users.plan,
+          planPeriodEnd: schema.users.planPeriodEnd,
+          cancelAtPeriodEnd: schema.users.cancelAtPeriodEnd,
+        })
+        .from(schema.users)
+        .where(eq(schema.users.id, id))
+        .limit(1);
+      const row = rows[0];
+      if (!row) return undefined;
+      return {
+        userId: id,
+        plan: asPlan(row.plan),
+        planPeriodEnd: toIso(row.planPeriodEnd),
+        cancelAtPeriodEnd: row.cancelAtPeriodEnd,
+      };
+    },
+
+    async setPlan(state) {
+      await db
+        .update(schema.users)
+        .set({
+          plan: state.plan,
+          planPeriodEnd: state.planPeriodEnd ? new Date(state.planPeriodEnd) : null,
+          cancelAtPeriodEnd: state.cancelAtPeriodEnd,
+        })
+        .where(eq(schema.users.id, state.userId));
+    },
+
+    async close() {
+      await client.end({ timeout: 5 });
+    },
+  };
+}

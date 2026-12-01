@@ -28,14 +28,19 @@ async function stopServer(server: ReturnType<typeof createServer>): Promise<void
   await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
 }
 
-async function generate(baseUrl: string, outputPath: string) {
+/** `outputPath` is optional: with a store the upload is the only destination. */
+async function generate(baseUrl: string, outputPath?: string) {
   const client = new Client({ name: "storage-test", version: "1.0.0" });
   const transport = new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`));
   await client.connect(transport);
   try {
     const result = await client.callTool({
       name: "architect_generate",
-      arguments: { idea: "postgres orders api with redis events", demo: true, outputPath },
+      arguments: {
+        idea: "postgres orders api with redis events",
+        demo: true,
+        ...(outputPath ? { outputPath } : {}),
+      },
     });
     expect(result.isError).toBeFalsy();
     return JSON.parse((result.content as { text: string }[])[0].text) as {
@@ -74,6 +79,21 @@ describe("architect_generate with object storage", () => {
       // (covered with a fixed sha in the cloud package tests).
       expect(second.package?.downloadUrl).toContain(`/packages/local-user/${second.package?.sha256}.zip`);
       expect(await objects.head(`packages/local-user/${second.package?.sha256}.zip`)).toBeDefined();
+    } finally {
+      await stopServer(server);
+    }
+  }, 60_000);
+
+  it("does not require an outputPath when a store is configured", async () => {
+    const objects = createMemoryStore();
+    const { server, baseUrl } = await startServer(objects);
+    try {
+      const payload = await generate(baseUrl);
+      expect(payload.outputPath).toBeUndefined();
+      expect(payload.package?.downloadUrl).toContain(`/packages/local-user/${payload.package?.sha256}.zip`);
+      expect(await objects.head(`packages/local-user/${payload.package?.sha256}.zip`)).toEqual({
+        size: payload.sizeBytes,
+      });
     } finally {
       await stopServer(server);
     }
