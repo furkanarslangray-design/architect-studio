@@ -2,6 +2,8 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { parseState } from "@architect-studio/core";
+
 import { createMemoryAuthStore } from "../src/auth-store";
 import { pkceChallenge } from "../src/oauth";
 import { createServer } from "../src/server";
@@ -17,12 +19,22 @@ const VERIFIER = "http-verifier-".padEnd(60, "y");
 const CHALLENGE = pkceChallenge(VERIFIER);
 const CHALLENGE_METHODS = "S256";
 
-const fakeGithub = (async (input: unknown) => {
+const state = parseState({
+  version: 1,
+  nodes: [{ id: "svc-1", kind: "service", name: "Storefront API" }],
+});
+
+/** Two GitHub accounts, picked by the authorization code the test passes. */
+let githubCode = "";
+const fakeGithub = (async (input: unknown, init?: { body?: unknown }) => {
   const url = typeof input === "string" ? input : String((input as { url?: string })?.url ?? "");
   if (url.includes("/login/oauth/access_token")) {
+    const body = typeof init?.body === "string" ? (JSON.parse(init.body) as { code?: string }) : {};
+    githubCode = body.code ?? "";
     return new Response(JSON.stringify({ access_token: "gh-token" }), { status: 200 });
   }
-  return new Response(JSON.stringify({ id: 4711, login: "octocat" }), { status: 200 });
+  const account = githubCode === "gh-bob" ? { id: 9002, login: "bob" } : { id: 9001, login: "alice" };
+  return new Response(JSON.stringify(account), { status: 200 });
 }) as unknown as typeof fetch;
 
 let server: Server;
@@ -56,7 +68,7 @@ async function registerClient(name = "http test client"): Promise<{ client_id: s
 }
 
 /** Runs authorization_code end to end and returns the tokens GitHub would issue. */
-async function accessToken(): Promise<{ token: string; clientId: string }> {
+async function accessToken(code = "gh-alice"): Promise<{ token: string; clientId: string }> {
   const client = await registerClient();
   const authorizeUrl = new URL(`${baseUrl}/authorize`);
   authorizeUrl.search = new URLSearchParams({
@@ -76,7 +88,7 @@ async function accessToken(): Promise<{ token: string; clientId: string }> {
   expect(github.searchParams.get("state")).toBeTruthy();
 
   const callback = await fetch(
-    `${baseUrl}/oauth/callback?code=gh-code&state=${encodeURIComponent(github.searchParams.get("state")!)}`,
+    `${baseUrl}/oauth/callback?code=${code}&state=${encodeURIComponent(github.searchParams.get("state")!)}`,
     { redirect: "manual" },
   );
   expect(callback.status).toBe(302);
@@ -203,6 +215,73 @@ describe("HTTP auth", () => {
       headers: { authorization: `Bearer ${issued.token}` },
     });
     expect(rejected.status).toBe(401);
+  });
+
+  it("keeps every project inside the account that created it", async () => {
+    const alice = await accessToken("gh-alice");
+    const bob = await accessToken("gh-bob");
+    const auth = (token: string) => ({ authorization: `Bearer ${token}` });
+
+    const created = await fetch(`${baseUrl}/api/projects`, {
+      method: "POST",
+      headers: { ...auth(alice.token), "content-type": "application/json" },
+      body: JSON.stringify({ name: "Alice only" }),
+    });
+    expect(created.status).toBe(201);
+    const projectId = ((await created.json()) as { project: { id: string } }).project.id;
+
+    const aliceList = await fetch(`${baseUrl}/api/projects`, { headers: auth(alice.token) });
+    expect(((await aliceList.json()) as { projects: { id: string }[] }).projects.map((item) => item.id)).toEqual([
+      projectId,
+    ]);
+
+    // Bob is signed in too, and sees an empty account.
+    const bobList = await fetch(`${baseUrl}/api/projects`, { headers: auth(bob.token) });
+    expect(bobList.status).toBe(200);
+    expect(((await bobList.json()) as { projects: unknown[] }).projects).toEqual([]);
+
+    // Reading, writing, listing revisions and restoring all stay 404 for him.
+    expect((await fetch(`${baseUrl}/api/projects/${projectId}`, { headers: auth(bob.token) })).status).toBe(404);
+    expect(
+      (await fetch(`${baseUrl}/api/projects/${projectId}/revisions`, { headers: auth(bob.token) })).status,
+    ).toBe(404);
+    const bobRevision = await fetch(`${baseUrl}/api/projects/${projectId}/revisions`, {
+      method: "POST",
+      headers: { ...auth(bob.token), "content-type": "application/json" },
+      body: JSON.stringify({ state, message: "not mine" }),
+    });
+    expect(bobRevision.status).toBe(404);
+    const bobRestore = await fetch(`${baseUrl}/api/projects/${projectId}/restore/whatever`, {
+      method: "POST",
+      headers: auth(bob.token),
+    });
+    expect(bobRestore.status).toBe(404);
+
+    // Alice is unaffected: the rejected writes left nothing behind.
+    const aliceRevision = await fetch(`${baseUrl}/api/projects/${projectId}/revisions`, {
+      method: "POST",
+      headers: { ...auth(alice.token), "content-type": "application/json" },
+      body: JSON.stringify({ state, message: "mine" }),
+    });
+    expect(aliceRevision.status).toBe(201);
+    const detail = (await (
+      await fetch(`${baseUrl}/api/projects/${projectId}`, { headers: auth(alice.token) })
+    ).json()) as { revisions: { message: string }[]; packages: number };
+    expect(detail.revisions.map((item) => item.message)).toEqual(["mine"]);
+    expect(detail.packages).toBe(0);
+
+    // A key authenticates its owner's tenant, not a shared one.
+    const issued = (await (
+      await fetch(`${baseUrl}/api/keys`, {
+        method: "POST",
+        headers: { ...auth(alice.token), "content-type": "application/json" },
+        body: JSON.stringify({ name: "alice laptop" }),
+      })
+    ).json()) as { token: string };
+    const viaKey = await fetch(`${baseUrl}/api/projects`, { headers: auth(issued.token) });
+    expect(((await viaKey.json()) as { projects: { id: string }[] }).projects.map((item) => item.id)).toEqual([
+      projectId,
+    ]);
   });
 
   it("keeps the local single-user mode when no issuer is configured", async () => {

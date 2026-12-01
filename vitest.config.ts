@@ -12,6 +12,7 @@ export default defineConfig({
       ),
       "@architect-studio/db": pkg("db"),
       "@architect-studio/generators": pkg("generators"),
+      "@architect-studio/mcp": pkg("mcp"),
       "@architect-studio/packager": pkg("packager"),
       "@architect-studio/validators": pkg("validators"),
       "@architect-studio/reverse": pkg("reverse"),

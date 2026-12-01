@@ -32,6 +32,16 @@ export interface ToolResult {
   isError?: boolean;
 }
 
+/**
+ * The tenant a tool call runs for. Absent on stdio, where the process is a
+ * single local user; `/mcp` passes the authenticated account.
+ */
+export interface ToolContext {
+  userId: string;
+  plan: string;
+  locale?: string;
+}
+
 export interface GenerateInput {
   idea?: string;
   state?: unknown;
@@ -88,8 +98,8 @@ function parseStateInput(input: unknown): ArchState {
   return parsed.data;
 }
 
-async function buildFromInput(input: GenerateInput | PreviewInput) {
-  const locale = (input.locale ?? "en") as Locale;
+async function buildFromInput(input: GenerateInput | PreviewInput, context?: ToolContext) {
+  const locale = (input.locale ?? context?.locale ?? "en") as Locale;
   if (input.state !== undefined) {
     const state = parseStateInput(input.state);
     return { state, ...(await buildPackage(state, { locale })) };
@@ -125,10 +135,14 @@ function summaryOf(state: ArchState, packets: Array<{ id: string; title: string;
  * `architect_generate` — builds and verifies a complete agent package, writes
  * the ZIP to disk and returns the same summary the CLI prints.
  */
-export async function architectGenerate(rawInput: unknown): Promise<ToolResult> {
+export async function architectGenerate(rawInput: unknown, context?: ToolContext): Promise<ToolResult> {
   try {
     const input = parseStrict(generateInputSchema, rawInput) as GenerateInput;
-    const built = await withTimeout(buildFromInput(input), LIMITS.generateTimeoutMs, "architect_generate");
+    const built = await withTimeout(
+      buildFromInput(input, context),
+      LIMITS.generateTimeoutMs,
+      "architect_generate",
+    );
     if (built.zip.sizeBytes > LIMITS.outputBytes) {
       throw new McpToolError("too_large", `The package exceeds the ${LIMITS.outputBytes} byte limit.`);
     }
@@ -138,7 +152,7 @@ export async function architectGenerate(rawInput: unknown): Promise<ToolResult> 
     return ok({
       outputPath,
       sizeBytes: built.zip.sizeBytes,
-      locale: (input.locale ?? "en") as Locale,
+      locale: (input.locale ?? context?.locale ?? "en") as Locale,
       validation: built.validation,
       summary: summaryOf(built.state, built.packets),
       tasks: built.packets.map((packet) => ({
@@ -155,10 +169,14 @@ export async function architectGenerate(rawInput: unknown): Promise<ToolResult> 
 }
 
 /** `architect_preview` — the same payload as the Studio preview, without writing a ZIP. */
-export async function architectPreview(rawInput: unknown): Promise<ToolResult> {
+export async function architectPreview(rawInput: unknown, context?: ToolContext): Promise<ToolResult> {
   try {
     const input = parseStrict(previewInputSchema, rawInput) as PreviewInput;
-    const built = await withTimeout(buildFromInput(input), LIMITS.previewTimeoutMs, "architect_preview");
+    const built = await withTimeout(
+      buildFromInput(input, context),
+      LIMITS.previewTimeoutMs,
+      "architect_preview",
+    );
     return ok({
       state: built.state,
       diagram: generateMermaid(built.state),
@@ -187,7 +205,7 @@ export async function architectPreview(rawInput: unknown): Promise<ToolResult> {
 }
 
 /** `architect_validate` — deterministic validation for explicit files or a state. */
-export async function architectValidate(rawInput: unknown): Promise<ToolResult> {
+export async function architectValidate(rawInput: unknown, context?: ToolContext): Promise<ToolResult> {
   try {
     const input = parseStrict(validateInputSchema, rawInput) as ValidateInput;
     if (input.files && typeof input.files === "object") {
@@ -197,7 +215,7 @@ export async function architectValidate(rawInput: unknown): Promise<ToolResult> 
     if (input.state !== undefined) {
       const state = parseStateInput(input.state);
       const built = await withTimeout(
-        buildPackage(state, { locale: (input.locale ?? "en") as Locale }),
+        buildPackage(state, { locale: (input.locale ?? context?.locale ?? "en") as Locale }),
         LIMITS.previewTimeoutMs,
         "architect_validate",
       );

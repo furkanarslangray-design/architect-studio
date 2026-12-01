@@ -78,6 +78,9 @@ importers:
       '@architect-studio/generators':
         specifier: workspace:*
         version: link:../generators
+      '@architect-studio/mcp':
+        specifier: workspace:*
+        version: link:../mcp
       '@architect-studio/packager':
         specifier: workspace:*
         version: link:../packager
@@ -90,6 +93,9 @@ importers:
       '@architect-studio/validators':
         specifier: workspace:*
         version: link:../validators
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.2
+        version: 1.32.2(supports-color@7.2.0)(zod@4.6.7)
 
   packages/core: {}
 

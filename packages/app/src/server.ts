@@ -52,6 +52,7 @@ import { ENDPOINTS } from "./contract";
 import { createApiKeyRegistry } from "./api-keys";
 import { createAuthenticator } from "./auth";
 import { createAuthStoreFromEnv } from "./auth-store";
+import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
 
 export const APP_VERSION = "2.3.0";
@@ -85,7 +86,7 @@ function researchOf(result: BuiltPackage | PipelineResult) {
 }
 
 /** Routes that need an `AuthContext`; everything else stays public. */
-const PROTECTED_PATHS = new Set(["/api/generate", "/api/preview", "/api/chat", "/api/sandbox"]);
+const PROTECTED_PATHS = new Set(["/mcp", "/api/generate", "/api/preview", "/api/chat", "/api/sandbox"]);
 const PROTECTED_PREFIXES = ["/api/reverse", "/api/projects"];
 
 function isProtectedPath(pathname: string): boolean {
@@ -325,8 +326,22 @@ export function createServer(options: ServerOptions = {}) {
         throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
       }
 
-      // Everything tenant-scoped resolves a context before touching data.
-      if (isProtectedPath(pathname)) await authenticator.resolve(request);
+      // Everything tenant-scoped resolves a context before touching data, and
+      // every read or write of project history goes through the facade built
+      // here: dropping the context would let one signed-in account see every
+      // other account's projects.
+      const context = isProtectedPath(pathname) ? await authenticator.resolve(request) : undefined;
+      const tenant = () => {
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        return store.forUser(context.userId);
+      };
+
+      if (pathname === "/mcp") {
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        // The transport reads the request stream itself; buffering it first hangs.
+        await serveMcpHttp(request, response, { userId: context.userId, plan: context.plan });
+        return;
+      }
 
       if (request.method === "GET" && request.url === "/api/health") {
         sendJson(response, 200, { ok: true, version: APP_VERSION });
@@ -381,9 +396,10 @@ export function createServer(options: ServerOptions = {}) {
 
       if (request.url === "/api/projects" || request.url?.startsWith("/api/projects/")) {
         const pathname = new URL(request.url, "http://localhost").pathname;
+        const projects = tenant();
 
         if (request.method === "GET" && pathname === "/api/projects") {
-          sendJson(response, 200, { projects: store.listProjects(), mode: store.mode });
+          sendJson(response, 200, { projects: projects.listProjects(), mode: store.mode });
           return;
         }
 
@@ -394,7 +410,7 @@ export function createServer(options: ServerOptions = {}) {
           if (name.length === 0 || name.length > 80) {
             throw new HttpError(400, { key: "error.invalidName", code: "invalid_name" });
           }
-          sendJson(response, 201, { project: store.createProject(name) });
+          sendJson(response, 201, { project: projects.createProject(name) });
           return;
         }
 
@@ -403,14 +419,14 @@ export function createServer(options: ServerOptions = {}) {
         const projectId = decodeURIComponent(match[1]);
         const section = match[2];
         const revisionId = match[3] ? decodeURIComponent(match[3]) : undefined;
-        const project = store.getProject(projectId);
+        const project = projects.getProject(projectId);
         if (!project) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
 
         if (!section && request.method === "GET") {
           sendJson(response, 200, {
             project,
-            revisions: store.listRevisions(projectId),
-            packages: store.countPackages(projectId),
+            revisions: projects.listRevisions(projectId),
+            packages: projects.countPackages(projectId),
           });
           return;
         }
@@ -418,8 +434,8 @@ export function createServer(options: ServerOptions = {}) {
         if (section === "revisions" && request.method === "GET") {
           sendJson(response, 200, {
             project,
-            revisions: store.listRevisions(projectId),
-            packages: store.countPackages(projectId),
+            revisions: projects.listRevisions(projectId),
+            packages: projects.countPackages(projectId),
           });
           return;
         }
@@ -433,7 +449,7 @@ export function createServer(options: ServerOptions = {}) {
             const detail = issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "schema error";
             throw new HttpError(400, { key: "error.invalidState", vars: { detail }, code: "invalid_state" });
           }
-          const revision = store.addRevision(projectId, {
+          const revision = projects.addRevision(projectId, {
             state: parsed.data,
             message: typeof body.message === "string" ? body.message.slice(0, 500) : "",
             source:
@@ -446,7 +462,7 @@ export function createServer(options: ServerOptions = {}) {
 
         if (section === "restore" && request.method === "POST" && revisionId) {
           enforceRateLimit(buckets, rateLimit, clientKey(request));
-          const revision = store.restoreRevision(projectId, revisionId);
+          const revision = projects.restoreRevision(projectId, revisionId);
           if (!revision) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
           sendJson(response, 201, { revision, restoredFrom: revisionId });
           return;
@@ -677,7 +693,7 @@ export function createServer(options: ServerOptions = {}) {
         }
 
         if (typeof body.projectId === "string") {
-          store.addPackage({
+          tenant().addPackage({
             projectId: body.projectId,
             revisionId: typeof body.revisionId === "string" ? body.revisionId : undefined,
             sha256: result.zip.sha256,

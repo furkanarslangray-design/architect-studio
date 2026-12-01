@@ -15,6 +15,7 @@
       "@architect-studio/db": ["./packages/db/src/index.ts"],
       "@architect-studio/db/schema": ["./packages/db/src/schema.ts"],
       "@architect-studio/generators": ["./packages/generators/src/index.ts"],
+      "@architect-studio/mcp": ["./packages/mcp/src/index.ts"],
       "@architect-studio/packager": ["./packages/packager/src/index.ts"],
       "@architect-studio/validators": ["./packages/validators/src/index.ts"],
       "@architect-studio/reverse": ["./packages/reverse/src/index.ts"],

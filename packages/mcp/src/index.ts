@@ -13,6 +13,18 @@ import {
 
 export const MCP_SERVER_VERSION = "2.3.0";
 
+/**
+ * Who a server instance serves. The stdio entry passes nothing and stays the
+ * local user; `/mcp` passes the resolved tenant of the authenticated request.
+ * Construction does no I/O, so one instance per request is the cheapest way to
+ * keep tenants apart: nothing mutable is shared between users.
+ */
+export interface McpRequestContext {
+  userId: string;
+  plan: string;
+  locale?: string;
+}
+
 // The SDK enforces these shapes for transport; every handler re-validates with
 // the same bounds in `security.ts` (strict objects, unknown fields rejected).
 const locale = z.string().max(8).describe("Output language: en, tr, de, es, fr, pt, ja or zh").optional();
@@ -42,7 +54,7 @@ function register(
   );
 }
 
-export function createMcpServer(): McpServer {
+export function createMcpServer(context?: McpRequestContext): McpServer {
   const server = new McpServer({ name: "architect-studio", version: MCP_SERVER_VERSION });
 
   register(
@@ -61,7 +73,7 @@ export function createMcpServer(): McpServer {
         .optional()
         .describe("ZIP path inside the working directory (default out/agent-package.zip)"),
     },
-    (args) => architectGenerate(args),
+    (args) => architectGenerate(args, context),
   );
 
   register(
@@ -74,7 +86,7 @@ export function createMcpServer(): McpServer {
       webSearch: z.boolean().optional(),
       includeFiles: z.boolean().optional().describe("Include every generated artifact in the response"),
     },
-    (args) => architectPreview(args),
+    (args) => architectPreview(args, context),
   );
 
   register(
@@ -85,7 +97,7 @@ export function createMcpServer(): McpServer {
       state: z.unknown().optional().describe("Existing ArchState JSON"),
       locale,
     },
-    (args) => architectValidate(args),
+    (args) => architectValidate(args, context),
   );
 
   register(

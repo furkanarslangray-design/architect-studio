@@ -4,9 +4,11 @@
   "private": true,
   "main": "src/server.ts",
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@architect-studio/core": "workspace:*",
     "@architect-studio/db": "workspace:*",
     "@architect-studio/generators": "workspace:*",
+    "@architect-studio/mcp": "workspace:*",
     "@architect-studio/packager": "workspace:*",
     "@architect-studio/reverse": "workspace:*",
     "@architect-studio/sandbox": "workspace:*",

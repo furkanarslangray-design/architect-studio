@@ -10,6 +10,7 @@ import { z } from "zod";
  */
 
 export const ENDPOINTS = [
+  { method: "POST", path: "/mcp" },
   { method: "GET", path: "/api/health" },
   { method: "GET", path: "/api/version" },
   { method: "GET", path: "/api/i18n" },

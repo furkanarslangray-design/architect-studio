@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import type { ArchState } from "@architect-studio/core";
 import { createPostgresStore, type TenantedStore } from "@architect-studio/db";
+import { LOCAL_USER_ID } from "./auth";
 
 type SqliteModule = typeof import("node:sqlite");
 
@@ -121,7 +122,14 @@ const DEFAULT_MAX_REVISIONS = 50;
 const DEFAULT_BUSY_TIMEOUT_MS = 5000;
 
 /** Bumped whenever the schema below changes; migrations run before the store is used. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+
+/**
+ * Owner of every row written without an explicit tenant: the CLI, `pnpm dev`
+ * and the local single-user API. It is the same id `auth.ts` resolves to when
+ * no issuer is configured, so local mode reads exactly what it always did.
+ */
+export const DEFAULT_OWNER = LOCAL_USER_ID;
 
 type SchemaMigration = { version: number; apply: (db: Database) => void };
 
@@ -130,7 +138,20 @@ type SchemaMigration = { version: number; apply: (db: Database) => void };
  * created by the statements in `createProjectStore`; any future column or index
  * belongs here so an existing database file keeps working.
  */
-const MIGRATIONS: SchemaMigration[] = [];
+const MIGRATIONS: SchemaMigration[] = [
+  {
+    // Version 2 gives every project an owner. Rows written before tenancy
+    // existed belonged to the single local user, hence the default.
+    version: 2,
+    apply(db) {
+      const columns = db.prepare("PRAGMA table_info(projects)").all().map((row) => String(row.name));
+      if (!columns.includes("user_id")) {
+        db.exec(`ALTER TABLE projects ADD COLUMN user_id TEXT NOT NULL DEFAULT '${DEFAULT_OWNER}'`);
+      }
+      db.exec("CREATE INDEX IF NOT EXISTS projects_by_owner ON projects(user_id, created_at)");
+    },
+  },
+];
 
 function readSchemaVersion(db: Database): number {
   const row = db.prepare("PRAGMA user_version").get() as { user_version?: number } | undefined;
@@ -191,7 +212,8 @@ export function createProjectStore(options: ProjectStoreOptions = {}): ProjectSt
     CREATE TABLE IF NOT EXISTS projects (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      user_id TEXT NOT NULL DEFAULT '${DEFAULT_OWNER}'
     );
     CREATE TABLE IF NOT EXISTS revisions (
       id TEXT PRIMARY KEY,
@@ -223,14 +245,17 @@ export function createProjectStore(options: ProjectStoreOptions = {}): ProjectSt
     schemaVersion = SCHEMA_VERSION;
   }
 
-  const projectRow = (id: string): Row | undefined =>
+  // Every statement below takes an optional owner: `undefined` is the unscoped
+  // single-user store, a user id filters everything by that tenant. A route
+  // only ever holds a `forUser` facade, so it cannot forget the filter.
+  const projectRow = (id: string, owner?: string): Row | undefined =>
     db
       .prepare(
         `SELECT p.id, p.name, p.created_at,
                 (SELECT COUNT(*) FROM revisions r WHERE r.project_id = p.id) AS revision_count
-           FROM projects p WHERE p.id = ?`,
+           FROM projects p WHERE p.id = ?${owner ? " AND p.user_id = ?" : ""}`,
       )
-      .get(id);
+      .get(...(owner ? [id, owner] : [id]));
 
   const prune = (projectId: string) => {
     db.prepare(
@@ -240,6 +265,145 @@ export function createProjectStore(options: ProjectStoreOptions = {}): ProjectSt
     ).run(projectId, projectId, maxRevisions);
   };
 
+  const listProjectsFor = (owner?: string): Project[] =>
+    db
+      .prepare(
+        `SELECT p.id, p.name, p.created_at,
+                (SELECT COUNT(*) FROM revisions r WHERE r.project_id = p.id) AS revision_count
+           FROM projects p ${owner ? "WHERE p.user_id = ?" : ""}
+          ORDER BY p.created_at DESC, p.rowid DESC`,
+      )
+      .all(...(owner ? [owner] : []))
+      .map(projectFrom);
+
+  const createProjectFor = (name: string, owner: string): Project => {
+    const project: Project = {
+      id: randomUUID(),
+      name,
+      createdAt: now().toISOString(),
+      revisionCount: 0,
+    };
+    db.prepare("INSERT INTO projects (id, name, created_at, user_id) VALUES (?, ?, ?, ?)").run(
+      project.id,
+      project.name,
+      project.createdAt,
+      owner,
+    );
+    return project;
+  };
+
+  const listRevisionsFor = (projectId: string, owner?: string): RevisionSummary[] => {
+    if (owner && !projectRow(projectId, owner)) return [];
+    return db
+      .prepare(
+        `SELECT id, project_id, message, source, created_at FROM revisions
+          WHERE project_id = ? ORDER BY created_at DESC, rowid DESC`,
+      )
+      .all(projectId)
+      .map(revisionSummaryFrom);
+  };
+
+  const getRevisionFor = (
+    projectId: string,
+    revisionId: string,
+    owner?: string,
+  ): Revision | undefined => {
+    if (owner && !projectRow(projectId, owner)) return undefined;
+    const row = db
+      .prepare("SELECT * FROM revisions WHERE project_id = ? AND id = ?")
+      .get(projectId, revisionId);
+    if (!row) return undefined;
+    return { ...revisionSummaryFrom(row), state: JSON.parse(String(row.state_json)) as ArchState };
+  };
+
+  const addRevisionFor = (
+    projectId: string,
+    input: { state: ArchState; message?: string; source?: string },
+    owner?: string,
+  ): Revision | undefined => {
+    if (!projectRow(projectId, owner)) return undefined;
+    const revision: Revision = {
+      id: randomUUID(),
+      projectId,
+      message: input.message ?? "",
+      source: input.source ?? "manual",
+      createdAt: now().toISOString(),
+      state: input.state,
+    };
+    db.prepare(
+      "INSERT INTO revisions (id, project_id, state_json, message, source, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ).run(
+      revision.id,
+      revision.projectId,
+      JSON.stringify(revision.state),
+      revision.message,
+      revision.source,
+      revision.createdAt,
+    );
+    prune(projectId);
+    return revision;
+  };
+
+  const restoreFor = (projectId: string, revisionId: string, owner?: string) => {
+    const revision = getRevisionFor(projectId, revisionId, owner);
+    if (!revision) return undefined;
+    return addRevisionFor(
+      projectId,
+      { state: revision.state, message: `Restored ${revisionId}`, source: "restore" },
+      owner,
+    );
+  };
+
+  const addPackageFor = (
+    input: { projectId: string; revisionId?: string; sha256: string; bytes: number },
+    owner?: string,
+  ): ProjectPackage | undefined => {
+    if (!projectRow(input.projectId, owner)) return undefined;
+    const record: ProjectPackage = {
+      id: randomUUID(),
+      projectId: input.projectId,
+      revisionId: input.revisionId ?? null,
+      sha256: input.sha256,
+      bytes: input.bytes,
+      createdAt: now().toISOString(),
+    };
+    db.prepare(
+      "INSERT INTO packages (id, project_id, revision_id, sha256, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ).run(record.id, record.projectId, record.revisionId, record.sha256, record.bytes, record.createdAt);
+    return record;
+  };
+
+  const countPackagesFor = (projectId: string, owner?: string): number => {
+    if (owner && !projectRow(projectId, owner)) return 0;
+    const row = db.prepare("SELECT COUNT(*) AS total FROM packages WHERE project_id = ?").get(projectId);
+    return Number(row?.total ?? 0);
+  };
+
+  /** One owner's view: every method filters on `owner`, and `forUser` returns itself. */
+  const tenantStore = (owner: string): ProjectStore => {
+    const tenant: ProjectStore = {
+      mode,
+      schemaVersion,
+      path,
+      maxRevisions,
+      createProject: (name) => createProjectFor(name, owner),
+      listProjects: () => listProjectsFor(owner),
+      getProject: (id) => {
+        const row = projectRow(id, owner);
+        return row ? projectFrom(row) : undefined;
+      },
+      listRevisions: (projectId) => listRevisionsFor(projectId, owner),
+      getRevision: (projectId, revisionId) => getRevisionFor(projectId, revisionId, owner),
+      addRevision: (projectId, input) => addRevisionFor(projectId, input, owner),
+      restoreRevision: (projectId, revisionId) => restoreFor(projectId, revisionId, owner),
+      addPackage: (input) => addPackageFor(input, owner),
+      countPackages: (projectId) => countPackagesFor(projectId, owner),
+      forUser: () => tenant,
+      close: () => undefined,
+    };
+    return tenant;
+  };
+
   const store: ProjectStore = {
     mode,
     schemaVersion,
@@ -247,29 +411,11 @@ export function createProjectStore(options: ProjectStoreOptions = {}): ProjectSt
     maxRevisions,
 
     createProject(name) {
-      const project: Project = {
-        id: randomUUID(),
-        name,
-        createdAt: now().toISOString(),
-        revisionCount: 0,
-      };
-      db.prepare("INSERT INTO projects (id, name, created_at) VALUES (?, ?, ?)").run(
-        project.id,
-        project.name,
-        project.createdAt,
-      );
-      return project;
+      return createProjectFor(name, DEFAULT_OWNER);
     },
 
     listProjects() {
-      return db
-        .prepare(
-          `SELECT p.id, p.name, p.created_at,
-                  (SELECT COUNT(*) FROM revisions r WHERE r.project_id = p.id) AS revision_count
-             FROM projects p ORDER BY p.created_at DESC, p.rowid DESC`,
-        )
-        .all()
-        .map(projectFrom);
+      return listProjectsFor();
     },
 
     getProject(id) {
@@ -278,80 +424,33 @@ export function createProjectStore(options: ProjectStoreOptions = {}): ProjectSt
     },
 
     listRevisions(projectId) {
-      return db
-        .prepare(
-          `SELECT id, project_id, message, source, created_at FROM revisions
-            WHERE project_id = ? ORDER BY created_at DESC, rowid DESC`,
-        )
-        .all(projectId)
-        .map(revisionSummaryFrom);
+      return listRevisionsFor(projectId);
     },
 
     getRevision(projectId, revisionId) {
-      const row = db
-        .prepare("SELECT * FROM revisions WHERE project_id = ? AND id = ?")
-        .get(projectId, revisionId);
-      if (!row) return undefined;
-      return { ...revisionSummaryFrom(row), state: JSON.parse(String(row.state_json)) as ArchState };
+      return getRevisionFor(projectId, revisionId);
     },
 
     addRevision(projectId, input) {
-      if (!projectRow(projectId)) return undefined;
-      const revision: Revision = {
-        id: randomUUID(),
-        projectId,
-        message: input.message ?? "",
-        source: input.source ?? "manual",
-        createdAt: now().toISOString(),
-        state: input.state,
-      };
-      db.prepare(
-        "INSERT INTO revisions (id, project_id, state_json, message, source, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      ).run(
-        revision.id,
-        revision.projectId,
-        JSON.stringify(revision.state),
-        revision.message,
-        revision.source,
-        revision.createdAt,
-      );
-      prune(projectId);
-      return revision;
+      return addRevisionFor(projectId, input);
     },
 
     restoreRevision(projectId, revisionId) {
-      const revision = store.getRevision(projectId, revisionId);
-      if (!revision) return undefined;
-      return store.addRevision(projectId, {
-        state: revision.state,
-        message: `Restored ${revisionId}`,
-        source: "restore",
-      });
+      return restoreFor(projectId, revisionId);
     },
 
     addPackage(input) {
-      if (!projectRow(input.projectId)) return undefined;
-      const record: ProjectPackage = {
-        id: randomUUID(),
-        projectId: input.projectId,
-        revisionId: input.revisionId ?? null,
-        sha256: input.sha256,
-        bytes: input.bytes,
-        createdAt: now().toISOString(),
-      };
-      db.prepare(
-        "INSERT INTO packages (id, project_id, revision_id, sha256, bytes, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      ).run(record.id, record.projectId, record.revisionId, record.sha256, record.bytes, record.createdAt);
-      return record;
+      return addPackageFor(input);
     },
 
     countPackages(projectId) {
-      const row = db.prepare("SELECT COUNT(*) AS total FROM packages WHERE project_id = ?").get(projectId);
-      return Number(row?.total ?? 0);
+      return countPackagesFor(projectId);
     },
 
-    forUser() {
-      return store;
+    forUser(userId) {
+      const owner = userId?.trim() ?? "";
+      if (!owner) throw new Error("forUser needs a non-empty user id.");
+      return tenantStore(owner);
     },
 
     close() {
