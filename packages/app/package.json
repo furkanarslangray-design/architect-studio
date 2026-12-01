@@ -5,6 +5,7 @@
   "main": "src/server.ts",
   "dependencies": {
     "@architect-studio/core": "workspace:*",
+    "@architect-studio/db": "workspace:*",
     "@architect-studio/generators": "workspace:*",
     "@architect-studio/packager": "workspace:*",
     "@architect-studio/reverse": "workspace:*",

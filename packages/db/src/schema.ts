@@ -1,0 +1,164 @@
+/**
+ * Drizzle schema for the hosted, multi-tenant deployment.
+ *
+ * The sqlite store in `packages/app/src/store.ts` is the local, single-tenant
+ * history and keeps its own `PRAGMA user_version` migrations; this schema is the
+ * hosted one and evolves only through `drizzle-kit generate` output in
+ * `packages/db/drizzle/`. Nothing here is imported by the sqlite path.
+ *
+ * Every tenant-owned table carries `user_id` because every hosted query is
+ * scoped by it (see `store.ts`); an index that does not start with `user_id` or
+ * `project_id` would be dead weight at this size.
+ */
+
+import type { ArchState } from "@architect-studio/core";
+import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    githubId: text("github_id"),
+    githubLogin: text("github_login"),
+    email: text("email"),
+    /** Denormalized cache of billing state; `billing` is the only writer. */
+    plan: text("plan").notNull().default("free"),
+    planPeriodEnd: timestamp("plan_period_end", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("users_github_id_key").on(table.githubId),
+    index("users_email_idx").on(table.email),
+  ],
+);
+
+export const apiKeys = pgTable(
+  "api_keys",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull().default(""),
+    /** First 12 characters of the token, so a key is identifiable without being recoverable. */
+    prefix: text("prefix").notNull(),
+    /** sha256 hex of the full token; the plaintext is never stored or logged. */
+    tokenHash: text("token_hash").notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("api_keys_token_hash_key").on(table.tokenHash),
+    index("api_keys_prefix_idx").on(table.prefix),
+    index("api_keys_by_user").on(table.userId),
+  ],
+);
+
+export const projects = pgTable(
+  "projects",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("projects_by_user").on(table.userId, table.createdAt)],
+);
+
+export const revisions = pgTable(
+  "revisions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    stateJson: jsonb("state_json").$type<ArchState>().notNull(),
+    message: text("message").notNull().default(""),
+    source: text("source").notNull().default("manual"),
+    createdAt: createdAt(),
+  },
+  (table) => [index("revisions_by_project").on(table.projectId, table.createdAt)],
+);
+
+export const packages = pgTable(
+  "packages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    revisionId: uuid("revision_id"),
+    sha256: text("sha256").notNull(),
+    bytes: integer("bytes").notNull(),
+    /** Object-storage key; null until the archive is uploaded, and unused by sqlite. */
+    objectKey: text("object_key"),
+    createdAt: createdAt(),
+  },
+  (table) => [index("packages_by_project").on(table.projectId, table.createdAt)],
+);
+
+/** Registered dynamic clients (RFC 7591). Count and field length are capped by the route. */
+export const oauthClients = pgTable("oauth_clients", {
+  clientId: text("client_id").primaryKey(),
+  clientName: text("client_name").notNull().default(""),
+  redirectUris: jsonb("redirect_uris").$type<string[]>().notNull(),
+  ip: text("ip"),
+  createdAt: createdAt(),
+});
+
+/** Only hashes are stored, so a database dump never yields a usable token. */
+export const oauthTokens = pgTable(
+  "oauth_tokens",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    clientId: text("client_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    scopes: jsonb("scopes").$type<string[]>().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    refreshHash: text("refresh_hash"),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (table) => [index("oauth_tokens_by_user").on(table.userId)],
+);
+
+/** Webhook replay guard: the provider event id is the primary key. */
+export const billingEvents = pgTable("billing_events", {
+  eventId: text("event_id").primaryKey(),
+  type: text("type").notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Source of truth for quota counting; every tool call appends one row. */
+export const usageEvents = pgTable(
+  "usage_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tool: text("tool").notNull(),
+    units: integer("units").notNull().default(1),
+    meta: jsonb("meta").$type<Record<string, unknown>>(),
+    createdAt: createdAt(),
+  },
+  (table) => [index("usage_by_user").on(table.userId, table.createdAt)],
+);
+
+export const schema = {
+  users,
+  apiKeys,
+  projects,
+  revisions,
+  packages,
+  oauthClients,
+  oauthTokens,
+  billingEvents,
+  usageEvents,
+};

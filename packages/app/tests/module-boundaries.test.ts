@@ -53,7 +53,7 @@ describe("module boundaries", () => {
 
   it("keeps relative imports inside the owning package", () => {
     const crossPackage = sources.flatMap(({ path, text }) =>
-      [...text.matchAll(/from "\.\.\/\.\.\/(?:core|generators|packager|validators|reverse|sandbox)\/src/g)].map(
+      [...text.matchAll(/from "\.\.\/\.\.\/(?:core|db|generators|packager|validators|reverse|sandbox)\/src/g)].map(
         (match) => `${relative(root, path)}: ${match[0]}`,
       ),
     );

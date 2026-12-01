@@ -1,0 +1,48 @@
+/**
+ * Drizzle schema, Postgres tenant store and api key hashing.
+ *
+ * Scaffolded by `pnpm nx g @architect-studio/workspace-plugin:package db`.
+ *
+ * The public entry point stays free of Postgres imports: `postgres`,
+ * `drizzle-orm` and the schema are only loaded by `createPostgresStore`, so the
+ * local sqlite/memory path and every offline test import this package for free.
+ * The schema itself lives behind the `@architect-studio/db/schema` subpath.
+ */
+
+export {
+  API_KEY_BYTES,
+  API_KEY_LAST_USED_TTL_MS,
+  API_KEY_PATTERN,
+  API_KEY_PREFIX,
+  API_KEY_PREFIX_LENGTH,
+  apiKeyPrefix,
+  createLastUsedTracker,
+  hashApiKey,
+  isApiKeyFormat,
+  issueApiKey,
+  redactApiKey,
+  verifyApiKey,
+} from "./keys";
+export type { IssuedApiKey, LastUsedTracker } from "./keys";
+export { createPostgresStore, POSTGRES_SCHEMA_VERSION } from "./store";
+export type { PostgresStoreOptions } from "./store";
+export type {
+  Project,
+  ProjectPackage,
+  Revision,
+  RevisionSummary,
+  TenantedStore,
+  TenantProjectStore,
+} from "./types";
+
+export const PACKAGE_NAME = "db" as const;
+
+export interface DbPackageInfo {
+  name: typeof PACKAGE_NAME;
+  root: string;
+}
+
+export const dbPackage: DbPackageInfo = {
+  name: PACKAGE_NAME,
+  root: `packages/${PACKAGE_NAME}`,
+};

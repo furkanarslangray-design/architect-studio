@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796140105349,
+      "tag": "0000_majestic_omega_flight",
+      "breakpoints": true
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import type { ArchState } from "@architect-studio/core";
+import { createPostgresStore, type TenantedStore } from "@architect-studio/db";
 
 type SqliteModule = typeof import("node:sqlite");
 
@@ -96,6 +97,11 @@ export interface ProjectStore {
     bytes: number;
   }): ProjectPackage | undefined;
   countPackages(projectId: string): number;
+  /**
+   * Tenant-scoped facade. This store is the local single-writer one, so it
+   * hands back itself; the hosted store uses the id to filter every query.
+   */
+  forUser(userId: string): ProjectStore;
   close(): void;
 }
 
@@ -344,6 +350,10 @@ export function createProjectStore(options: ProjectStoreOptions = {}): ProjectSt
       return Number(row?.total ?? 0);
     },
 
+    forUser() {
+      return store;
+    },
+
     close() {
       try {
         db.close();
@@ -354,4 +364,24 @@ export function createProjectStore(options: ProjectStoreOptions = {}): ProjectSt
   };
 
   return store;
+}
+
+/**
+ * The one place that decides where history lives.
+ *
+ * `DATABASE_URL` selects the hosted Postgres store; without it the sqlite store
+ * above is used exactly as before, so the CLI, `createServer()` and every test
+ * keep their current behaviour. The Postgres branch is async by nature, so the
+ * two are told apart by `kind` instead of pretending to share a signature.
+ */
+export type StoreFromEnv =
+  | { kind: "sqlite"; store: ProjectStore }
+  | { kind: "postgres"; store: TenantedStore };
+
+export function createStoreFromEnv(env: NodeJS.ProcessEnv = process.env): StoreFromEnv {
+  const connectionString = env.DATABASE_URL?.trim();
+  if (connectionString) {
+    return { kind: "postgres", store: createPostgresStore({ connectionString }) };
+  }
+  return { kind: "sqlite", store: createProjectStore({ path: env.ARCHITECT_DB }) };
 }
