@@ -145,8 +145,13 @@ export type AuthStoreFromEnv =
  * cannot authenticate anything, and memory keeps today's behaviour byte for
  * byte.
  */
-export function createAuthStoreFromEnv(env: NodeJS.ProcessEnv = process.env): AuthStoreFromEnv {
-  const connectionString = env.DATABASE_URL?.trim();
+export function createAuthStoreFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+  options: { connectionString?: string } = {},
+): AuthStoreFromEnv {
+  // The explicit string wins so an embedding (the server's `databaseUrl`) can
+  // point at Postgres without touching the environment.
+  const connectionString = options.connectionString?.trim() || env.DATABASE_URL?.trim();
   if (connectionString) {
     return { kind: "postgres", store: createPostgresAuthStore({ connectionString }) };
   }

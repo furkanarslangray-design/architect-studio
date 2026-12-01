@@ -380,8 +380,8 @@ export const revisionSchema = revisionSummarySchema.extend({ state: archStateSch
 
 export const projectsResponseSchema = z.object({
   projects: z.array(projectSchema),
-  /** `file` when `ARCHITECT_DB` opened, `memory` otherwise. */
-  mode: z.enum(["file", "memory"]),
+  /** `file` when `ARCHITECT_DB` opened, `memory` otherwise, `postgres` with DATABASE_URL. */
+  mode: z.enum(["file", "memory", "postgres"]),
 });
 
 export const projectDetailSchema = z.object({

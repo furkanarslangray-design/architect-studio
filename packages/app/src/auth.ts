@@ -20,6 +20,11 @@ export type Plan = "free" | "pro" | "team";
 
 /** Single tenant used by the CLI, `pnpm dev` and the existing test suite. */
 export const LOCAL_USER_ID = "local-user";
+/**
+ * `users.id` is a uuid in the hosted schema, so the same local user needs a
+ * fixed one there. Nothing written by sqlite mode carries this id.
+ */
+export const LOCAL_USER_UUID = "00000000-0000-4000-8000-000000000001";
 const MAX_TOKEN_LENGTH = 4_096;
 
 export interface AuthContext {

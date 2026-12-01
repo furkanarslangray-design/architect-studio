@@ -27,7 +27,7 @@ import {
   type ReverseOptions,
 } from "@architect-studio/reverse";
 import { createJobStore, type ReverseJob, type ReverseJobEvent } from "./jobs";
-import { createProjectStore } from "./store";
+import { createProjectStore, type ProjectStore, type StoreFromEnv } from "./store";
 import type { ReversePhase } from "@architect-studio/reverse";
 import { isSandboxType, type SandboxType } from "@architect-studio/sandbox/types";
 import {
@@ -41,7 +41,7 @@ import {
   readJsonBody,
   sendJson,
 } from "./http";
-import type { AuthStore } from "@architect-studio/db";
+import { createPostgresStore, type AuthStore, type TenantProjectStore } from "@architect-studio/db";
 import { architectChat } from "./chat";
 import { runPipeline, type PipelineOptions, type PipelineResult } from "./pipeline";
 import { isSearchProvider, type WebSearchResult } from "./web-search";
@@ -50,7 +50,7 @@ import { parseReverseRoots, resolveReversePath, ReversePathError } from "./rever
 import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
 import { ENDPOINTS } from "./contract";
 import { createApiKeyRegistry } from "./api-keys";
-import { createAuthenticator } from "./auth";
+import { createAuthenticator, LOCAL_USER_ID, LOCAL_USER_UUID } from "./auth";
 import { createAuthStoreFromEnv } from "./auth-store";
 import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
@@ -106,6 +106,26 @@ function publicKey(record: {
   return { id, name, prefix, createdAt, lastUsedAt, revokedAt };
 }
 
+/**
+ * One tenant view with async methods over the sqlite store, so route handlers
+ * do not care which backend answered. `await` on the sqlite values is free.
+ */
+function tenantView(store: ProjectStore, userId: string): TenantProjectStore {
+  const tenant = store.forUser(userId);
+  return {
+    userId,
+    createProject: async (name) => tenant.createProject(name),
+    listProjects: async () => tenant.listProjects(),
+    getProject: async (id) => tenant.getProject(id),
+    listRevisions: async (projectId) => tenant.listRevisions(projectId),
+    getRevision: async (projectId, revisionId) => tenant.getRevision(projectId, revisionId),
+    addRevision: async (projectId, input) => tenant.addRevision(projectId, input),
+    restoreRevision: async (projectId, revisionId) => tenant.restoreRevision(projectId, revisionId),
+    addPackage: async (input) => tenant.addPackage(input),
+    countPackages: async (projectId) => tenant.countPackages(projectId),
+  };
+}
+
 export interface ServerOptions {
   rateLimitPerMinute?: number;
   /** Absolute directories `/api/reverse` may read. Empty keeps the legacy permissive mode. */
@@ -119,6 +139,8 @@ export interface ServerOptions {
   reverseCacheDir?: string;
   /** SQLite file for projects/revisions; omitted keeps the store in memory. */
   dbPath?: string;
+  /** Overrides `DATABASE_URL`; when either is set, project history lives in Postgres. */
+  databaseUrl?: string;
   /** Newest revisions kept per project (default 50). */
   maxRevisions?: number;
   /** Overrides the auth configuration read from the environment (tests, embedding). */
@@ -143,10 +165,24 @@ export function createServer(options: ServerOptions = {}) {
     timeoutMs: options.reverseTimeoutMs ?? numberFromEnv(process.env.REVERSE_TIMEOUT_MS, 120_000),
   });
   const jobs = createJobStore();
-  const store = createProjectStore({
-    path: options.dbPath ?? process.env.ARCHITECT_DB,
-    maxRevisions: options.maxRevisions,
-  });
+  // A connection string moves project history to Postgres (`dbPath` then only
+  // applies to a local, sqlite-backed server). Without one nothing changes:
+  // the sqlite file when `dbPath`/`ARCHITECT_DB` is set, memory otherwise.
+  const connectionString = options.databaseUrl?.trim() || process.env.DATABASE_URL?.trim();
+  const projectStore: StoreFromEnv = connectionString
+    ? {
+        kind: "postgres",
+        store: createPostgresStore({ connectionString, maxRevisions: options.maxRevisions }),
+      }
+    : {
+        kind: "sqlite",
+        store: createProjectStore({
+          path: options.dbPath ?? process.env.ARCHITECT_DB,
+          maxRevisions: options.maxRevisions,
+        }),
+      };
+  /** Tenants whose `users` row is already known to exist in Postgres. */
+  const ensuredTenants = new Set<string>();
   const reverseCacheDir = options.reverseCacheDir;
   const listenHost = options.host ?? resolveListenHost(process.env);
 
@@ -156,7 +192,13 @@ export function createServer(options: ServerOptions = {}) {
   // set, so a restart no longer signs clients out; without it they stay in
   // memory.
   const issuerUrl = options.auth?.issuerUrl?.trim() || (process.env.OAUTH_ISSUER_URL?.trim() ?? "");
-  const authStore = issuerUrl ? (options.auth?.store ?? createAuthStoreFromEnv().store) : undefined;
+  // The auth store is also what creates a hosted tenant's `users` row, so a
+  // Postgres project store needs it even when sign-in is disabled (local mode
+  // still owns its own history).
+  const authStore =
+    issuerUrl || connectionString
+      ? (options.auth?.store ?? createAuthStoreFromEnv(process.env, { connectionString }).store)
+      : undefined;
   const github =
     options.auth?.github ??
     (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
@@ -331,9 +373,18 @@ export function createServer(options: ServerOptions = {}) {
       // here: dropping the context would let one signed-in account see every
       // other account's projects.
       const context = isProtectedPath(pathname) ? await authenticator.resolve(request) : undefined;
-      const tenant = () => {
+      const tenant = async (): Promise<TenantProjectStore> => {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
-        return store.forUser(context.userId);
+        if (projectStore.kind === "sqlite") return tenantView(projectStore.store, context.userId);
+        // `projects.user_id` references `users`, and the local user has no
+        // uuid of its own, so it gets a fixed one here. The row is created once
+        // and remembered for the life of the process.
+        const userId = context.userId === LOCAL_USER_ID ? LOCAL_USER_UUID : context.userId;
+        if (authStore && !ensuredTenants.has(userId)) {
+          await authStore.ensureUser(userId);
+          ensuredTenants.add(userId);
+        }
+        return projectStore.store.forUser(userId);
       };
 
       if (pathname === "/mcp") {
@@ -396,10 +447,13 @@ export function createServer(options: ServerOptions = {}) {
 
       if (request.url === "/api/projects" || request.url?.startsWith("/api/projects/")) {
         const pathname = new URL(request.url, "http://localhost").pathname;
-        const projects = tenant();
+        const projects = await tenant();
 
         if (request.method === "GET" && pathname === "/api/projects") {
-          sendJson(response, 200, { projects: projects.listProjects(), mode: store.mode });
+          sendJson(response, 200, {
+            projects: await projects.listProjects(),
+            mode: projectStore.kind === "postgres" ? "postgres" : projectStore.store.mode,
+          });
           return;
         }
 
@@ -410,7 +464,7 @@ export function createServer(options: ServerOptions = {}) {
           if (name.length === 0 || name.length > 80) {
             throw new HttpError(400, { key: "error.invalidName", code: "invalid_name" });
           }
-          sendJson(response, 201, { project: projects.createProject(name) });
+          sendJson(response, 201, { project: await projects.createProject(name) });
           return;
         }
 
@@ -419,14 +473,14 @@ export function createServer(options: ServerOptions = {}) {
         const projectId = decodeURIComponent(match[1]);
         const section = match[2];
         const revisionId = match[3] ? decodeURIComponent(match[3]) : undefined;
-        const project = projects.getProject(projectId);
+        const project = await projects.getProject(projectId);
         if (!project) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
 
         if (!section && request.method === "GET") {
           sendJson(response, 200, {
             project,
-            revisions: projects.listRevisions(projectId),
-            packages: projects.countPackages(projectId),
+            revisions: await projects.listRevisions(projectId),
+            packages: await projects.countPackages(projectId),
           });
           return;
         }
@@ -434,8 +488,8 @@ export function createServer(options: ServerOptions = {}) {
         if (section === "revisions" && request.method === "GET") {
           sendJson(response, 200, {
             project,
-            revisions: projects.listRevisions(projectId),
-            packages: projects.countPackages(projectId),
+            revisions: await projects.listRevisions(projectId),
+            packages: await projects.countPackages(projectId),
           });
           return;
         }
@@ -449,7 +503,7 @@ export function createServer(options: ServerOptions = {}) {
             const detail = issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "schema error";
             throw new HttpError(400, { key: "error.invalidState", vars: { detail }, code: "invalid_state" });
           }
-          const revision = projects.addRevision(projectId, {
+          const revision = await projects.addRevision(projectId, {
             state: parsed.data,
             message: typeof body.message === "string" ? body.message.slice(0, 500) : "",
             source:
@@ -462,7 +516,7 @@ export function createServer(options: ServerOptions = {}) {
 
         if (section === "restore" && request.method === "POST" && revisionId) {
           enforceRateLimit(buckets, rateLimit, clientKey(request));
-          const revision = projects.restoreRevision(projectId, revisionId);
+          const revision = await projects.restoreRevision(projectId, revisionId);
           if (!revision) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
           sendJson(response, 201, { revision, restoredFrom: revisionId });
           return;
@@ -693,7 +747,8 @@ export function createServer(options: ServerOptions = {}) {
         }
 
         if (typeof body.projectId === "string") {
-          tenant().addPackage({
+          const projects = await tenant();
+          await projects.addPackage({
             projectId: body.projectId,
             revisionId: typeof body.revisionId === "string" ? body.revisionId : undefined,
             sha256: result.zip.sha256,
@@ -775,7 +830,8 @@ export function createServer(options: ServerOptions = {}) {
   });
 
   server.on("close", () => {
-    store.close();
+    if (projectStore.kind === "postgres") void projectStore.store.close().catch(() => undefined);
+    else projectStore.store.close();
     void authStore?.close().catch(() => undefined);
   });
   return server;
