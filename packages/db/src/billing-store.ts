@@ -10,7 +10,7 @@
  *    transition is a single update — no joins, no vendor round-trip.
  */
 
-import { eq } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import * as schema from "./schema";
@@ -18,7 +18,19 @@ import type { Plan, UserBillingState } from "./types";
 
 type Database = PostgresJsDatabase<typeof schema>;
 
-export interface BillingStore {
+/** What the entitlement gate needs: one count, and one row per successful call. */
+export interface UsageStore {
+  /** Rows appended for one tool since `since`; `usage_events` is the only source. */
+  countUsage(userId: string, tool: string, since: Date): Promise<number>;
+  recordUsage(event: {
+    userId: string;
+    tool: string;
+    units?: number;
+    meta?: Record<string, unknown>;
+  }): Promise<void>;
+}
+
+export interface BillingStore extends UsageStore {
   /**
    * Records one webhook delivery. Resolves `true` for a new event id and
    * `false` when it was already applied (a replay must be a no-op).
@@ -105,6 +117,33 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
           cancelAtPeriodEnd: state.cancelAtPeriodEnd,
         })
         .where(eq(schema.users.id, state.userId));
+    },
+
+    async countUsage(userId, tool, since) {
+      const id = userId?.trim() ?? "";
+      if (!UUID_PATTERN.test(id)) return 0;
+      const rows = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(schema.usageEvents)
+        .where(
+          and(
+            eq(schema.usageEvents.userId, id),
+            eq(schema.usageEvents.tool, tool),
+            gte(schema.usageEvents.createdAt, since),
+          ),
+        );
+      return rows[0]?.count ?? 0;
+    },
+
+    async recordUsage(event) {
+      const id = event.userId?.trim() ?? "";
+      if (!UUID_PATTERN.test(id)) return;
+      await db.insert(schema.usageEvents).values({
+        userId: id,
+        tool: event.tool,
+        units: event.units ?? 1,
+        meta: event.meta ?? null,
+      });
     },
 
     async close() {

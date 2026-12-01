@@ -19,6 +19,7 @@ export interface MemoryBillingStore extends BillingStore {
 export function createMemoryBillingStore(): MemoryBillingStore {
   const events = new Map<string, string>();
   const plans = new Map<string, UserBillingState>();
+  const usage: Array<{ userId: string; tool: string; units: number; at: Date }> = [];
 
   return {
     get eventIds() {
@@ -40,6 +41,14 @@ export function createMemoryBillingStore(): MemoryBillingStore {
       plans.set(state.userId, { ...state });
     },
 
+    async countUsage(userId, tool, since) {
+      return usage.filter((row) => row.userId === userId && row.tool === tool && row.at >= since).length;
+    },
+
+    async recordUsage(event) {
+      usage.push({ userId: event.userId, tool: event.tool, units: event.units ?? 1, at: new Date() });
+    },
+
     get(userId) {
       const state = plans.get(userId);
       return state ? { ...state } : undefined;
@@ -52,6 +61,7 @@ export function createMemoryBillingStore(): MemoryBillingStore {
     async close() {
       events.clear();
       plans.clear();
+      usage.length = 0;
     },
   };
 }
