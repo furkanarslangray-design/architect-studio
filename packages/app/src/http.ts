@@ -13,6 +13,8 @@ export interface HttpErrorOptions {
   vars?: Record<string, string | number>;
   code?: string;
   headers?: Record<string, string>;
+  /** Plain message used when no i18n key applies (auth and OAuth errors). */
+  message?: string;
 }
 
 export class HttpError extends Error {
@@ -25,7 +27,7 @@ export class HttpError extends Error {
     readonly status: number,
     options: HttpErrorOptions = {},
   ) {
-    super(options.key ?? "HTTP error");
+    super(options.message ?? options.key ?? "HTTP error");
     this.name = "HttpError";
     this.key = options.key;
     this.vars = options.vars ?? {};
@@ -34,7 +36,7 @@ export class HttpError extends Error {
   }
 }
 
-export async function readJsonBody(request: IncomingMessage): Promise<Record<string, unknown>> {
+async function readTextBody(request: IncomingMessage): Promise<string> {
   let size = 0;
   const chunks: Buffer[] = [];
   for await (const chunk of request) {
@@ -45,8 +47,19 @@ export async function readJsonBody(request: IncomingMessage): Promise<Record<str
     }
     chunks.push(buffer);
   }
-  if (chunks.length === 0) return {};
-  const raw = Buffer.concat(chunks).toString("utf8");
+  return chunks.length === 0 ? "" : Buffer.concat(chunks).toString("utf8");
+}
+
+/** `application/x-www-form-urlencoded`, as used by the OAuth token endpoint. */
+export async function readFormBody(request: IncomingMessage): Promise<Record<string, string>> {
+  const raw = await readTextBody(request);
+  if (!raw) return {};
+  return Object.fromEntries(new URLSearchParams(raw));
+}
+
+export async function readJsonBody(request: IncomingMessage): Promise<Record<string, unknown>> {
+  const raw = await readTextBody(request);
+  if (!raw) return {};
   try {
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" ? parsed : {};

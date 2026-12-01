@@ -37,6 +37,7 @@ import {
   clientKey,
   enforceRateLimit,
   numberFromEnv,
+  readFormBody,
   readJsonBody,
   sendJson,
 } from "./http";
@@ -47,6 +48,9 @@ import { isLoopbackHost, resolveListenHost } from "./listen-host";
 import { parseReverseRoots, resolveReversePath, ReversePathError } from "./reverse-guard";
 import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
 import { ENDPOINTS } from "./contract";
+import { createApiKeyRegistry } from "./api-keys";
+import { createAuthenticator } from "./auth";
+import { createOAuthServer, OAuthError } from "./oauth";
 
 export const APP_VERSION = "2.3.0";
 
@@ -76,6 +80,27 @@ function researchOf(result: BuiltPackage | PipelineResult) {
       : {}),
     ...(result.searchNote ? { searchNote: result.searchNote } : {}),
   };
+}
+
+/** Routes that need an `AuthContext`; everything else stays public. */
+const PROTECTED_PATHS = new Set(["/api/generate", "/api/preview", "/api/chat", "/api/sandbox"]);
+const PROTECTED_PREFIXES = ["/api/reverse", "/api/projects"];
+
+function isProtectedPath(pathname: string): boolean {
+  return PROTECTED_PATHS.has(pathname) || PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+/** Strips the hash and the owner from a key record before it leaves the process. */
+function publicKey(record: {
+  id: string;
+  name: string;
+  prefix: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}) {
+  const { id, name, prefix, createdAt, lastUsedAt, revokedAt } = record;
+  return { id, name, prefix, createdAt, lastUsedAt, revokedAt };
 }
 
 export interface ServerOptions {
@@ -112,6 +137,24 @@ export function createServer(options: ServerOptions = {}) {
   const reverseCacheDir = options.reverseCacheDir;
   const listenHost = options.host ?? resolveListenHost(process.env);
 
+  // Auth is on only when a remote deployment is configured; otherwise every
+  // request resolves to the local user and the API behaves exactly as before.
+  const issuerUrl = process.env.OAUTH_ISSUER_URL?.trim() ?? "";
+  const apiKeys = createApiKeyRegistry();
+  const oauth = issuerUrl
+    ? createOAuthServer({
+        issuerUrl,
+        github:
+          process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
+            ? {
+                clientId: process.env.GITHUB_CLIENT_ID,
+                clientSecret: process.env.GITHUB_CLIENT_SECRET,
+              }
+            : undefined,
+      })
+    : undefined;
+  const authenticator = createAuthenticator({ issuerUrl: issuerUrl || undefined, apiKeys, oauth });
+
   const startReverseJob = (job: ReverseJob, target: string, body: Record<string, unknown>) => {
     const reverseOptions = {
       ...reverseOptionsFrom(body, reverseQueue.timeoutMs, reverseCacheDir),
@@ -136,6 +179,141 @@ export function createServer(options: ServerOptions = {}) {
     let locale = normalizeLocale(request.headers["accept-language"]);
     try {
       applySecurityHeaders(response);
+
+      const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+      const redirectTo = (location: string) => {
+        response.writeHead(302, { Location: location, "Cache-Control": "no-store" });
+        response.end();
+      };
+      const authRequired = () =>
+        new HttpError(404, { message: "Authentication is not configured", code: "auth_disabled" });
+
+      // Discovery first: an MCP client must find these before it holds a token.
+      if (pathname.startsWith("/.well-known/")) {
+        if (!oauth) throw authRequired();
+        if (request.method !== "GET") {
+          throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
+        }
+        const metadata =
+          pathname === "/.well-known/oauth-protected-resource"
+            ? oauth.protectedResourceMetadata()
+            : pathname === "/.well-known/oauth-authorization-server"
+              ? oauth.authorizationServerMetadata()
+              : undefined;
+        if (!metadata) throw new HttpError(404, { message: "Unknown metadata document", code: "not_found" });
+        sendJson(response, 200, metadata);
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/register") {
+        if (!oauth) throw authRequired();
+        enforceRateLimit(buckets, rateLimit, `register:${clientKey(request)}`);
+        const body = await readJsonBody(request);
+        const client = oauth.registerClient({
+          clientName: typeof body.client_name === "string" ? body.client_name : undefined,
+          redirectUris: body.redirect_uris,
+          ip: clientKey(request),
+        });
+        sendJson(response, 201, {
+          client_id: client.clientId,
+          client_name: client.clientName,
+          redirect_uris: client.redirectUris,
+          token_endpoint_auth_method: "none",
+          grant_types: ["authorization_code", "refresh_token"],
+          response_types: ["code"],
+        });
+        return;
+      }
+
+      if (request.method === "GET" && pathname === "/authorize") {
+        if (!oauth) throw authRequired();
+        const url = new URL(request.url ?? "/authorize", "http://localhost");
+        const responseType = url.searchParams.get("response_type") ?? "";
+        if (responseType !== "code") {
+          throw new OAuthError(400, "unsupported_response_type", "Only response_type=code is supported.");
+        }
+        const authorization = oauth.createAuthorizationRequest({
+          clientId: url.searchParams.get("client_id") ?? "",
+          redirectUri: url.searchParams.get("redirect_uri") ?? "",
+          codeChallenge: url.searchParams.get("code_challenge") ?? "",
+          codeChallengeMethod: url.searchParams.get("code_challenge_method") ?? "",
+          scopes: (url.searchParams.get("scope") ?? "").split(/\s+/).filter(Boolean),
+          clientState: url.searchParams.get("state") ?? undefined,
+        });
+        redirectTo(authorization.redirectUrl);
+        return;
+      }
+
+      if (request.method === "GET" && pathname === "/oauth/callback") {
+        if (!oauth) throw authRequired();
+        const url = new URL(request.url ?? "/oauth/callback", "http://localhost");
+        const callback = await oauth.handleGithubCallback({
+          code: url.searchParams.get("code") ?? "",
+          state: url.searchParams.get("state") ?? "",
+        });
+        redirectTo(callback.redirectUrl);
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/token") {
+        if (!oauth) throw authRequired();
+        enforceRateLimit(buckets, rateLimit, `token:${clientKey(request)}`);
+        const body = await readFormBody(request);
+        const grantType = body.grant_type ?? "";
+        const tokens =
+          grantType === "authorization_code"
+            ? oauth.exchangeAuthorizationCode({
+                code: body.code ?? "",
+                codeVerifier: body.code_verifier ?? "",
+                clientId: body.client_id ?? "",
+                redirectUri: body.redirect_uri,
+              })
+            : grantType === "refresh_token"
+              ? oauth.exchangeRefreshToken({
+                  refreshToken: body.refresh_token ?? "",
+                  clientId: body.client_id,
+                })
+              : (() => {
+                  throw new OAuthError(400, "unsupported_grant_type", "Use authorization_code or refresh_token.");
+                })();
+        sendJson(response, 200, tokens);
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/revoke") {
+        if (!oauth) throw authRequired();
+        const body = await readFormBody(request);
+        oauth.revoke(body.token ?? "");
+        sendJson(response, 200, {});
+        return;
+      }
+
+      if (pathname === "/api/keys" || pathname.startsWith("/api/keys/")) {
+        const context = await authenticator.resolve(request);
+        if (request.method === "GET" && pathname === "/api/keys") {
+          sendJson(response, 200, { keys: apiKeys.list(context.userId).map(publicKey) });
+          return;
+        }
+        if (request.method === "POST" && pathname === "/api/keys") {
+          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          const body = await readJsonBody(request);
+          const created = apiKeys.issue(context.userId, typeof body.name === "string" ? body.name : "");
+          // The token is in this response and nowhere else, ever.
+          sendJson(response, 201, { token: created.token, key: publicKey(created.key) });
+          return;
+        }
+        const keyMatch = /^\/api\/keys\/([^/]+)$/.exec(pathname);
+        if (request.method === "DELETE" && keyMatch) {
+          const revoked = apiKeys.revoke(context.userId, decodeURIComponent(keyMatch[1]));
+          if (!revoked) throw new HttpError(404, { message: "Unknown key", code: "not_found" });
+          sendJson(response, 200, { revoked: true });
+          return;
+        }
+        throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
+      }
+
+      // Everything tenant-scoped resolves a context before touching data.
+      if (isProtectedPath(pathname)) await authenticator.resolve(request);
 
       if (request.method === "GET" && request.url === "/api/health") {
         sendJson(response, 200, { ok: true, version: APP_VERSION });
@@ -519,6 +697,10 @@ export function createServer(options: ServerOptions = {}) {
       throw new HttpError(404, { key: "error.notFound", code: "not_found" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unexpected error";
+      if (error instanceof OAuthError) {
+        sendJson(response, error.status, error.toJSON(), error.headers);
+        return;
+      }
       if (error instanceof HttpError) {
         sendJson(
           response,

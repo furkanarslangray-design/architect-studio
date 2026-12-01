@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vitest";
+
+import { createApiKeyRegistry } from "../src/api-keys";
+import { LOCAL_USER_ID, createAuthenticator } from "../src/auth";
+import { HttpError } from "../src/http";
+import { createOAuthServer, pkceChallenge } from "../src/oauth";
+
+const ISSUER = "https://architect.example.com";
+const VERIFIER = "verifier-".padEnd(60, "x");
+const CHALLENGE = pkceChallenge(VERIFIER);
+
+const fakeFetch = (async (input: unknown) => {
+  const url = typeof input === "string" ? input : String((input as { url?: string })?.url ?? "");
+  if (url.includes("/login/oauth/access_token")) {
+    return new Response(JSON.stringify({ access_token: "gh-token" }), { status: 200 });
+  }
+  return new Response(JSON.stringify({ id: 7, login: "octocat" }), { status: 200 });
+}) as unknown as typeof fetch;
+
+function request(authorization?: string) {
+  return { headers: authorization ? { authorization } : {} };
+}
+
+function setup(clock: { now: number } = { now: Date.now() }) {
+  const apiKeys = createApiKeyRegistry();
+  const oauth = createOAuthServer({
+    issuerUrl: ISSUER,
+    now: () => clock.now,
+    planForUser: () => "pro",
+    github: { clientId: "id", clientSecret: "secret", fetchImpl: fakeFetch },
+  });
+  const authenticator = createAuthenticator({ issuerUrl: ISSUER, apiKeys, oauth });
+  return { apiKeys, oauth, authenticator, clock };
+}
+
+async function oauthToken(oauth: ReturnType<typeof createOAuthServer>): Promise<string> {
+  const redirectUri = "http://127.0.0.1:4000/callback";
+  const client = oauth.registerClient({ redirectUris: [redirectUri], ip: "127.0.0.1" });
+  const { redirectUrl } = oauth.createAuthorizationRequest({
+    clientId: client.clientId,
+    redirectUri,
+    codeChallenge: CHALLENGE,
+    codeChallengeMethod: "S256",
+    scopes: ["architect:read"],
+  });
+  const state = new URL(redirectUrl).searchParams.get("state")!;
+  const callback = await oauth.handleGithubCallback({ code: "gh", state });
+  const code = new URL(callback.redirectUrl).searchParams.get("code")!;
+  return oauth.exchangeAuthorizationCode({
+    code,
+    codeVerifier: VERIFIER,
+    clientId: client.clientId,
+    redirectUri,
+  }).access_token;
+}
+
+async function expectUnauthorized(promise: Promise<unknown>): Promise<HttpError> {
+  const error = await promise.then(
+    () => undefined,
+    (caught: unknown) => caught,
+  );
+  expect(error).toBeInstanceOf(HttpError);
+  const httpError = error as HttpError;
+  expect(httpError.status).toBe(401);
+  expect(httpError.code).toBe("unauthorized");
+  return httpError;
+}
+
+describe("authenticator", () => {
+  it("answers 401 with a discoverable challenge when the header is missing", async () => {
+    const { authenticator } = setup();
+    const error = await expectUnauthorized(authenticator.resolve(request()));
+    expect(error.headers["WWW-Authenticate"]).toBe(
+      `Bearer resource_metadata="${ISSUER}/.well-known/oauth-protected-resource"`,
+    );
+  });
+
+  it("rejects other schemes and malformed bearer headers", async () => {
+    const { authenticator } = setup();
+    await expectUnauthorized(authenticator.resolve(request("Basic dXNlcjpwYXNz")));
+    await expectUnauthorized(authenticator.resolve(request("Bearer")));
+    await expectUnauthorized(authenticator.resolve(request("Bearer one two")));
+    await expectUnauthorized(authenticator.resolve(request("Bearer    ")));
+  });
+
+  it("rejects an unknown token without echoing it", async () => {
+    const { authenticator } = setup();
+    const error = await expectUnauthorized(authenticator.resolve(request("Bearer arch_at_nope")));
+    expect(JSON.stringify(error)).not.toContain("arch_at_nope");
+  });
+
+  it("resolves a valid personal API key", async () => {
+    const { authenticator, apiKeys } = setup();
+    const issued = apiKeys.issue("user-1", "laptop");
+    const context = await authenticator.resolve(request(`Bearer ${issued.token}`));
+    expect(context).toMatchObject({
+      userId: "user-1",
+      kind: "api_key",
+      scopes: ["architect:read", "architect:write"],
+    });
+  });
+
+  it("rejects a revoked personal API key", async () => {
+    const { authenticator, apiKeys } = setup();
+    const issued = apiKeys.issue("user-1");
+    apiKeys.revoke("user-1", issued.key.id);
+    await expectUnauthorized(authenticator.resolve(request(`Bearer ${issued.token}`)));
+  });
+
+  it("resolves a valid OAuth access token", async () => {
+    const { authenticator, oauth } = setup();
+    const token = await oauthToken(oauth);
+    const context = await authenticator.resolve(request(`Bearer ${token}`));
+    expect(context.kind).toBe("oauth");
+    expect(context.plan).toBe("pro");
+    expect(context.scopes).toEqual(["architect:read"]);
+    expect(context.userId.length).toBeGreaterThan(0);
+  });
+
+  it("rejects an expired OAuth access token", async () => {
+    const clock = { now: Date.now() };
+    const { authenticator, oauth } = setup(clock);
+    const token = await oauthToken(oauth);
+    clock.now += 60 * 60 * 1000 + 1;
+    await expectUnauthorized(authenticator.resolve(request(`Bearer ${token}`)));
+  });
+
+  it("resolves every request to the local user when auth is disabled", async () => {
+    const apiKeys = createApiKeyRegistry();
+    const authenticator = createAuthenticator({ apiKeys });
+    expect(authenticator.localMode).toBe(true);
+    expect(authenticator.challenge).toBeNull();
+    const context = await authenticator.resolve(request());
+    expect(context).toEqual({
+      userId: LOCAL_USER_ID,
+      kind: "oauth",
+      plan: "pro",
+      scopes: ["*"],
+    });
+    // Even a junk header cannot fail a local request.
+    await expect(authenticator.resolve(request("Bearer whatever"))).resolves.toMatchObject({
+      userId: LOCAL_USER_ID,
+    });
+  });
+});
