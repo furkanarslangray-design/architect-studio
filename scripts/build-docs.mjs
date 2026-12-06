@@ -285,6 +285,9 @@ function rewriteHref(href, page) {
     return `${REPO}/blob/main/${repoRel}${hash ? `#${hash}` : ""}`;
   }
 
+  // Images and other files under docs/assets are copied to site/assets.
+  if (docsRel.startsWith("assets/")) return relUrl(page.out, docsRel);
+
   const targetPage = pages.get(docsRel);
   if (!targetPage) return `${REPO}/blob/main/docs/${docsRel}${hash ? `#${hash}` : ""}`;
   return `${relUrl(page.out, targetPage.out)}${hash ? `#${hash}` : ""}`;
@@ -799,6 +802,8 @@ function write(file, contents) {
 
 function build() {
   mkdirSync(OUT, { recursive: true });
+  const assets = join(DOCS, "assets");
+  if (existsSync(assets)) cpSync(assets, join(OUT, "assets"), { recursive: true });
   write("assets/docs.css", CSS);
   write("assets/search.js", SEARCH_JS);
   if (hasMermaid) cpSync(mermaidSource, join(OUT, "assets/mermaid.min.js"));

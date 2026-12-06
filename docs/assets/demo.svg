@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-labelledby="demo-title demo-desc">
+  <title id="demo-title">Animated demo: pnpm generate writes a 23-file agent package from examples/architecture.json</title>
+  <desc id="demo-desc">Three frames loop: the generate command, its real output (23 files, metrics 18/18, validation ok), and the extracted out/package file tree.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#11161d"/>
+      <stop offset="1" stop-color="#0b0f14"/>
+    </linearGradient>
+    <style>
+      text { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-size: 14px; }
+      .title { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; fill: #8b98a5; }
+      .step { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 11px; letter-spacing: 0.12em; fill: #6b7785; }
+      .plain { fill: #d5dde5; }
+      .strong { fill: #eef3f8; font-weight: 600; }
+      .cwd { fill: #7d8b99; }
+      .dollar { fill: #56d364; font-weight: 700; }
+      .cmd { fill: #e6edf3; }
+      .dim { fill: #7d8b99; }
+      .ok { fill: #56d364; }
+      .good { fill: #6cb6ff; }
+      .label { fill: #8b98a5; }
+      .hash { fill: #d2a8ff; }
+      .tree { fill: #a9b6c3; }
+      .frame { opacity: 0; animation: frames 15s infinite; }
+      .f1 { animation-delay: 0s; }
+      .f2 { animation-delay: 5s; }
+      .f3 { animation-delay: 10s; }
+      @keyframes frames {
+        0% { opacity: 0; }
+        2% { opacity: 1; }
+        30% { opacity: 1; }
+        33.4% { opacity: 0; }
+        100% { opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .frame { animation: none; opacity: 1; }
+      }
+    </style>
+  </defs>
+
+  <rect width="960" height="420" rx="12" fill="url(#bg)"/>
+  <rect width="960" height="40" rx="12" fill="#161d26"/>
+  <rect y="28" width="960" height="12" fill="#161d26"/>
+  <circle cx="22" cy="20" r="6" fill="#ff5f57"/>
+  <circle cx="42" cy="20" r="6" fill="#febc2e"/>
+  <circle cx="62" cy="20" r="6" fill="#28c840"/>
+  <text class="title" x="480" y="24" text-anchor="middle">architect-studio — demo (real output, examples/architecture.json)</text>
+  <line x1="0" y1="40" x2="960" y2="40" stroke="#232c36"/>
+
+  <!-- Frame 1: the command -->
+  <g class="frame f1">
+    <text class="step" x="24" y="78">1 / 3 · GENERATE</text>
+    <text x="24" y="132" xml:space="preserve"><tspan class="cwd">~/architect-studio</tspan><tspan class="dollar"> $ </tspan><tspan class="cmd">pnpm generate -- --json examples/architecture.json \</tspan></text>
+    <text x="24" y="158" xml:space="preserve"><tspan class="cmd">  --out out/demo.zip --extract out/package</tspan></text>
+    <text class="dim" x="24" y="220" xml:space="preserve"># no API key: the sample ArchState is packaged deterministically</text>
+    <text class="dim" x="24" y="246" xml:space="preserve"># components → contracts → tasks → ZIP with a stable sha256</text>
+  </g>
+
+  <!-- Frame 2: real captured output -->
+  <g class="frame f2">
+    <text class="step" x="24" y="78">2 / 3 · PACKAGE</text>
+    <text x="24" y="116" xml:space="preserve"><tspan class="plain">Package written to out/demo.zip</tspan></text>
+    <text x="24" y="140" xml:space="preserve"><tspan class="label">Package SHA-256:</tspan><tspan class="hash"> 055ff5d3cd8b5056ec7eacc29f2d767bcd09053d478aca75cfbc57e8d192d6b7</tspan></text>
+    <text x="24" y="164" xml:space="preserve"><tspan class="plain">Extracted 23 files to out/package</tspan></text>
+    <text x="24" y="188" xml:space="preserve"><tspan class="plain">Components: 7, entities: 2, tasks: 7</tspan></text>
+    <text x="24" y="212" xml:space="preserve"><tspan class="good">Metrics: 18/18 passed</tspan></text>
+    <text x="24" y="236" xml:space="preserve"><tspan class="good">Validation: ok (14 deterministic checks)</tspan></text>
+    <text class="dim" x="24" y="288" xml:space="preserve"># same input, same ZIP hash — reproducible by construction</text>
+  </g>
+
+  <!-- Frame 3: the extracted tree -->
+  <g class="frame f3">
+    <text class="step" x="24" y="78">3 / 3 · FILES</text>
+    <g class="tree">
+      <text x="24" y="112" xml:space="preserve">out/package</text>
+      <text x="24" y="136" xml:space="preserve">├── AGENTS.md            <tspan class="dim">agent entry point</tspan></text>
+      <text x="24" y="160" xml:space="preserve">├── ARCHITECTURE.md      <tspan class="dim">components + domain model</tspan></text>
+      <text x="24" y="184" xml:space="preserve">├── MANIFEST.md          <tspan class="dim">contents and hashes</tspan></text>
+      <text x="24" y="208" xml:space="preserve">├── TASKS.md             <tspan class="dim">task index + waves</tspan></text>
+      <text x="24" y="232" xml:space="preserve">├── openapi.yaml         <tspan class="dim">entity CRUD contract</tspan></text>
+      <text x="24" y="256" xml:space="preserve">├── asyncapi.yaml        <tspan class="dim">event contract</tspan></text>
+      <text x="24" y="280" xml:space="preserve">├── prisma/schema.prisma <tspan class="dim">persistence</tspan></text>
+      <text x="24" y="304" xml:space="preserve">├── diagram.mmd          <tspan class="dim">Mermaid architecture</tspan></text>
+      <text x="24" y="328" xml:space="preserve">├── adr/                 <tspan class="dim">ADR-001, ADR-002</tspan></text>
+      <text x="24" y="352" xml:space="preserve">├── tasks/T-001…T-007.md <tspan class="dim">self-contained packets</tspan></text>
+      <text x="24" y="376" xml:space="preserve">└── .opencode/agents/    <tspan class="dim">implementer, validator, reviewer</tspan></text>
+    </g>
+  </g>
+</svg>

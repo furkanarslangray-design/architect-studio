@@ -4,6 +4,8 @@
 
 **Bir fikri — veya mevcut bir depoyu — kodlama ajanlarının düşük token ile inşa edebileceği doğrulanmış bir ajan paketine çevirir.**
 
+![Architect Studio: bir fikir, katmanlı ve doğrulanmış bir ajan paketine dönüşür — MCP sunucusu ve HTTP API](docs/assets/social-preview.jpg)
+
 [![CI](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-2.4.0-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
@@ -45,6 +47,10 @@ pnpm mcp                # aynı boru hattı, stdio üzerinden dört MCP aracı
 
 Demo modu API anahtarı istemez. Node 24.22.1 ve pnpm 10 [`.nvmrc`](.nvmrc) ile
 `devEngines.runtime` içinde sabitlidir; npm yolu ve tüm bayraklar aşağıda.
+
+![Terminal: pnpm architect doctor sapma olmadığını raporlar, ardından pnpm generate 23 dosyalık bir paket üretir; metrikler 18/18, doğrulama ok](docs/assets/terminal-demo.svg)
+
+![Hareketli demo: generate komutu, gerçek paket çıktısı ve açılan out/package dosya ağacı](docs/assets/demo.svg)
 
 ### Dokümantasyon
 

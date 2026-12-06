@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="403" viewBox="0 0 960 403" role="img" aria-labelledby="title desc">
+  <title id="title">Architect Studio CLI: architect doctor reports no drift, architect generate writes a 23-file package</title>
+  <desc id="desc">Terminal output of pnpm architect doctor and pnpm generate on the sample state: metrics 18/18 passed and validation ok with 14 deterministic checks.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#11161d"/>
+      <stop offset="1" stop-color="#0b0f14"/>
+    </linearGradient>
+  </defs>
+  <style>
+    text { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-size: 12.5px; }
+    .title { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; fill: #8b98a5; }
+    .plain { fill: #d5dde5; }
+    .strong { fill: #eef3f8; font-weight: 600; }
+    .cwd { fill: #7d8b99; }
+    .dollar { fill: #56d364; font-weight: 700; }
+    .cmd { fill: #e6edf3; }
+    .dim { fill: #7d8b99; }
+    .ok { fill: #56d364; }
+    .good { fill: #6cb6ff; }
+    .label { fill: #8b98a5; }
+    .hash { fill: #d2a8ff; }
+  </style>
+  <rect width="960" height="403" rx="12" fill="url(#bg)"/>
+  <rect width="960" height="40" rx="12" fill="#161d26"/>
+  <rect y="28" width="960" height="12" fill="#161d26"/>
+  <circle cx="22" cy="20" r="6" fill="#ff5f57"/>
+  <circle cx="42" cy="20" r="6" fill="#febc2e"/>
+  <circle cx="62" cy="20" r="6" fill="#28c840"/>
+  <text class="title" x="480" y="24" text-anchor="middle">architect-studio — pnpm architect doctor · pnpm generate</text>
+  <line x1="0" y1="40" x2="960" y2="40" stroke="#232c36"/>
+  <g>
+  <text x="22" y="81" xml:space="preserve"><tspan class="cwd">~/architect-studio </tspan><tspan class="dollar"> $ </tspan><tspan class="cmd">pnpm architect doctor . --state .architect/state.json</tspan></text>
+  <text x="22" y="102" xml:space="preserve"><tspan class="strong">architect doctor → ~/architect-studio</tspan></text>
+  <text x="22" y="123" xml:space="preserve"><tspan class="plain">  state:   .architect/state.json</tspan></text>
+  <text x="22" y="144" xml:space="preserve"><tspan class="plain">  saved:   3 nodes, 0 entities, 0 fields, 1 decisions</tspan></text>
+  <text x="22" y="165" xml:space="preserve"><tspan class="plain">  current: 3 nodes, 0 entities, 0 fields, 1 decisions</tspan></text>
+  <text x="22" y="186" xml:space="preserve"><tspan class="ok">  ✓ no drift: the saved architecture still matches the repository</tspan></text>
+  <text x="22" y="207" xml:space="preserve"><tspan class="dim">  · Artifact files (openapi.yaml, ARCHITECTURE.md) are not parsed back; drift is structural only.</tspan></text>
+  <text x="22" y="228" xml:space="preserve"></text>
+  <text x="22" y="249" xml:space="preserve"><tspan class="cwd">~/architect-studio </tspan><tspan class="dollar"> $ </tspan><tspan class="cmd">pnpm generate -- --json examples/architecture.json --out out/demo.zip --extract out/package</tspan></text>
+  <text x="22" y="270" xml:space="preserve"><tspan class="plain">Package written to out/demo.zip</tspan></text>
+  <text x="22" y="291" xml:space="preserve"><tspan class="label">Package SHA-256:</tspan><tspan class="hash"> 055ff5d3cd8b5056ec7eacc29f2d767bcd09053d478aca75cfbc57e8d192d6b7</tspan></text>
+  <text x="22" y="312" xml:space="preserve"><tspan class="plain">Extracted 23 files to out/package</tspan></text>
+  <text x="22" y="333" xml:space="preserve"><tspan class="plain">Components: 7, entities: 2, tasks: 7</tspan></text>
+  <text x="22" y="354" xml:space="preserve"><tspan class="good">Metrics: 18/18 passed</tspan></text>
+  <text x="22" y="375" xml:space="preserve"><tspan class="good">Validation: ok (14 deterministic checks)</tspan></text>
+  </g>
+</svg>

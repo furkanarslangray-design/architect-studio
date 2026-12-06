@@ -4,6 +4,8 @@
 
 **Turn an idea — or an existing repository — into a verified, low-token agent package that coding agents can build from.**
 
+![Architect Studio: an idea becomes a layered, verified agent package — MCP server and HTTP API](docs/assets/social-preview.jpg)
+
 [![CI](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-2.4.0-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
@@ -46,6 +48,10 @@ pnpm mcp                # the same pipeline as four MCP tools over stdio
 
 Demo mode needs no API key. Node 24.22.1 and pnpm 10 are pinned in
 [`.nvmrc`](.nvmrc) and `devEngines.runtime`; the npm path and every flag are below.
+
+![Terminal: pnpm architect doctor reports no drift, then pnpm generate writes a 23-file package with metrics 18/18 and validation ok](docs/assets/terminal-demo.svg)
+
+![Animated demo: the generate command, its real package output, and the extracted out/package file tree](docs/assets/demo.svg)
 
 ### Documentation
 

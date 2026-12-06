@@ -25,6 +25,13 @@ pnpm generate -- --json examples/architecture.json --preview
 pnpm generate -- --json examples/corpus/wide-54.json --out out/wide-54.zip --extract out/wide-54
 ```
 
+Every state produces the same package shape: an `ArchState` becomes contracts
+(`openapi.yaml`, `asyncapi.yaml`, `prisma/schema.prisma`), documents
+(`ARCHITECTURE.md`, `WHITEPAPER.md`, ADRs, `diagram.mmd`), a task index with one
+packet per task, `metrics.json` and `MANIFEST.md`. `examples/architecture.json`
+produces 23 files; the package tree is shown in the README's terminal and demo
+images.
+
 `corpus/*.json` doubles as the packager golden set:
 `packages/packager/tests/corpus.test.ts` packages each one reproducibly and
 compares file lists, every SHA-256 and the numeric metrics against
@@ -37,6 +44,7 @@ with `UPDATE_CORPUS=1 pnpm nx run packager:test`.
 |---|---|
 | [`evals/event-driven-orders.json`](evals/event-driven-orders.json) | One replay case (idea + expectations) for the eval harness |
 | [`evals/subscription-billing.json`](evals/subscription-billing.json) | A second replay case with its own node/entity/decision floors |
+| [`evals/recordings/`](evals/recordings/) | Committed model recordings the default `pnpm eval` run replays (no API key) |
 
 ```bash
 pnpm eval                 # replay examples/evals/recordings/*.json
