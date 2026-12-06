@@ -50,6 +50,7 @@ Demo modu API anahtarı istemez. Node 24.22.1 ve pnpm 10 [`.nvmrc`](.nvmrc) ile
 
 | Başlangıç | Ne anlatır |
 |---|---|
+| [**Doküman sitesi**](https://furkanarslangray-design.github.io/architect-studio/) | aynı sayfalar; arama ve yan menüyle yayınlanır |
 | [`docs/getting-started/`](docs/getting-started/README.md) | kurulum, ilk üretim, ilk MCP bağlantısı |
 | [`docs/guides/`](docs/guides/README.md) | fikir → paket, depo → state, sohbetle düzenleme, sandbox |
 | [`docs/reference/`](docs/reference/README.md) | uçlar, MCP araçları, `ArchState`, ortam değişkenleri |

@@ -51,6 +51,7 @@ Demo mode needs no API key. Node 24.22.1 and pnpm 10 are pinned in
 
 | Start here | What it answers |
 |---|---|
+| [**Documentation site**](https://furkanarslangray-design.github.io/architect-studio/) | the same pages, published with search and a sidebar |
 | [`docs/getting-started/`](docs/getting-started/README.md) | install, first generate, first MCP connection |
 | [`docs/guides/`](docs/guides/README.md) | idea → package, repo → state, chat edits, sandbox |
 | [`docs/reference/`](docs/reference/README.md) | endpoints, MCP tools, `ArchState`, environment |

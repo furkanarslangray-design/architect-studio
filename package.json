@@ -17,6 +17,8 @@
     "generate": "tsx packages/app/src/cli.ts",
     "mcp": "tsx packages/mcp/src/index.ts",
     "check:links": "node scripts/check-links.mjs",
+    "docs:build": "node scripts/build-docs.mjs",
+    "docs:serve": "node scripts/build-docs.mjs --serve",
     "db:generate": "drizzle-kit generate --config packages/db/drizzle.config.ts",
     "db:migrate": "tsx packages/db/scripts/migrate.ts"
   },

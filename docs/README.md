@@ -4,6 +4,12 @@ Architect Studio turns an idea, an `ArchState` or an existing repository into a
 verified agent package. The root [`README.md`](../README.md) is the tour; this
 tree is the reference shelf. Pick the shelf you need:
 
+This tree is also published as a static site with a sidebar and search:
+<https://furkanarslangray-design.github.io/architect-studio/>. Run
+`pnpm docs:build` to render it into `site/`, or `pnpm docs:serve` to preview it on
+`http://127.0.0.1:4173/`. The builder needs no extra dependency and rewrites
+links, so the Markdown here stays the single source.
+
 | Folder | Read it when you want to… |
 |---|---|
 | [`getting-started/`](getting-started/README.md) | install the checkout, produce a first package, connect a first MCP client |
