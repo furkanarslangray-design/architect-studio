@@ -34,10 +34,14 @@ Bu dosya kapatılan ve kapatılamayan hataları/eksikleri listeler.
 6. **Modül sınırı kuralı lint değil test.** `@nx/enforce-module-boundaries` yerine
    `module-boundaries.test.ts`; editörde anlık uyarı vermez. `package.json` `exports`
    alt yolları (`/types` gibi) yasal sayılır, derin `src/` importları yasaktır.
-7. **Kümeleme / uzak veritabanı yok.** SQLite dosyası WAL + `busy_timeout` ile çok
-   süreçli yazmaya dayanıklı; şema sürümü izleniyor ama kümeleme yok.
+7. **Kümeleme yok.** Kalıcılık yerelde SQLite (WAL + `busy_timeout`, çok süreçli yazmaya
+   dayanıklı), barındırılan kurulumda Postgres + Drizzle migrasyonlarıdır; ama sunucu tek
+   süreç olarak çalışır — veritabanı başına bir örnek, lider seçimi/yatay ölçekleme yok.
 8. **Birlikte gelen web arayüzü yok.** Bu bilinçli bir ürün kararı: istemciler MCP
    araçlarını veya HTTP API'yi kullanır.
+9. **Yerel mod tek kullanıcılıdır.** `OAUTH_ISSUER_URL` yokken her istek `pro` planındaki
+   tek yerel kullanıcıya çözülür; kimlik doğrulama, kiracı ayrımı ve kullanıcı başına kota
+   yalnızca OAuth yapılandırıldığında devreye girer (`packages/app/src/auth.ts`).
 
 ## Doğrulama özeti
 

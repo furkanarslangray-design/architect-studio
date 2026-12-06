@@ -13,6 +13,7 @@ links, so the Markdown here stays the single source.
 | Folder | Read it when you want to… |
 |---|---|
 | [`getting-started/`](getting-started/README.md) | install the checkout, produce a first package, connect a first MCP client |
+| [`getting-started/local-vs-hosted.md`](getting-started/local-vs-hosted.md) | compare the free local/self-host shape with the hosted, paid one — identity, tenancy, storage, quotas and prices |
 | [`guides/`](guides/README.md) | follow a task end to end: idea → package, repo → state, chat edits, sandbox verification |
 | [`reference/`](reference/README.md) | look up an HTTP endpoint, an MCP tool, the `ArchState` contract or an environment variable |
 | [`architecture.md`](architecture.md) | see how the components fit, how a request flows and how multi-tenant data is scoped |

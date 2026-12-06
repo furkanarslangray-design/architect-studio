@@ -1,0 +1,58 @@
+# Local vs hosted
+
+The same binary runs in two shapes. Both compile architectures with one pipeline;
+they differ in who is allowed to call it, where state lives and who pays.
+
+| | Local / self-host | Hosted |
+|---|---|---|
+| Cost | free, Apache-2.0 | free tier, then paid plans |
+| Identity | none — every request is the one local user on the `pro` plan | OAuth 2.1 with PKCE through GitHub, or an `arch_live_*` API key |
+| Tenancy | single user; SQLite file per deployment | one Postgres row set per `user_id`; every query goes through `TenantedStore.forUser` |
+| Project history | SQLite at `ARCHITECT_DB` (or memory without it) | Postgres behind `DATABASE_URL`, migrated with `pnpm db:migrate` or `ARCHITECT_MIGRATE=1` |
+| Package downloads | ZIP written to a local path (`out/agent-package.zip`) | uploaded to R2/S3 under `packages/<userId>/<sha256>.zip` and returned as a presigned URL (`S3_PRESIGN_TTL_SECONDS`, default 24 h) |
+| Quotas | enforced from local `usage_events` against the plan table below | same table, read per user from Postgres |
+| Billing | none | Polar checkout + webhook; `POLAR_WEBHOOK_SECRET` registers the route, `POLAR_ACCESS_TOKEN` turns on metering |
+| Support | GitHub issues and discussions | same channels; billing questions go to the plan's support address |
+| Configuration | defaults are safe; nothing required | `NODE_ENV=production` refuses to boot without the variables in [`deployment.md`](../operations/deployment.md) |
+
+Setting `OAUTH_ISSUER_URL` is the switch: without it `resolve()` returns the local
+user, with it the server demands `Authorization: Bearer` and challenges with
+`WWW-Authenticate` on `401` (`packages/app/src/auth.ts`).
+
+## Plans and quotas
+
+Quotas are **hard stops, not metered overage**: when the monthly allowance is
+spent the call fails with `402 payment_required` and an `upgrade` hint, and no
+extra usage is billed. The period is the UTC calendar month
+(`periodStart` in `packages/billing/src/entitlements.ts`).
+
+| Plan | Price | Generate / month | Reverse job / month | Sandbox verify / month | Chat | Seats |
+|---|---|---|---|---|---|---|
+| free | $0 | 20 | 10 | 0 (disabled: `plan_required`) | unlimited | 1 |
+| pro | $9/mo · $90/yr | 1,000 | 500 | 200 | unlimited | 1 |
+| team | $29/mo · $290/yr | 10,000 | 5,000 | 2,000 | unlimited | 5, +$5 per seat |
+
+- **These are the built-in defaults** in `DEFAULT_QUOTAS`; an operator overrides any
+  cell with `ARCHITECT_QUOTA_<PLAN>_<ACTION>`, e.g. `ARCHITECT_QUOTA_FREE_GENERATE=5`.
+- `architect_preview` and `architect_validate` are not in the action map: they are
+  unlimited on every plan.
+- A `0` allowance is a plan boundary (`plan_required`), not an exhausted quota
+  (`quota_exhausted`); both return `402` with `upgrade`.
+- Prices, the 14-day no-card trial and per-seat charging are Polar product
+  settings (`POLAR_PRODUCT_PRO`, `POLAR_PRODUCT_TEAM`, `POLAR_CHECKOUT_URL`); this
+  repository maps a product to a plan and enforces the quota table, it does not
+  hold prices or count seats.
+- Annual billing is two months free ($90 instead of $108, $290 instead of $348);
+  cancelling keeps access until the end of the period (`cancelAtPeriodEnd`).
+
+## What the numbers mean in practice
+
+`generate` is one `/api/generate` call or one `architect_generate` tool call —
+including a demo run. `reverse` is one `/api/reverse` job (the synchronous call and
+the queued variant both count once). Only a successful call writes a `usage_events`
+row; a failed call still holds its reservation until the 30-second count cache
+expires, so the gate can be briefly stricter than the ledger but never looser.
+
+See also: [`../reference/mcp.md`](../reference/mcp.md) for the `payment_required`
+result shape, and [`../operations/deployment.md`](../operations/deployment.md) for
+the required hosted variables.

@@ -58,6 +58,7 @@ Demo modu API anahtarı istemez. Node 24.22.1 ve pnpm 12.21.0 [`.nvmrc`](.nvmrc)
 |---|---|
 | [**Doküman sitesi**](https://furkanarslangray-design.github.io/architect-studio/) | aynı sayfalar; arama ve yan menüyle yayınlanır |
 | [`docs/getting-started/`](docs/getting-started/README.md) | kurulum, ilk üretim, ilk MCP bağlantısı |
+| [Yerel ve barındırılan](docs/getting-started/local-vs-hosted.md) | self-host ile ücretli sürüm arasındaki fark: kimlik, kiracılık, depolama, kotalar |
 | [`docs/guides/`](docs/guides/README.md) | fikir → paket, depo → state, sohbetle düzenleme, sandbox |
 | [`docs/reference/`](docs/reference/README.md) | uçlar, MCP araçları, `ArchState`, ortam değişkenleri |
 | [`docs/architecture.md`](docs/architecture.md) | bileşen, istek ve çok kiracılı veri şemaları |
@@ -843,11 +844,23 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
 
 ## Bilinçli sınırlar
 
-- **Kimlik doğrulama ve kullanıcı hesabı yok.** Sunucu yerel, tek operatörlü bir araçtır;
-  reverse ucu kimlik yerine kök/kuyruk/zaman aşımı ile sınırlanır. Proje geçmişi veritabanı
-  dosyasına aittir, kullanıcı başına değildir.
-- **Tek süreç.** Kalıcılık, birden çok sürecin yazabildiği bir SQLite (WAL) dosyasıdır;
-  kümeleme, migrasyon çerçevesi veya uzak veritabanı yoktur.
+- **Yerel mod tek kullanıcılıdır (tasarım gereği).** `OAUTH_ISSUER_URL` yoksa her istek
+  `pro` planındaki tek yerel kullanıcıya çözülür (`packages/app/src/auth.ts`): oturum açma
+  yoktur ve proje geçmişi kişi başına ayrılmaz. Üretim korumasının zorunlu tuttuğu OAuth
+  değişkenleri verildiğinde OAuth 2.1 ve `arch_live_*` API anahtarları devreye girer;
+  `DATABASE_URL` ile her kullanıcının projeleri, kullanımı ve planı kendi Postgres
+  satırlarında tutulur.
+- **Veritabanı başına tek uygulama süreci.** Yerel kalıcılık bir SQLite dosyasıdır (WAL,
+  birden çok yazar süreç için güvenli); barındırılan kurulumda kalıcılık Postgres'tir ve
+  Drizzle migrasyonları `pnpm db:migrate` ya da açılışta `ARCHITECT_MIGRATE=1` ile uygulanır.
+  Kümeleme veya lider seçimi yoktur: veritabanı başına proxy arkasında tek sunucu çalıştırın.
+- **Barındırılan indirmeler nesne depolama ister.** `S3_BUCKET` varsa paket içerik adresli
+  anahtarla yüklenir ve presigned URL döner; yoksa ZIP yerel bir yola yazılır, indirme
+  bağlantısı üretilmez.
+- **Faturalandırma Polar'a bağlıdır ve isteğe bağlıdır.** `POLAR_WEBHOOK_SECRET` webhook
+  rotasını açar, `POLAR_ACCESS_TOKEN` ölçümlemeyi başlatır; ikisi yokken kotalar yerel
+  `usage_events` üzerinden yine uygulanır, ama abonelik durumu alınmaz ve dışarıya bir şey
+  bildirilmez.
 - **Birlikte gelen arayüz yoktur:** depo yalnızca MCP sunucusu, HTTP API ve CLI sunar;
   `GET /` uç listesiyle birlikte API karşılama JSON'u döner.
 - Görev metinleri node türüne göre şablonlanır; LLM yalnızca state üretir.

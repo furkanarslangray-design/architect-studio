@@ -61,3 +61,4 @@ Per-client pages, with the exact config files:
 | follow a real task end to end | [`../guides/`](../guides/README.md) |
 | look up an endpoint or variable | [`../reference/`](../reference/README.md) |
 | run it in production | [`../operations/`](../operations/README.md) |
+| compare the free local shape with the hosted, paid one | [`local-vs-hosted.md`](local-vs-hosted.md) |

@@ -59,6 +59,7 @@ Demo mode needs no API key. Node 24.22.1 and pnpm 12.21.0 are pinned in
 |---|---|
 | [**Documentation site**](https://furkanarslangray-design.github.io/architect-studio/) | the same pages, published with search and a sidebar |
 | [`docs/getting-started/`](docs/getting-started/README.md) | install, first generate, first MCP connection |
+| [Local vs hosted](docs/getting-started/local-vs-hosted.md) | what changes when you self-host or pay: identity, tenancy, storage, quotas |
 | [`docs/guides/`](docs/guides/README.md) | idea → package, repo → state, chat edits, sandbox |
 | [`docs/reference/`](docs/reference/README.md) | endpoints, MCP tools, `ArchState`, environment |
 | [`docs/architecture.md`](docs/architecture.md) | component, request and multi-tenant diagrams |
@@ -926,11 +927,21 @@ the code, the README is wrong — fix the README in the same change.
 
 ## Deliberate limits
 
-- **No authentication or user accounts.** The server is a local, single-operator tool; the
-  reverse endpoint is bounded by roots, queue and timeout instead of an identity. Project
-  history is global to the database file, not per user.
-- **Single process.** Persistence is a SQLite file (WAL) that several processes may write,
-  but there is no clustering, migrations framework or remote database.
+- **Local mode is single-user by design.** Without `OAUTH_ISSUER_URL` every request
+  resolves to one local user on the `pro` plan (`packages/app/src/auth.ts`), so there is no
+  sign-in and project history is not separated per person. Setting the OAuth variables —
+  which the production guard requires — turns on OAuth 2.1 and `arch_live_*` API keys, and
+  with `DATABASE_URL` each user's projects, usage and plan live in their own Postgres rows.
+- **One application process per database.** Local persistence is a SQLite file (WAL, safe
+  for several writer processes); hosted persistence is Postgres with Drizzle migrations,
+  applied by `pnpm db:migrate` or at boot with `ARCHITECT_MIGRATE=1`. There is no
+  clustering or leader election: run one server instance per database behind a proxy.
+- **Hosted downloads need object storage.** With `S3_BUCKET` a package is uploaded under a
+  content-addressed key and returned as a presigned URL; without it the ZIP is written to a
+  local path and no download link is produced.
+- **Billing is Polar and opt-in.** `POLAR_WEBHOOK_SECRET` registers the webhook route and
+  `POLAR_ACCESS_TOKEN` turns on metering; without them quotas still apply from local
+  `usage_events`, but no subscription state is received and nothing is reported outward.
 - **No bundled UI:** the repository ships the MCP server, HTTP API and CLI only;
   `GET /` returns the API welcome JSON with its route list.
 - Task text is templated per node kind; the LLM only produces the state.

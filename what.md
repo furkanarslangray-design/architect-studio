@@ -8,6 +8,8 @@ Sıra: her batch tek oturum, bitince sonraki. Kod yazımı chat'te, tag/release 
 3. En az CPU: yalnız etkilenen Nx hedefleri (`pnpm nx affected -t typecheck test`), ağır veya tekrarlı tam koşu yok; container/servis sadece o batch gerçekten gerektiriyorsa ve iş sonunda kapatılacak.
 4. En az internet: yeni bağımlılık yok; `pnpm install` yalnız lockfile değiştiyse; imaj pull'ları tek seferlik ve gerekliyse.
 
+**Özellik dondurma (6 Aralık'tan itibaren):** yeni yetenek eklenmiyor. Bundan sonraki tüm batch'ler hata düzeltme, güvenlik, tutarlılık ve onboarding kolaylığı ile sınırlı. Yeni özellik ancak kullanıcı açıkça isterse.
+
 ## Batch -1 — (İLK İŞ) CI hatası + ana dal koruması
 1. **CI hatası:** `main` @ fa31091'de `verify` düştü. Sebep: `packages/app/tests/readme-diagrams.test.ts` README.md ve README.tr.md içinde en az 10 Mermaid bloğu bekliyor; diyagramlar `docs/architecture.md`'ye taşındığı için sayı düştü.
    Düzeltme: test artık depodaki TÜM Markdown dosyalarındaki Mermaid bloklarını tarayacak (README + README.tr + docs/**), toplamda en az 10 blok isteyecek ve her birini `mermaid.parse` ile doğrulayacak. Testi zayıflatmak yok; kapsamı doğru dosyalara genişlet.
@@ -31,9 +33,15 @@ Kabul: görseller depoda, iki README'de ve galeride kullanılıyor, alt metinler
 - **8 açık Dependabot PR'ı (hepsi kırmızı):** #4 checkout 6→7, #5 docker/login-action 3→4, #6 docker/build-push-action 6→7, #7 softprops/action-gh-release 2→3, #8 docker/setup-buildx-action 3→4, #9 npm minor+patch (6 paket), #10 @types/node, #11 rea-agents 7.
   Yöntem: mümkün olanı doğrudan merge et; güncel `main`e karşı geçemeyeni yerelde uygula, testleri yeşile al, tek commit'le `main`e koy ve PR'ı "superseded" gerekçesiyle yorumlayıp kapat. Her PR için tek satırlık sonuç (merge / supersede / erteleme gerekçesi). 8 ayrı CI koşusu tetiklemek yok — minimum CPU.
 
+## Batch 1.7 — README çelişkileri + açık kaynak/ticari ayrım tablosu (ilk izlenim)
+- **Çelişkiyi kaldır:** README (EN+TR) girişinde 2.4.0 ile OAuth 2.1, Postgres multi-tenancy, R2/S3 ve Polar'ın geldiği yazıyor; "Deliberate limits" bölümünde ise hâlâ "kimlik doğrulama yok, uzak veritabanı yok" tipi ifadeler duruyor. Bu bölümü güncelle: hangi kısıt hâlâ geçerli, hangisi 2.4.0 ile kalktı — tek tek yaz, çelişki bırakma.
+- **Yerel vs hosted tablosu:** yeni `docs/getting-started/local-vs-hosted.md` — ücretsiz/yerel kullanım ile barındırılan ticari sürümün farkları (kimlik, çok kiracılılık, nesne depolama, kota, faturalandırma), plan/kota tablosu (free 50 / pro 2.000 / team 10.000 generate; $9 ve $29; 14 gün kart istemeden deneme; aşımda sert kota, sürpriz fatura yok). README'den bu sayfaya bağlantı.
+- **Doküman taraması:** "not implemented / not supported / no auth" gibi ifadelerin tamamını `grep -rn` ile çıkar, her birini kodla karşılaştır. Yalnız doğru olanı bırak.
+
 ## Batch 2 — Gerçek altyapı kanıtı
 - Postgres: podman rootless `postgres:16`, `ARCHITECT_MIGRATE=1`, `TEST_DATABASE_URL`; kiracı izolasyonu, migration idempotency, eşzamanlı yazma testleri gerçek DB'de.
 - MinIO: presigned indirme, dedupe, içerik adresli anahtarlar; in-memory yerine gerçek S3 API'si.
+- **Kiracı izolasyonu uçtan uca:** bir kullanıcının projeleri, revizyonları, API anahtarları ve depodaki ZIP paketleri başka bir kullanıcı tarafından hiçbir yoldan erişilemiyor olmalı — HTTP, MCP ve presigned URL üçü için ayrı test. Presigned URL başka kiracının anahtarıyla üretilemiyor; tahmin edilen bir worker anahtarı 403 dönüyor.
 - `docs/operations/` altına "gerçek DB/obje depolama ile doğrulama" notu.
 Kabul: gerçek servislere karşı geçen testlerin çıktısı; container'lar test sonunda kapanıyor.
 
@@ -51,6 +59,20 @@ Politika: cömert limit, kullanıcıya ucuz fiyat, sürpriz fatura yok (sert kot
 - Yıllıkta 2 ay bedava; iptalde dönem sonuna kadar erişim.
 - Uygulanacaklar: varsayılan kota tablosu (`ARCHITECT_QUOTA_<PLAN>_<ACTION>` varsayılanları), Polar ürün eşlemesi, deneme alanı/akışı, `402` gövdesinde kalan kota, `docs/reference/` fiyat tablosu, `CHANGELOG`.
 Kabul: kota testleri yeni sayılarla yeşil; fiyat/limit tablosu dokümanda; deneme akışı testli.
+
+## Batch 3.5 — Ticari kritik yolun uçtan uca testi (staging)
+Not: gerçek Polar hesabı ve GitHub OAuth app sırları gerektirir — sırlar yoksa bu batch "hazırlık + stub ile uçtan uca" olarak koşulur ve eksik kalan adımlar açıkça raporlanır.
+- Ödeme akışı: Polar checkout → webhook → plan güncelleme → API anahtarı/OAuth yetkisi oluşması → kotanın yeni plana geçmesi. Tek bir entegrasyon testi, gerçek HTTP üzerinden, staging env ile.
+- Kota aşımı UX'i: limit dolduğunda HTTP `402 payment_required` ve MCP `isError + structuredContent` aynı bilgiyi taşıyor mu; `upgrade` bağlantısı, kalan kota ve sıfırlanma tarihi doğru mu.
+- Deneme akışı: 14 gün pro, kart istemeden; süre bitince free'ye düşüş, verinin korunması.
+- Politika: **özellik dondurma** — bu batch yalnız kanıt ve düzeltme; yeni yetenek yok.
+
+## Batch 3.6 — MCP güvenlik sertleştirmesi
+- Araç girdileri: her MCP aracının zod şeması katı (`strict`), bilinmeyen alan reddi, uzunluk/ boyut sınırları (payload, dosya sayısı, yol derinliği), yol kaçışı ve semlink kontrolü.
+- Yetki: araç bazında kapsam (`generate`, `reverse`, `files`) — kota/entitlement kararı araç yürümeden önce; kiracı kimliği her çağrıda taşınıyor, tenant dışı kaynak erişimi 403.
+- Kötüye kullanım: araç başına zaman aşımı, eşzamanlılık sınırı, hız limiti (kiracı başına), pahalı işlemlerde (reverse/clone) üst sınır ve iptal.
+- Çıktı güvenliği: araç yanıtlarında sır/sunucu yolu/dosya sistemi detayı sızmıyor; hata maskesi tutarlı; loglarda kimlik doğrulayıcı bilgi yok.
+- Test: fuzz girdileri, sınır aşımı, tenant dışı erişim, zaman aşımı ve iptal senaryoları; hepsi `packages/mcp/tests` altında. `docs/security/threat-model.md` güncellenecek.
 
 ## Batch 4 — B1: Task 7 klonlama
 `packages/reverse/src/clone.ts` — üretilen mimariyi mevcut projeye uyarlama. Golden dosya testleri, `docs/reference/` sözleşmesi.
