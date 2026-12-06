@@ -36,3 +36,5 @@ assignees: ""
 ## Additional context
 
 <!-- Links, examples, related issues. Note if the change would alter the HTTP/MCP contract. -->
+
+<!-- Is it already on ROADMAP.md or docs/planning/release-checklist.md? Link the item. -->

@@ -1,131 +1,77 @@
 <div align="center">
 
-# AI Principal Architect — v2.4.0
+# AI Principal Architect
 
 **Turn an idea — or an existing repository — into a verified, low-token agent package that coding agents can build from.**
 
 [![CI](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/version-2.4.0-blue)](CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Node](https://img.shields.io/badge/node-24.22.1-339933?logo=node.js&logoColor=white)](.nvmrc)
 [![Tests](https://img.shields.io/badge/tests-358%20passed-brightgreen)](README.md#tests)
 [![Nx](https://img.shields.io/badge/Nx-24-143055?logo=nx&logoColor=white)](https://nx.dev)
-[![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white)](pnpm-lock.yaml)
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![M8ven Verified](https://m8ven.ai/badge/mcp/furkanarslangray-design-architect-studio-hx6k8f?variant=verified)](https://m8ven.ai/mcp/furkanarslangray-design-architect-studio-hx6k8f?s=readme)
 
 > **Language / Dil:** [English](README.md) | [Türkçe](README.tr.md)
 
 </div>
 
-An open-source, BYOK-based tool that turns an idea (or an existing project) into a
-**verified agent package** that coding agents such as OpenCode, Cursor and Claude can
-build from with a low token budget.
+Architect Studio is an open-source, BYOK-first **architecture compiler**. It takes a
+sentence, an `ArchState` JSON or an existing repository and produces a package a coding
+agent can build from: an architecture document, ADRs, OpenAPI/AsyncAPI/Prisma contracts, a
+Mermaid diagram, self-contained task packets with token budgets, and a deterministic,
+streamed ZIP. The same pipeline is exposed as a CLI, an HTTP API and an MCP server — there
+is no bundled web UI.
 
-- **Idea → architecture → package.** One pipeline: `ArchState` in, deterministic
-  artifacts, task packets and a ZIP out.
-- **Local-first.** The server binds `127.0.0.1` by default and the only network call is
-  the LLM request you configure (demo mode needs none).
-- **MCP-first.** The pipeline is exposed as an MCP stdio server (four tools) and, for
-  local use, as a CLI and HTTP API. There is no bundled web UI.
+### Why Architect Studio
 
-## Contents
+- **Idea → architecture → package.** One pipeline, one contract (`ArchState`), byte-identical
+  output from every interface.
+- **Repository in, architecture out.** `repoToState` reads manifests, Prisma, Compose, ADRs
+  and component files; an optional `morluto/rea` bridge adds binary-level findings.
+- **MCP-first.** Four tools over stdio and Streamable HTTP, so Claude Code, Claude Desktop,
+  Cursor, VS Code and OpenCode build from the same package the CLI does.
+- **Deterministic and verified.** Fixed ZIP timestamps and ordering, a stable `sha256`,
+  deterministic validation with self-heal, and optional sandbox verification.
+- **Local-first, hosted when you want.** Loopback by default with no vendor calls; 2.4.0 adds
+  Postgres tenancy, OAuth 2.1/API keys, R2/S3 downloads and Polar billing.
 
-| Section | What it answers |
+### Quick start
+
+```bash
+git clone https://github.com/furkanarslangray-design/architect-studio.git && cd architect-studio && pnpm install
+pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extract out/package
+pnpm mcp                # the same pipeline as four MCP tools over stdio
+```
+
+Demo mode needs no API key. Node 24.22.1 and pnpm 10 are pinned in
+[`.nvmrc`](.nvmrc) and `devEngines.runtime`; the npm path and every flag are below.
+
+### Documentation
+
+| Start here | What it answers |
 |---|---|
-| [System architecture](#system-architecture) | How the pieces fit together (diagrams) |
-| [Requirements and installation](#requirements-and-installation) | Node, pnpm/npm/yarn/bun, one-time setup |
-| [Quick start](#quick-start) | The five commands you need |
-| [Pipeline](#pipeline) | What happens between an idea and a ZIP |
-| [CLI](#cli) | Every subcommand and flag |
-| [HTTP API](#http-api) | Endpoints, payloads, error codes |
-| [Reverse engineering](#reverse-engineering-rea) | Repository analysis, REA bridge, cache, SSE |
-| [Projects and revisions](#projects-and-revisions-sqlite) | Persistence, locking, `projects` CLI |
-| [Sandbox drivers](#sandbox-drivers) | Isolated verification |
-| [MCP server](#mcp-server) | Tools for coding agents |
-| [Configuration](#configuration) | Environment variables in one table |
-| [Tests](#tests) | What is verified and how to run it |
-| [Security posture](#security-posture) | Boundaries, dependency fixes |
-| [Versioning policy](#versioning-policy) | Where the version lives and why README matches code |
-| [Troubleshooting](#troubleshooting) | Known failure modes |
+| [`docs/getting-started/`](docs/getting-started/README.md) | install, first generate, first MCP connection |
+| [`docs/guides/`](docs/guides/README.md) | idea → package, repo → state, chat edits, sandbox |
+| [`docs/reference/`](docs/reference/README.md) | endpoints, MCP tools, `ArchState`, environment |
+| [`docs/architecture.md`](docs/architecture.md) | component, request and multi-tenant diagrams |
+| [`docs/operations/`](docs/operations/README.md) | deploy, migrations, backup, health |
+| [`docs/security/`](docs/security/README.md) | threat model and secret management |
+| [`docs/clients/`](docs/clients/README.md) | Claude Code, Claude Desktop, Cursor, VS Code |
+| [`docs/planning/`](docs/planning/README.md) | mission playbooks and the commercial checklist |
+| [`docs/status/`](docs/status/README.md) | handover summary and known issues |
+| [`CHANGELOG.md`](CHANGELOG.md) · [`ROADMAP.md`](ROADMAP.md) | what shipped · what comes next |
 
-## System architecture
+The sections below are the long-form guide: pipeline, CLI, HTTP API, reverse engineering,
+projects, sandboxes, MCP, configuration, tests and troubleshooting.
 
-```mermaid
-flowchart TB
-    subgraph Inputs
-        I1["Idea (natural language)"]
-        I2["ArchState JSON"]
-        I3["Existing repository"]
-    end
+## Architecture
 
-    subgraph Interfaces
-        A1["CLI<br/>architect init | doctor | projects | generate"]
-        A2["HTTP API<br/>server.ts"]
-        A3["MCP stdio<br/>4 tools"]
-    end
-
-    subgraph Core
-        C1["ideaToState / chat"]
-        C2["repoToState<br/>+ REA bridge"]
-        C3["ArchState<br/>contract + migration"]
-        C4["buildPackage"]
-    end
-
-    subgraph Generation
-        G1["generators<br/>OpenAPI · Prisma · AsyncAPI · Mermaid · docs · ADR"]
-        G2["task packets<br/>TASKS.md + tasks/*.md"]
-        G3["validators<br/>deterministic + self-heal"]
-        G4["packager<br/>stream ZIP · metrics · manifest"]
-    end
-
-    subgraph Outputs
-        O1["agent-package.zip"]
-        O2["sandbox verification"]
-        O3["SQLite history<br/>projects · revisions · packages"]
-    end
-
-    I1 --> C1
-    I2 --> C3
-    I3 --> C2
-    A1 --> C4
-    A2 --> C4
-    A3 --> C4
-    C1 --> C3
-    C2 --> C3
-    C3 --> C4
-    C4 --> G1 --> G3 --> G2 --> G4
-    G4 --> O1
-    G4 --> O2
-    C4 --> O3
-```
-
-All interfaces share one pipeline (`packages/app/src/pipeline.ts`); the CLI, HTTP server
-and MCP tools therefore produce byte-identical packages for the same input.
-
-### Request lifecycle
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant U as Client (CLI / API / MCP agent)
-    participant S as HTTP server
-    participant R as Rate limit + body limit
-    participant P as runPipeline
-    participant G as generators + validators
-    participant K as packager
-    participant D as SQLite store
-
-    U->>S: POST /api/generate { idea | state, demo, locale, projectId? }
-    S->>R: 256 KB body / per-IP budget
-    R-->>S: ok
-    S->>P: ideaToState (demo or BYOK) / parseStateReport
-    P-->>S: ArchState (+ migration warnings)
-    S->>G: generate artifacts, self-heal, slice tasks
-    G-->>S: files + metrics + validation
-    S->>K: createZipStream (constant memory)
-    K-->>S: { sizeBytes, stream, sha256 }
-    S->>D: addPackage(projectId, sha256, bytes)
-    S-->>U: 200 application/zip + X-Package-SHA256
-```
+The component graph, the request lifecycle and the multi-tenant data path have their own
+page: [`docs/architecture.md`](docs/architecture.md). All interfaces share one pipeline
+(`packages/app/src/pipeline.ts`), so the CLI, HTTP server and MCP tools produce
+byte-identical packages for the same input. The workspace dependency graph is under
+[Workspace layout](#workspace-layout); `pnpm nx graph` renders the live one.
 
 ## Requirements and installation
 
@@ -208,10 +154,9 @@ cp .env.example .env    # optional: HOST, PORT, ARCHITECT_DB, REVERSE_ROOTS
 only rewrites its own `<!-- architect:start --> … <!-- architect:end -->` block in
 `AGENTS.md`.
 
-## Quick start
+## Development commands
 
 ```bash
-pnpm install
 pnpm dev                # nx run app:dev → http://127.0.0.1:3000
 pnpm test               # nx run-many -t test
 pnpm typecheck          # nx run-many -t typecheck
@@ -648,7 +593,8 @@ sequenceDiagram
 Four tools are exposed over stdio. `pnpm mcp` starts the server directly with `tsx`; no
 build step is needed, and a test performs the real `initialize` + `tools/list` handshake
 through `pnpm mcp` so an automated scanner sees the same tool surface. Configuration
-examples for Claude Code, Cursor, OpenCode and Freebuff: [`docs/mcp.md`](docs/mcp.md).
+examples for Claude Code, Cursor, OpenCode and Freebuff: [`docs/reference/mcp.md`](docs/reference/mcp.md)
+and [`docs/clients/`](docs/clients/README.md).
 
 Tool inputs are validated with strict zod schemas; reverse paths must fall inside
 `REVERSE_ROOTS` (default: the current directory), forbidden directories are rejected,
@@ -1033,14 +979,18 @@ Token counts use a real BPE tokenizer (`gpt-tokenizer`).
 | `package_size_kb` | ≤ 500 |
 | `state_to_package_ms` | < 10000 |
 
-## Design and plan
+## Documentation and design
 
-- [`docs/state-versioning.md`](docs/state-versioning.md) — `ArchState` version contract and migration
-- [`docs/mcp.md`](docs/mcp.md) — MCP tools and client configurations
-- [`PROJECT-SUMMARY.md`](PROJECT-SUMMARY.md) — developer handover notes
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — setup, checks and adding packages
-- `docs/superpowers/specs/2026-11-22-agent-package-design.md`
-- `docs/superpowers/plans/2026-11-22-usable-mvp.md`
+| Resource | What it covers |
+|---|---|
+| [`docs/`](docs/README.md) | the full documentation map |
+| [`docs/architecture.md`](docs/architecture.md) | components, request lifecycle, multi-tenant data path |
+| [`docs/reference/state-versioning.md`](docs/reference/state-versioning.md) | `ArchState` version contract and migration |
+| [`docs/reference/mcp.md`](docs/reference/mcp.md) | MCP tools, transports and `payment_required` |
+| [`docs/status/project-summary.md`](docs/status/project-summary.md) | developer handover notes |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | setup, checks and adding packages |
+| [`docs/superpowers/specs/2026-11-22-agent-package-design.md`](docs/superpowers/specs/2026-11-22-agent-package-design.md) | original design spec |
+| [`docs/superpowers/plans/2026-11-22-usable-mvp.md`](docs/superpowers/plans/2026-11-22-usable-mvp.md) | original MVP plan |
 
 ## License
 

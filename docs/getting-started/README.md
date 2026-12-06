@@ -1,0 +1,63 @@
+# Getting started
+
+Three steps: install the checkout, generate one package, connect one MCP client.
+Everything below runs offline; demo mode needs no API key.
+
+## 1. Install
+
+Node **24.22.1** and pnpm 10 are pinned (`.nvmrc`, `devEngines.runtime`).
+
+```bash
+git clone https://github.com/furkanarslangray-design/architect-studio.git
+cd architect-studio
+pnpm install
+pnpm exec node -v        # v24.22.1
+```
+
+npm works for an existing checkout with `npm run --force <script>`; the why and
+the full command table are in the
+[README installation section](../../README.md#requirements-and-installation).
+
+## 2. First package
+
+```bash
+pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extract out/package
+```
+
+That writes `out/agent-package.zip` and unpacks it into `out/package/`:
+`ARCHITECTURE.md`, `TASKS.md` + `tasks/T-*.md`, `openapi.yaml`, `asyncapi.yaml`,
+`prisma/schema.prisma`, `diagram.mmd`, `metrics.json`, `MANIFEST.md`, ADRs and
+`.opencode/agents/*.md`. No key, no network.
+
+To preview without writing a ZIP:
+
+```bash
+pnpm generate -- --json examples/architecture.json --preview
+```
+
+## 3. First MCP connection
+
+```bash
+pnpm mcp      # starts the stdio server; stdout is JSON-RPC only
+```
+
+Point a client at the same command — `node --import tsx
+/path/to/architect-studio/packages/mcp/src/index.ts` — or let the repo wire it:
+
+```bash
+pnpm architect init .              # .cursor/mcp.json, .mcp.json, opencode.json, AGENTS.md
+pnpm architect init . --client cursor
+```
+
+Per-client pages, with the exact config files:
+[`../clients/`](../clients/README.md). Tool inputs and the
+`payment_required` contract: [`../reference/mcp.md`](../reference/mcp.md).
+
+## Where next
+
+| You want to… | Go to |
+|---|---|
+| understand the pipeline and every flag | [README](../../README.md) |
+| follow a real task end to end | [`../guides/`](../guides/README.md) |
+| look up an endpoint or variable | [`../reference/`](../reference/README.md) |
+| run it in production | [`../operations/`](../operations/README.md) |

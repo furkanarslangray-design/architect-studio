@@ -20,7 +20,8 @@ Run these before opening a pull request. Both must exit `0`.
 
 ```bash
 pnpm typecheck     # nx run-many -t typecheck (9 projects)
-pnpm test          # nx run-many -t test (338 tests, 41 files)
+pnpm test          # nx run-many -t test (358 tests, 45 files)
+pnpm check:links   # relative Markdown links and anchors
 ```
 
 To scope a run to one package while iterating:
@@ -58,8 +59,10 @@ those edges.
   its schema tests and the MCP tool schemas in `packages/mcp/src/security.ts`.
 - Keep generated documents and error strings localized through `packages/core/src/i18n`.
 - Do not send API keys to disk, logs or generated packages.
-- Keep the README, `README.tr.md` and `PROJECT-SUMMARY.md` in sync when user-visible behaviour
-  or test counts change.
+- Keep the README, `README.tr.md` and `docs/status/project-summary.md` in sync when
+  user-visible behaviour or test counts change.
+- Keep documentation modular: new long-form pages belong in `docs/`, with a link from the
+  folder's `README.md` index, and `pnpm check:links` must stay green after a move.
 
 ## Pull requests
 

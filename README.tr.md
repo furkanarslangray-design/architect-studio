@@ -1,130 +1,77 @@
-> **Dil / Language:** [Türkçe](README.tr.md) | [English](README.md)
-
 <div align="center">
 
-# AI Principal Architect — v2.4.0
+# AI Principal Architect
 
 **Bir fikri — veya mevcut bir depoyu — kodlama ajanlarının düşük token ile inşa edebileceği doğrulanmış bir ajan paketine çevirir.**
 
 [![CI](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/version-2.4.0-blue)](CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Node](https://img.shields.io/badge/node-24.22.1-339933?logo=node.js&logoColor=white)](.nvmrc)
 [![Tests](https://img.shields.io/badge/tests-358%20passed-brightgreen)](README.md#tests)
 [![Nx](https://img.shields.io/badge/Nx-24-143055?logo=nx&logoColor=white)](https://nx.dev)
-[![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white)](pnpm-lock.yaml)
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+
+> **Dil / Language:** [Türkçe](README.tr.md) | [English](README.md)
 
 </div>
 
-Açık kaynak, BYOK tabanlı bir araç: doğal dildeki bir fikri (veya mevcut bir depoyu)
-OpenCode/Cursor/Claude gibi ajanların düşük token bütçesiyle inşa edebileceği
-**doğrulanmış bir ajan paketine** dönüştürür.
+Architect Studio açık kaynak, BYOK öncelikli bir **mimari derleyicidir**. Bir cümleyi, bir
+`ArchState` JSON'unu veya mevcut bir depoyu kodlama ajanının inşa edebileceği bir pakete
+çevirir: mimari dokümanı, ADR'ler, OpenAPI/AsyncAPI/Prisma sözleşmeleri, Mermaid diyagramı,
+token bütçeli bağımsız görev paketleri ve deterministik, akışlı bir ZIP. Aynı boru hattı CLI,
+HTTP API ve MCP sunucusu olarak sunulur — birlikte gelen bir web arayüzü yoktur.
 
-- **Fikir → mimari → paket.** Tek boru hattı: `ArchState` girer; deterministik
-  artifact'lar, görev paketleri ve ZIP çıkar.
-- **Yerel öncelikli.** Sunucu varsayılan olarak `127.0.0.1`'e bağlanır; tek ağ çağrısı
-  yapılandırdığın LLM isteğidir (demo modunda hiç yok).
-- **MCP öncelikli.** Boru hattı bir MCP stdio sunucusu (dört araç) olarak ve yerel
-  kullanım için CLI ile HTTP API olarak sunulur. Birlikte gelen bir web arayüzü yoktur.
+### Neden Architect Studio
 
-## İçindekiler
+- **Fikir → mimari → paket.** Tek boru hattı, tek sözleşme (`ArchState`); her arayüz
+  bayt-bayt aynı çıktıyı üretir.
+- **Depo girer, mimari çıkar.** `repoToState` manifestleri, Prisma'yı, Compose'u, ADR'leri ve
+  bileşen dosyalarını okur; opsiyonel `morluto/rea` köprüsü ikili düzeyinde bulgular ekler.
+- **MCP öncelikli.** stdio ve Streamable HTTP üzerinden dört araç; Claude Code, Claude
+  Desktop, Cursor, VS Code ve OpenCode aynı paketten inşa eder.
+- **Deterministik ve doğrulanmış.** Sabit ZIP zaman damgası ve sıralaması, kararlı `sha256`,
+  self-heal'li deterministik doğrulama ve opsiyonel sandbox doğrulaması.
+- **Yerel öncelikli, istendiğinde barındırılan.** Varsayılan loopback ve satıcı çağrısı yok;
+  2.4.0 Postgres kiracılığı, OAuth 2.1/API anahtarları, R2/S3 indirmeleri ve Polar
+  faturalandırmasını ekler.
 
-| Bölüm | Ne anlatır |
+### Hızlı başlangıç
+
+```bash
+git clone https://github.com/furkanarslangray-design/architect-studio.git && cd architect-studio && pnpm install
+pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extract out/package
+pnpm mcp                # aynı boru hattı, stdio üzerinden dört MCP aracı
+```
+
+Demo modu API anahtarı istemez. Node 24.22.1 ve pnpm 10 [`.nvmrc`](.nvmrc) ile
+`devEngines.runtime` içinde sabitlidir; npm yolu ve tüm bayraklar aşağıda.
+
+### Dokümantasyon
+
+| Başlangıç | Ne anlatır |
 |---|---|
-| [Sistem mimarisi](#sistem-mimarisi) | Parçaların nasıl birleştiği (şemalar) |
-| [Gereksinimler ve kurulum](#gereksinimler-ve-kurulum) | Node, pnpm/npm/yarn/bun, tek seferlik kurulum |
-| [Hızlı başlangıç](#hızlı-başlangıç) | Gereken beş komut |
-| [Boru hattı](#boru-hattı) | Fikirden ZIP'e ne oluyor |
-| [CLI](#cli) | Tüm alt komutlar ve bayraklar |
-| [HTTP API](#http-api) | Uçlar, gövdeler, hata kodları |
-| [Tersine mühendislik](#tersine-mühendislik-rea) | Depo analizi, REA köprüsü, önbellek, SSE |
-| [Proje ve revizyonlar](#proje-ve-revizyonlar-sqlite) | Kalıcılık, kilit, `projects` CLI |
-| [Sandbox sürücüleri](#sandbox-sürücüleri) | İzole doğrulama |
-| [MCP sunucusu](#mcp-sunucusu) | Kodlama ajanları için araçlar |
-| [Yapılandırma](#yapılandırma) | Ortam değişkenleri tek tabloda |
-| [Testler](#testler) | Neyin doğrulandığı ve nasıl koşulduğu |
-| [Güvenlik duruşu](#güvenlik-duruşu) | Sınırlar, bağımlılık düzeltmeleri |
-| [Sürüm politikası](#sürüm-politikası) | Sürümün tek kaynağı ve README'nin koda uyması |
-| [Sorun giderme](#sorun-giderme) | Bilinen hata kalıpları |
+| [`docs/getting-started/`](docs/getting-started/README.md) | kurulum, ilk üretim, ilk MCP bağlantısı |
+| [`docs/guides/`](docs/guides/README.md) | fikir → paket, depo → state, sohbetle düzenleme, sandbox |
+| [`docs/reference/`](docs/reference/README.md) | uçlar, MCP araçları, `ArchState`, ortam değişkenleri |
+| [`docs/architecture.md`](docs/architecture.md) | bileşen, istek ve çok kiracılı veri şemaları |
+| [`docs/operations/`](docs/operations/README.md) | dağıtım, migration, yedekleme, sağlık |
+| [`docs/security/`](docs/security/README.md) | tehdit modeli ve sır yönetimi |
+| [`docs/clients/`](docs/clients/README.md) | Claude Code, Claude Desktop, Cursor, VS Code |
+| [`docs/planning/`](docs/planning/README.md) | görev playbook'ları ve ticari kontrol listesi |
+| [`docs/status/`](docs/status/README.md) | devir özeti ve bilinen konular |
+| [`CHANGELOG.md`](CHANGELOG.md) · [`ROADMAP.md`](ROADMAP.md) | ne çıktı · sırada ne var |
 
-## Sistem mimarisi
+Aşağıdaki bölümler uzun rehberdir: boru hattı, CLI, HTTP API, tersine mühendislik,
+projeler, sandbox, MCP, yapılandırma, testler ve sorun giderme.
 
-```mermaid
-flowchart TB
-    subgraph Girdi
-        I1["Fikir (doğal dil)"]
-        I2["ArchState JSON"]
-        I3["Mevcut depo"]
-    end
+## Mimari
 
-    subgraph Arayüzler
-        A1["CLI<br/>architect init | doctor | projects | generate"]
-        A2["HTTP API<br/>server.ts"]
-        A3["MCP stdio<br/>4 araç"]
-    end
-
-    subgraph Çekirdek
-        C1["ideaToState / chat"]
-        C2["repoToState<br/>+ REA köprüsü"]
-        C3["ArchState<br/>sözleşme + migrasyon"]
-        C4["buildPackage"]
-    end
-
-    subgraph Üretim
-        G1["generators<br/>OpenAPI · Prisma · AsyncAPI · Mermaid · docs · ADR"]
-        G2["görev paketleri<br/>TASKS.md + tasks/*.md"]
-        G3["validators<br/>deterministik + self-heal"]
-        G4["packager<br/>stream ZIP · metrik · manifest"]
-    end
-
-    subgraph Çıktı
-        O1["agent-package.zip"]
-        O2["sandbox doğrulaması"]
-        O3["SQLite geçmişi<br/>projects · revisions · packages"]
-    end
-
-    I1 --> C1
-    I2 --> C3
-    I3 --> C2
-    A1 --> C4
-    A2 --> C4
-    A3 --> C4
-    C1 --> C3
-    C2 --> C3
-    C3 --> C4
-    C4 --> G1 --> G3 --> G2 --> G4
-    G4 --> O1
-    G4 --> O2
-    C4 --> O3
-```
-
-Tüm arayüzler tek boru hattını (`packages/app/src/pipeline.ts`) paylaşır; aynı girdi için
-CLI, HTTP sunucusu ve MCP araçları bayt bayt aynı paketi üretir.
-
-### İstek yaşam döngüsü
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant U as İstemci (CLI / API / MCP ajanı)
-    participant S as HTTP sunucusu
-    participant R as Rate limit + gövde sınırı
-    participant P as runPipeline
-    participant G as generators + validators
-    participant K as packager
-    participant D as SQLite deposu
-
-    U->>S: POST /api/generate { idea | state, demo, locale, projectId? }
-    S->>R: 256 KB gövde / IP başına bütçe
-    R-->>S: uygun
-    S->>P: ideaToState (demo veya BYOK) / parseStateReport
-    P-->>S: ArchState (+ migrasyon uyarıları)
-    S->>G: artifact üretimi, self-heal, görev dilimleme
-    G-->>S: dosyalar + metrikler + doğrulama
-    S->>K: createZipStream (sabit bellek)
-    K-->>S: { sizeBytes, stream, sha256 }
-    S->>D: addPackage(projectId, sha256, bytes)
-    S-->>U: 200 application/zip + X-Package-SHA256
-```
+Bileşen şeması, istek yaşam döngüsü ve çok kiracılı veri yolu kendi sayfasında:
+[`docs/architecture.md`](docs/architecture.md). Tüm arayüzler tek boru hattını
+(`packages/app/src/pipeline.ts`) paylaşır; bu yüzden CLI, HTTP sunucusu ve MCP araçları
+aynı girdi için bayt-bayt aynı paketi üretir. Çalışma alanı bağımlılık şeması
+[Çalışma alanı yerleşimi](#çalışma-alanı-yerleşimi) altında; canlı grafiği `pnpm nx graph`
+çizer.
 
 ## Gereksinimler ve kurulum
 
@@ -205,10 +152,9 @@ cp .env.example .env    # isteğe bağlı: HOST, PORT, ARCHITECT_DB, REVERSE_ROO
 `AGENTS.md` içinde yalnızca kendi `<!-- architect:start --> … <!-- architect:end -->`
 bloğunu yeniden yazar.
 
-## Hızlı başlangıç
+## Geliştirme komutları
 
 ```bash
-pnpm install
 pnpm dev                # nx run app:dev → http://127.0.0.1:3000
 pnpm test               # nx run-many -t test
 pnpm typecheck          # nx run-many -t typecheck
@@ -576,7 +522,7 @@ sequenceDiagram
 Dört araç stdio üzerinden sunulur. `pnpm mcp` sunucuyu doğrudan `tsx` ile başlatır; ek
 build adımı yoktur ve bir test gerçek `initialize` + `tools/list` el sıkışmasını `pnpm mcp`
 üzerinden yapar. Claude Code, Cursor, OpenCode ve Freebuff yapılandırma örnekleri:
-[`docs/mcp.md`](docs/mcp.md).
+[`docs/reference/mcp.md`](docs/reference/mcp.md) ve [`docs/clients/`](docs/clients/README.md).
 
 Araç girdileri katı zod şemalarıyla doğrulanır; reverse yolları `REVERSE_ROOTS` (varsayılan:
 çalışma dizini) içinde olmalıdır, yasak dizinler reddedilir, çıktı yolları çalışma dizini
@@ -949,14 +895,18 @@ Token sayımı gerçek BPE tokenizer (`gpt-tokenizer`) ile yapılır.
 | `package_size_kb` | ≤ 500 |
 | `state_to_package_ms` | < 10000 |
 
-## Tasarım ve plan
+## Dokümantasyon ve plan
 
-- [`docs/state-versioning.md`](docs/state-versioning.md) — `ArchState` sürüm sözleşmesi ve migrasyon
-- [`docs/mcp.md`](docs/mcp.md) — MCP araçları ve istemci yapılandırmaları
-- [`PROJECT-SUMMARY.md`](PROJECT-SUMMARY.md) — geliştirici devir notu
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — kurulum, kontroller ve paket ekleme
-- `docs/superpowers/specs/2026-11-22-agent-package-design.md`
-- `docs/superpowers/plans/2026-11-22-usable-mvp.md`
+| Kaynak | Ne anlatır |
+|---|---|
+| [`docs/`](docs/README.md) | tüm dokümantasyon haritası |
+| [`docs/architecture.md`](docs/architecture.md) | bileşenler, istek yaşam döngüsü, çok kiracılı veri yolu |
+| [`docs/reference/state-versioning.md`](docs/reference/state-versioning.md) | `ArchState` sürüm sözleşmesi ve migrasyon |
+| [`docs/reference/mcp.md`](docs/reference/mcp.md) | MCP araçları, taşımalar ve `payment_required` |
+| [`docs/status/project-summary.md`](docs/status/project-summary.md) | geliştirici devir notu |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | kurulum, kontroller ve paket ekleme |
+| [`docs/superpowers/specs/2026-11-22-agent-package-design.md`](docs/superpowers/specs/2026-11-22-agent-package-design.md) | özgün tasarım spesifikasyonu |
+| [`docs/superpowers/plans/2026-11-22-usable-mvp.md`](docs/superpowers/plans/2026-11-22-usable-mvp.md) | özgün MVP planı |
 
 ## Lisans
 

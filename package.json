@@ -16,6 +16,7 @@
     "eval": "tsx packages/app/src/eval-cli.ts",
     "generate": "tsx packages/app/src/cli.ts",
     "mcp": "tsx packages/mcp/src/index.ts",
+    "check:links": "node scripts/check-links.mjs",
     "db:generate": "drizzle-kit generate --config packages/db/drizzle.config.ts",
     "db:migrate": "tsx packages/db/scripts/migrate.ts"
   },

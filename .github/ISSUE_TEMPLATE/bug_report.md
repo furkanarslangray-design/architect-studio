@@ -14,6 +14,7 @@ assignees: ""
 
 | Field | Value |
 |---|---|
+| Project version (`package.json` or `GET /api/version`) | |
 | Node version (`node -v`) | |
 | OS / distribution | |
 | pnpm version | |
@@ -48,3 +49,5 @@ Content-Type: application/json
 ## Additional context
 
 <!-- Relevant logs, state snippets, whether `--use-rea`, `--sandbox` or `demo` was used. -->
+
+<!-- Already checked? README → Troubleshooting, docs/status/known-issues.md and `pnpm architect doctor .` -->

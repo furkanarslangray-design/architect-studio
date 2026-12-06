@@ -1,0 +1,32 @@
+# Categories for GitHub's auto-generated release notes.
+# The tag-driven release workflow publishes the matching CHANGELOG section
+# instead; this file keeps the "Generate release notes" button consistent.
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+    authors:
+      - dependabot
+  categories:
+    - title: Features
+      labels:
+        - feat
+        - feature
+        - enhancement
+    - title: Fixes
+      labels:
+        - fix
+        - bug
+    - title: Documentation
+      labels:
+        - docs
+        - documentation
+    - title: Maintenance
+      labels:
+        - chore
+        - ci
+        - dependencies
+        - refactor
+    - title: Other changes
+      labels:
+        - "*"

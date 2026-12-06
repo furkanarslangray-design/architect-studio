@@ -1,0 +1,102 @@
+# Reference
+
+Look-up pages for the HTTP surface, the MCP tools, the `ArchState` contract and
+the environment. The long-form prose (payloads, error semantics, examples) stays
+in the [README](../../README.md); this folder is the index and the moved
+contract documents.
+
+## HTTP endpoints
+
+Every endpoint below is in `packages/app/src/contract.ts`; a test calls each one
+on a loopback server and fails if the router stops serving it
+(`packages/app/tests/contract-drift.test.ts`).
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/` | API welcome JSON (`name`, `version`, `mode`, `endpoints`) |
+| GET | `/api/health` | `{ ok, version }` |
+| GET | `/api/version` | Version, tokenizer, languages |
+| GET | `/api/i18n?locale=tr` | Message catalog |
+| GET | `/api/sandboxes` | Detected sandbox drivers |
+| GET | `/api/rea` | `rea` / `rea-agents` detection |
+| POST | `/api/preview` | State, diagram, files, tasks, metrics, validation |
+| POST | `/api/generate` | ZIP (`application/zip`) + `X-Package-SHA256` |
+| POST | `/api/chat` | Updated state + reply + change list |
+| POST | `/api/reverse` | `ArchState`, findings, summary, REA report |
+| POST | `/api/reverse/jobs` | `202 { jobId, status, events }` |
+| GET | `/api/reverse/jobs` | Retained jobs |
+| GET | `/api/reverse/jobs/{id}` | Job state + event history |
+| GET | `/api/reverse/jobs/{id}/events` | `text/event-stream` progress |
+| GET | `/api/projects` | Projects with revision counts |
+| POST | `/api/projects` | `201 { project }` |
+| GET | `/api/projects/{id}` | Project, revisions, package count |
+| GET | `/api/projects/{id}/revisions` | Revision history |
+| POST | `/api/projects/{id}/revisions` | `201 { revision }` |
+| POST | `/api/projects/{id}/restore/{revisionId}` | Restored revision |
+| POST | `/api/sandbox` | Sandbox verification result |
+| POST | `/mcp` | Streamable HTTP MCP transport |
+
+Status codes, shared body fields and the state-migration warnings:
+[README → HTTP API](../../README.md#http-api). OAuth discovery, `/token`,
+`/register` and the Polar webhook are documented in
+[`../security/secrets.md`](../security/secrets.md) and
+[`mcp.md`](mcp.md).
+
+## MCP tools
+
+| Tool | What it does |
+|---|---|
+| `architect_generate` | Build, validate and write the ZIP |
+| `architect_preview` | Same payload as the Studio preview, no ZIP |
+| `architect_validate` | Deterministic validation for files or a state |
+| `architect_reverse_engineer` | Derive an `ArchState` from a repository |
+
+Input schemas, the stdio/HTTP transports and the `payment_required` tool result:
+[`mcp.md`](mcp.md). Quotas apply to `architect_generate` and
+`architect_reverse_engineer`; preview and validate are unlimited.
+
+## `ArchState`
+
+The versioned contract, migration rules and what `validateState` enforces:
+[`state-versioning.md`](state-versioning.md). The schema itself is
+`packages/core/src/state.ts`; `examples/architecture.json` is a valid sample.
+
+## Environment variables
+
+Local defaults are safe: with nothing set, the server binds loopback, keeps
+history in memory and calls no vendor. Under `NODE_ENV=production` the required
+set is enforced at boot — see
+[`../operations/deployment.md`](../operations/deployment.md).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `HOST` | `127.0.0.1` | Bind address; a wide bind with empty `REVERSE_ROOTS` disables reverse |
+| `PORT` | `3000` | HTTP port |
+| `ARCHITECT_DB` | memory; `.architect/architect.db` for `pnpm dev` / `pnpm start` | SQLite file for projects |
+| `ARCHITECT_CACHE_DIR` | `.architect/cache` | Reverse cache directory |
+| `REVERSE_CACHE` | enabled | `0` disables the reverse cache |
+| `REVERSE_ROOTS` | empty | Colon-separated allowlist for `/api/reverse` |
+| `REVERSE_CONCURRENCY` | `2` | Parallel reverse jobs |
+| `REVERSE_QUEUE_TIMEOUT_MS` | `30000` | Queue budget before `429 reverse_busy` |
+| `REVERSE_TIMEOUT_MS` | `120000` | Job budget before `504 reverse_timeout` |
+| `RATE_LIMIT_PER_MIN` | `120` | Per-IP write budget |
+| `ARCHITECT_REA_BIN` | auto-detected | Explicit `rea` launcher path |
+| `TAVILY_API_KEY`, `BRAVE_API_KEY` | unset | Web search providers |
+| `REPRODUCIBLE` | unset | `1` zeros the duration metric |
+| `UPDATE_CORPUS` | unset | `1` refreshes the packager golden snapshot |
+| `DATABASE_URL` | unset | Postgres for projects, auth, billing and usage |
+| `ARCHITECT_MIGRATE` | unset | `1` applies Drizzle migrations at boot |
+| `TEST_DATABASE_URL` | unset | Gates the real-Postgres tests |
+| `OAUTH_ISSUER_URL` | unset | Public origin; enables OAuth |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | unset | GitHub OAuth app |
+| `API_KEY_PEPPER` | unset | Extra secret for API-key hashing |
+| `MCP_STATEFUL` | unset | `1` enables sessionful `/mcp` |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` | unset | Object storage (`auto` region for R2) |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | unset | Object storage credentials |
+| `S3_PRESIGN_TTL_SECONDS` | `86400` | Download-link lifetime (max 7 days) |
+| `POLAR_ACCESS_TOKEN` | unset | Enables usage metering |
+| `POLAR_WEBHOOK_SECRET` | unset | Enables the webhook route |
+| `POLAR_PRODUCT_PRO`, `POLAR_PRODUCT_TEAM` | unset | Product → plan mapping |
+| `POLAR_CHECKOUT_URL` | unset | Upgrade link in `402` responses |
+| `ARCHITECT_QUOTA_<PLAN>_<ACTION>` | built-in table | Overrides a monthly quota |
+| `ARCHITECT_ALLOW_EPHEMERAL_STATE` | unset | `1` allows memory-backed state in production |

@@ -1,0 +1,29 @@
+* text=auto eol=lf
+
+# Source and docs are always LF, even on Windows checkouts.
+*.ts   text eol=lf
+*.js   text eol=lf
+*.mjs  text eol=lf
+*.json text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.md   text eol=lf diff=markdown
+*.mmd  text eol=lf
+
+# Binary artifacts: never converted, never diffed as text.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.zip  binary
+*.gz   binary
+*.db   binary
+*.sqlite binary
+*.woff binary
+*.woff2 binary
+
+# Generated output that may end up in a working tree.
+out/** -text
+.nx/** -text

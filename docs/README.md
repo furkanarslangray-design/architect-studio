@@ -1,0 +1,29 @@
+# Documentation
+
+Architect Studio turns an idea, an `ArchState` or an existing repository into a
+verified agent package. The root [`README.md`](../README.md) is the tour; this
+tree is the reference shelf. Pick the shelf you need:
+
+| Folder | Read it when you want to… |
+|---|---|
+| [`getting-started/`](getting-started/README.md) | install the checkout, produce a first package, connect a first MCP client |
+| [`guides/`](guides/README.md) | follow a task end to end: idea → package, repo → state, chat edits, sandbox verification |
+| [`reference/`](reference/README.md) | look up an HTTP endpoint, an MCP tool, the `ArchState` contract or an environment variable |
+| [`architecture.md`](architecture.md) | see how the components fit, how a request flows and how multi-tenant data is scoped |
+| [`operations/`](operations/README.md) | deploy, migrate, back up and check a hosted instance |
+| [`security/`](security/README.md) | read the threat model and the secret-handling rules |
+| [`clients/`](clients/README.md) | wire the MCP server into Claude Code, Claude Desktop, Cursor or VS Code |
+| [`planning/`](planning/README.md) | read the mission playbooks, the architecture plan and the commercial release checklist |
+| [`status/`](status/README.md) | read the handover summary and the known-issues ledger |
+
+Repository-level files stay at the root: [`CHANGELOG.md`](../CHANGELOG.md),
+[`CONTRIBUTING.md`](../CONTRIBUTING.md), [`SECURITY.md`](../SECURITY.md),
+[`SUPPORT.md`](../SUPPORT.md), [`ROADMAP.md`](../ROADMAP.md) and
+[`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md).
+
+Historical design notes live under [`superpowers/`](superpowers/) (the original
+agent-package design spec and the usable-MVP plan). They are kept as written and
+are not maintained; treat the code and the reference pages as current.
+
+`pnpm check:links` verifies every relative Markdown link and in-page anchor in
+this repository, so a moved page that leaves a stale link fails the check.
