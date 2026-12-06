@@ -35,11 +35,22 @@ export interface JobStoreOptions {
 
 export type JobListener = (event: ReverseJobEvent) => void;
 
+/** What `GET /api/reverse/jobs` lists, one row per retained job. */
+export interface ReverseJobSummary {
+  id: string;
+  state: ReverseJobState;
+  createdAt: string;
+  finishedAt?: string;
+  events: number;
+}
+
 export interface JobStore {
   create(): ReverseJob;
   emit(id: string, type: ReverseJobEventType, extra?: { message?: string; payload?: unknown }): ReverseJobEvent | undefined;
   finish(id: string, type: "done" | "error", payload?: unknown): void;
   get(id: string): ReverseJob | undefined;
+  /** Newest first; prunes expired jobs before answering. */
+  list(): ReverseJobSummary[];
   subscribe(id: string, listener: JobListener): () => void;
   prune(): void;
   readonly size: number;
@@ -113,6 +124,19 @@ export function createJobStore(options: JobStoreOptions = {}): JobStore {
 
     get(id) {
       return jobs.get(id);
+    },
+
+    list() {
+      prune();
+      return [...jobs.values()]
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .map((job) => ({
+          id: job.id,
+          state: job.state,
+          createdAt: new Date(job.createdAt).toISOString(),
+          ...(job.finishedAt !== undefined ? { finishedAt: new Date(job.finishedAt).toISOString() } : {}),
+          events: job.events.length,
+        }));
     },
 
     subscribe(id, listener) {

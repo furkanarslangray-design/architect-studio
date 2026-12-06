@@ -393,6 +393,7 @@ target so a downstream agent does not mix managers.
 | POST | `/api/chat` | `{ state, message }` → updated state, diagram, files, change list |
 | POST | `/api/reverse` | `{ path, useRea? }` → `ArchState`, findings, summary, REA report |
 | POST | `/api/reverse/jobs` | Same body as `/api/reverse`; `202 { jobId, status, events }` |
+| GET | `/api/reverse/jobs` | Retained jobs (`{ jobs: [{ id, state, createdAt, events }] }`) |
 | GET | `/api/reverse/jobs/{id}` | Job state plus the full event history |
 | GET | `/api/reverse/jobs/{id}/events` | `text/event-stream`: `scan → rea → merge → validate → done\|error` |
 | GET | `/api/projects` | Projects with revision counts (`mode: file\|memory`) |

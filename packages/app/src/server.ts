@@ -650,6 +650,11 @@ export function createServer(options: ServerOptions = {}) {
         return;
       }
 
+      if (request.method === "GET" && request.url === "/api/reverse/jobs") {
+        sendJson(response, 200, { jobs: jobs.list() });
+        return;
+      }
+
       if (request.method === "GET" && request.url?.startsWith("/api/reverse/jobs/")) {
         const match = /^\/api\/reverse\/jobs\/([^/]+)(\/events)?$/.exec(request.url);
         if (!match) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
