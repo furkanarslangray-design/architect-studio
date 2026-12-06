@@ -46,7 +46,7 @@ pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extr
 pnpm mcp                # the same pipeline as four MCP tools over stdio
 ```
 
-Demo mode needs no API key. Node 24.22.1 and pnpm 10 are pinned in
+Demo mode needs no API key. Node 24.22.1 and pnpm 12.21.0 are pinned in
 [`.nvmrc`](.nvmrc) and `devEngines.runtime`; the npm path and every flag are below.
 
 ![Terminal: pnpm architect doctor reports no drift, then pnpm generate writes a 23-file package with metrics 18/18 and validation ok](docs/assets/terminal-demo.svg)
@@ -86,7 +86,7 @@ byte-identical packages for the same input. The workspace dependency graph is un
 |---|---|---|
 | Node.js | **24.22.1** | `.nvmrc`, `package.json` → `devEngines.runtime` |
 | Node.js range | `^22.23.4 \|\| ^24.22.1 \|\| >=26.12.1` | `package.json` → `engines.node` |
-| pnpm | 10 | `pnpm-lock.yaml`, CI (`pnpm/action-setup@v4`) |
+| pnpm | 12.21.0 | `package.json` → `packageManager`, `pnpm-lock.yaml`, CI (`pnpm/action-setup@v6`) |
 | OS | Linux, macOS, Windows | Sandbox drivers are optional and auto-detected |
 
 This is a **source checkout**, not a registry package: the root `package.json` is

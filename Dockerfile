@@ -1,6 +1,8 @@
-FROM node:24-alpine
+# Same runtime as .nvmrc (major pinned here, exact patch in .nvmrc/devEngines).
+FROM node:24.22.1-alpine
 
-RUN corepack enable && corepack prepare pnpm@10.19.0 --activate
+# pnpm comes from package.json's `packageManager`, so the image and CI agree.
+RUN corepack enable
 
 WORKDIR /app
 

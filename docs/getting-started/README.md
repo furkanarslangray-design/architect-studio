@@ -5,7 +5,7 @@ Everything below runs offline; demo mode needs no API key.
 
 ## 1. Install
 
-Node **24.22.1** and pnpm 10 are pinned (`.nvmrc`, `devEngines.runtime`).
+Node **24.22.1** and pnpm **12.21.0** are pinned (`.nvmrc`, `devEngines.runtime`, `packageManager`).
 
 ```bash
 git clone https://github.com/furkanarslangray-design/architect-studio.git

@@ -24,6 +24,13 @@ Kabul: canlı URL, site içi gezinme çalışıyor, kırık bağlantı yok.
 - `examples/README.md` galerisine çıktı önizlemeleri + alt metinler.
 Kabul: görseller depoda, iki README'de ve galeride kullanılıyor, alt metinleri var.
 
+## Batch 1.6 — Sürüm/toolchain tutarlılığı + bağımlılık çakışması + 8 Dependabot PR
+- **Toolchain tutarlılığı:** `.nvmrc` (24.22.1), `package.json` `engines`/`devDependencies.node`, CI workflow'ları, Dockerfile base imajı, `pnpm/action-setup` sürümü ve dokümanlardaki Node/pnpm sürümleri tek kaynaktan okunacak şekilde hizala. Çelişki varsa tek doğru sürüm seç ve her yerde ona çek.
+- **Doküman tutarlılığı:** sürüm numarası her yerde 2.4.0 (package.json, `APP_VERSION`, `MCP_SERVER_VERSION`, README/README.tr tabloları, CHANGELOG, docs). Kalan `2.3.0` referanslarını ve taşınmış dosya yollarını tara, düzelt.
+- **Bağımlılık çakışması:** `rea-agents` (6.10.1 → 7.0.0) ve `@types/node` (24 → 26) ile npm minor/patch grubunda çakışma var. Tek tek dene: yükselt, typecheck+testleri gerçekten koştur, kırılanı düzelt; uyumsuz olanı gerekçesiyle geri al.
+- **8 açık Dependabot PR'ı (hepsi kırmızı):** #4 checkout 6→7, #5 docker/login-action 3→4, #6 docker/build-push-action 6→7, #7 softprops/action-gh-release 2→3, #8 docker/setup-buildx-action 3→4, #9 npm minor+patch (6 paket), #10 @types/node, #11 rea-agents 7.
+  Yöntem: mümkün olanı doğrudan merge et; güncel `main`e karşı geçemeyeni yerelde uygula, testleri yeşile al, tek commit'le `main`e koy ve PR'ı "superseded" gerekçesiyle yorumlayıp kapat. Her PR için tek satırlık sonuç (merge / supersede / erteleme gerekçesi). 8 ayrı CI koşusu tetiklemek yok — minimum CPU.
+
 ## Batch 2 — Gerçek altyapı kanıtı
 - Postgres: podman rootless `postgres:16`, `ARCHITECT_MIGRATE=1`, `TEST_DATABASE_URL`; kiracı izolasyonu, migration idempotency, eşzamanlı yazma testleri gerçek DB'de.
 - MinIO: presigned indirme, dedupe, içerik adresli anahtarlar; in-memory yerine gerçek S3 API'si.

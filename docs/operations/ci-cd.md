@@ -47,6 +47,34 @@ tag pushes: the commit was already verified on `main`, and the tag belongs to
 deploys it. A newer docs commit cancels the older run instead of deploying over
 it.
 
+## Dependency and action version policy
+
+- **Toolchain pins have one source each.** Node comes from `.nvmrc` (mirrored in
+  `devEngines.runtime` and bounded by `engines.node`), pnpm from
+  `package.json` → `packageManager`, the image base from the Dockerfile `FROM`,
+  and every workflow reads `node-version-file: .nvmrc` while letting
+  `pnpm/action-setup` take its version from `packageManager`.
+  `pnpm check:toolchain` fails when those disagree; CI runs it before typecheck.
+- **Dependabot** opens a weekly grouped npm PR for minor and patch updates (max
+  five open) and weekly action bumps; npm majors and `@types/node` majors arrive
+  as their own PRs, so each one is a decision, not a surprise merge.
+- **A bump lands only after a real local run:** `pnpm install` (lockfile in the
+  same commit), `pnpm nx affected -t typecheck test`, `pnpm check:links` and
+  `pnpm check:toolchain`. A dependency that only typechecks by weakening a test
+  or a cast is reverted with the reason recorded.
+- **Batches.** When several Dependabot PRs are open, they are not rebased and
+  merged one by one (that is one CI run each): the whole set is applied locally,
+  verified once and committed as a single change; the PRs are then closed as
+  superseded by that commit.
+- **Action majors** are applied by editing the `uses:` refs after reading the
+  release notes, because the runtime can change under an unchanged workflow.
+  v7 of `build-push-action` moves to the Node 24 runtime, needs runner v2.327.1
+  or newer and drops `DOCKER_BUILD_NO_SUMMARY`; `checkout` v7 stops checking out
+  fork code on `pull_request_target`/`workflow_run` unless
+  `allow-unsafe-pr-checkout: true`. Neither affects the jobs here.
+- **Tags stay stable-only:** `latest` is pushed for a bare `vX.Y.Z` tag and never
+  for a pre-release.
+
 ## When a run is red
 
 1. Open the failing job's first error, not the last line — a failed install or a

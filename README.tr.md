@@ -45,7 +45,7 @@ pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extr
 pnpm mcp                # aynı boru hattı, stdio üzerinden dört MCP aracı
 ```
 
-Demo modu API anahtarı istemez. Node 24.22.1 ve pnpm 10 [`.nvmrc`](.nvmrc) ile
+Demo modu API anahtarı istemez. Node 24.22.1 ve pnpm 12.21.0 [`.nvmrc`](.nvmrc) ile
 `devEngines.runtime` içinde sabitlidir; npm yolu ve tüm bayraklar aşağıda.
 
 ![Terminal: pnpm architect doctor sapma olmadığını raporlar, ardından pnpm generate 23 dosyalık bir paket üretir; metrikler 18/18, doğrulama ok](docs/assets/terminal-demo.svg)
@@ -86,7 +86,7 @@ aynı girdi için bayt-bayt aynı paketi üretir. Çalışma alanı bağımlıl�
 |---|---|---|
 | Node.js | **24.22.1** | `.nvmrc`, `package.json` → `devEngines.runtime` |
 | Node.js aralığı | `^22.23.4 \|\| ^24.22.1 \|\| >=26.12.1` | `package.json` → `engines.node` |
-| pnpm | 10 | `pnpm-lock.yaml`, CI (`pnpm/action-setup@v4`) |
+| pnpm | 12.21.0 | `package.json` → `packageManager`, `pnpm-lock.yaml`, CI (`pnpm/action-setup@v6`) |
 | İşletim sistemi | Linux, macOS, Windows | Sandbox sürücüleri isteğe bağlı, otomatik algılanır |
 
 Bu bir **kaynak kopyasıdır**, kayıt defteri paketi değildir: kök `package.json`

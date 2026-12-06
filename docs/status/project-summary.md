@@ -1,4 +1,4 @@
-# PROJECT-SUMMARY — AI Principal Architect (v2.3.0)
+# PROJECT-SUMMARY — AI Principal Architect (v2.4.0)
 
 Yeni geliştirici devir teslim notu. Son güncelleme: 2026-11-29.
 
@@ -6,7 +6,7 @@ Yeni geliştirici devir teslim notu. Son güncelleme: 2026-11-29.
 
 **Klasör:** `/home/furkanarslangray/architect-studio` (bu çalışma kopyasında worktree)
 **Branch:** `mvp` / `main` (çalışma dalı `freebuff/frontend-temizleme-ve-frontend-spec-olu-turma`)
-**Durum:** v2.3.0 — Nx monorepo, sohbet motoru, morluto/rea köprüsü, MCP güvenlik
+**Durum:** v2.4.0 — Nx monorepo, sohbet motoru, morluto/rea köprüsü, MCP güvenlik
 sertleştirmesi ve sınırlı önbellekler tamamlandı; `architect init`, `/api/reverse`
 güvenlik sınırları ve sözleşme testleri eklendi; test/typecheck yeşil. Web arayüzü
 kaldırıldı: depo bir MCP sunucusu, HTTP API ve CLI olarak çalışır.
@@ -20,7 +20,7 @@ pnpm nx graph         # mimari harita, http://127.0.0.1:4211
 ```
 
 Gereksinim: Node 24.22.1 (`.nvmrc`; `engines.node` = `^22.23.4 || ^24.22.1 || >=26.12.1`),
-pnpm 10. Bağımlılıklar: `gpt-tokenizer`, `jszip`, `yaml`, `zod`,
+pnpm 12. Bağımlılıklar: `gpt-tokenizer`, `jszip`, `yaml`, `zod`,
 `@modelcontextprotocol/sdk`, `mermaid`; geliştirme için `nx`, `tsx`, `typescript`,
 `vitest`, `rea-agents`.
 

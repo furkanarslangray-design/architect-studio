@@ -1,4 +1,4 @@
-# Açık konular — 2026-11-29 (v2.3.0)
+# Açık konular — 2026-11-29 (v2.4.0)
 
 Bu dosya kapatılan ve kapatılamayan hataları/eksikleri listeler.
 

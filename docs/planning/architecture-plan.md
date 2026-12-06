@@ -6,7 +6,7 @@
 
 **Durum:** §1–§12 arasındaki maddelerin **tamamı uygulandı** (2026-11-28 itibarıyla);
 ayrıca CPU/RAM optimizasyonu yapıldı ve CI (verify + docker) yeşile alındı. Bu dosya plan
-ve uygulama notlarıdır; bilinen eksikler `OPEN-ISSUES.md` içinde tutulur.
+ve uygulama notlarıdır; bilinen eksikler `docs/status/known-issues.md` içinde tutulur.
 **Tarih:** 2026-11-24 · **Sürüm:** v2.1.0 üzerine
 **Kapsam:** 12 madde, değere göre sıralı; her maddede amaç, tasarım, dokunulacak dosyalar,
 adımlar, testler, kabul kriteri, risk ve efor var.
@@ -18,7 +18,7 @@ adımlar, testler, kabul kriteri, risk ve efor var.
 - **Nx disiplini:** iş, ilgili `packages/<proje>` içinde yapılır; `project.json` hedefleri
   korunur. Bitirmeden `pnpm typecheck` (9 proje) ve `pnpm test` (8 proje) yeşil olmalı.
 - **Geri uyum:** mevcut uçlar (`/api/preview|chat|generate|reverse|sandbox`, `GET /api/*`)
-  alan silmeden genişletilir; davranış değişikliği varsa `PROJECT-SUMMARY.md` §8'e yazılır.
+  alan silmeden genişletilir; davranış değişikliği varsa `docs/status/project-summary.md` §8'e yazılır.
 - **Güvenlik:** sırlar (API anahtarı, GitHub token) koda, loga, test fixture'ına yazılmaz;
   ortam değişkeni veya `gh` oturumu üzerinden kullanılır.
 - **Yeni bağımlılık** eklenirse `pnpm-workspace.yaml` `allowBuilds` ve lockfile aynı commit'te.
@@ -221,7 +221,7 @@ geçersiz istemci/hedef). Yeni paket yok (0 MB). `--scan` (state dosyası üreti
 - Yazılanlar (hepsi **varsa atlanır**, `--force` ile üzerine yazılır):
   - `.architect/config.json`: `{ client, reverseRoots, packageManager, testRunner }`
   - istemci yapılandırması: `.cursor/mcp.json`, `.mcp.json`, `opencode.json`
-    (mevcut `docs/mcp.md` örneklerinden üretilir)
+    (mevcut `docs/reference/mcp.md` örneklerinden üretilir)
   - `.architect/state.json`: `repoToState(dir)` çıktısı (opsiyonel, `--scan` ile)
   - `AGENTS.md` sonuna işaretli blok: `<!-- architect:start --> … <!-- architect:end -->`
     (tekrar çalıştırmada yalnızca bu blok güncellenir)
@@ -231,7 +231,7 @@ geçersiz istemci/hedef). Yeni paket yok (0 MB). `--scan` (state dosyası üreti
 
 - `packages/app/src/init.ts` (yeni), `packages/app/src/cli.ts` (alt komut)
 - `packages/app/tests/init.test.ts` (yeni; geçici dizinde gerçek dosya yazımı)
-- `docs/mcp.md`, `README.md` (hızlı başlangıç 3 satıra iner)
+- `docs/reference/mcp.md`, `README.md` (hızlı başlangıç 3 satıra iner)
 
 **Kabul kriteri:** Boş bir dizinde `init --client all` üç yapılandırmayı yazar, ikinci
 çalıştırma hiçbir dosyayı değiştirmez (idempotent), `AGENTS.md` bloğu tekrar eklenmez.
@@ -393,7 +393,7 @@ bunu hem düz hem sıkıştırılmış profilde doğrular.
 - `examples/corpus/*.json` (11 state), `packages/packager/tests/corpus.test.ts`,
   `packages/packager/tests/__snapshots__/corpus.json`
 - `README.md` (testler bölümü + sayılar), `README.tr.md`, `CONTRIBUTING.md`,
-  `PROJECT-SUMMARY.md` (test dağılımı)
+  `docs/status/project-summary.md` (test dağılımı)
 
 **Uygulama notları**
 
@@ -429,15 +429,15 @@ stabil.
   üretilir) + `migrateState(input)`; `version` yoksa 1 kabul edilir, bilinmeyen sürüm
   `UnsupportedStateVersion` hatası.
 - `/api/preview|chat|generate` ve CLI girişleri `parseState` içinde migrasyondan geçer.
-- `docs/state-versioning.md`: alan ekleme/kaldırma kuralları, sürüm yükseltme kontrol listesi.
+- `docs/reference/state-versioning.md`: alan ekleme/kaldırma kuralları, sürüm yükseltme kontrol listesi.
 
 **Dokunulan dosyalar**
 
 - `packages/core/src/state-schema.ts` (yeni: sürüm kaydı, `migrateState`,
   `UnsupportedStateVersionError`, `archState@1` JSON Schema), `packages/core/src/state.ts`
   (`version` refine + `parseState`/`safeParseState` migrasyon kancası)
-- `packages/core/tests/state-migration.test.ts` (yeni, 9 test), `docs/state-versioning.md`
-  (yeni), `PROJECT-SUMMARY.md`, `README.md` (testler bölümü)
+- `packages/core/tests/state-migration.test.ts` (yeni, 9 test), `docs/reference/state-versioning.md`
+  (yeni), `docs/status/project-summary.md`, `README.md` (testler bölümü)
 - `examples/corpus/version-{2,3}.json` → `examples/corpus/legacy-versionless.json`;
   `packages/packager/tests/__snapshots__/corpus.json` yenilendi
 
@@ -500,7 +500,7 @@ stabil.
 - Çok süreçli yazma: `PRAGMA journal_mode = WAL`, `synchronous = NORMAL`,
   `busy_timeout = 5000` ve `SQLITE_BUSY` üzerine 5 denemeli yazma retry'ı. Test, aynı DB
   dosyasına onar revizyon yazan iki ayrı süreç başlatıp 20 revizyonu doğrular.
-- `FRONTEND_SPEC.md` §4.2/§5, `README.md`, `README.tr.md`, `PROJECT-SUMMARY.md` güncellendi.
+- `FRONTEND_SPEC.md` §4.2/§5, `README.md`, `README.tr.md`, `docs/status/project-summary.md` güncellendi.
 
 **Kabul kriteri:** Bir proje oluşturup iki revizyon eklenir, ilkine dönülür ve state
 birebir aynı döner; DB dosyası silinince davranış in-memory'ye düşer. ✔ (store 7 test,
@@ -538,7 +538,7 @@ göreli çapraz import, uygulama→`type:tooling` bağımlılığı). `pnpm type
 
 - `tsconfig.base.json`, `packages/*/package.json` (yeni isimler), `packages/*/src/*.ts` import'ları
 - `packages/*/project.json` (`implicitDependencies` silinir), `eslint.config.js` (yeni)
-- `README.md`/`PROJECT-SUMMARY.md` Nx bölümleri
+- `README.md`/`docs/status/project-summary.md` Nx bölümleri
 
 **Kabul kriteri:** `nx graph --print` 9 düğüm ve aynı kenarları verir; derin import
 (`@architect-studio/core/src/diff`) lint hatası; `pnpm typecheck`/`pnpm test` yeşil.
@@ -619,7 +619,7 @@ atlanmaz, açık hata verir.
   koyu/açık tema; `web-ui.test.ts` + tarayıcı doğrulaması.
 - Playwright E2E, OpenAPI/AsyncAPI meta-şema doğrulaması (ajv + spec şemaları), sandbox
   içinde `install + test` profilleri, REA'dan OpenAPI/SQL entity çıkarımı, `nx-plugin`'e
-  ek şablonlar (`artifact`, `executor`) — `PROJECT-SUMMARY.md` §9.
+  ek şablonlar (`artifact`, `executor`) — `docs/status/project-summary.md` §9.
 
 ## Yol haritası ve bağımlılıklar
 
@@ -645,4 +645,4 @@ atlanmaz, açık hata verir.
 
 1. Kod + test yeşil (`pnpm test`, `pnpm typecheck`), 2. `FRONTEND_SPEC.md` ve gerekiyorsa
 `.env.example`/`README.md` güncel, 3. ölçüm veya kabul senaryosu PR açıklamasında,
-4. tek commit + PR, 5. `PROJECT-SUMMARY.md` doğrulanmış sonuçlar tablosuna satır.
+4. tek commit + PR, 5. `docs/status/project-summary.md` doğrulanmış sonuçlar tablosuna satır.

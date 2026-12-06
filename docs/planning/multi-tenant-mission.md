@@ -27,9 +27,9 @@ Corrections to the mission brief — use these numbers, not the brief's:
 |---|---|---|
 | Test count | **358 tests / 45 files / 8 projects with tests** | The brief says 338. That number is stale. |
 | Nx projects | **9** (`core`, `generators`, `validators`, `packager`, `app`, `reverse`, `sandbox`, `mcp`, `nx-plugin`) | |
-| Root package | `architect-studio@2.3.0`, ESM-off (`module: CommonJS`), TS 5.8, Vitest 5.1, zod 4.6 | |
+| Root package | `architect-studio@2.4.0`, ESM-off (`module: CommonJS`), TS 5.8, Vitest 5.1, zod 4.6 | |
 | Node | `.nvmrc` 24.22.1, `engines` `^22.23.4 || ^24.22.1 || >=26.12.1`, `devEngines.runtime` 24.22.1 | Do not move these pins. |
-| Package manager | pnpm 10, workspace `packages/*` | `allowBuilds` already set for `esbuild`/`nx`. |
+| Package manager | pnpm 12, workspace `packages/*` | `allowBuilds` already set for `esbuild`/`nx`. |
 | Root scripts | `test` → `nx run-many -t test`; `typecheck` → `nx run-many -t typecheck`; `build` → `run-many -t typecheck test`; `mcp` → `tsx packages/mcp/src/index.ts` | Reuse these; do not add parallel names. |
 | Imports | Every package is imported as `@architect-studio/<pkg>` via `tsconfig.base.json` `paths` | Deep imports and `../../core/src/...` are test-enforced. |
 | Server | `packages/app/src/server.ts` — raw `node:http`, hand-rolled routing, `createServer(options)` factory, no framework | Add routes into this router; do not introduce Express/Fastify. |
@@ -622,7 +622,7 @@ export async function authorizeTool(ctx: AuthContext, tool: ToolName): Promise<G
 - **HTTP:** `402 Payment Required` with `{ code: "payment_required", reason, checkoutUrl, upgrade }`.
 - **MCP:** there is no per-call HTTP status. Return a tool result with `isError: true`,
   human-readable `content`, and `structuredContent: { code: "payment_required", reason, checkoutUrl }`.
-  Document this shape in `docs/mcp.md` — it is the contract clients will key off.
+  Document this shape in `docs/reference/mcp.md` — it is the contract clients will key off.
 - Never gate before authentication; 401 wins over 402.
 
 ### Meter (after success only)
@@ -774,7 +774,7 @@ curl -s https://registry.npmjs.org/<pkg>/latest | grep -o '"version":"[^"]*"' | 
 | Component | Declared | Source repository | Notes |
 |---|---|---|---|
 | Node.js | `24.22.1` (`.nvmrc`, `devEngines.runtime`) | `github.com/nodejs/node` | `engines`: `^22.23.4 || ^24.22.1 || >=26.12.1`. `node:sqlite` needs ≥22.5, so the floor is safe. |
-| pnpm | 10.x | `github.com/pnpm/pnpm` | `pnpm-workspace.yaml` already lists `packages/*` and `allowBuilds`. |
+| pnpm | 12.x | `github.com/pnpm/pnpm` | `pnpm-workspace.yaml` already lists `packages/*` and `allowBuilds`. |
 | TypeScript | `^5.8.3` | `github.com/microsoft/TypeScript` | `module: CommonJS`, `moduleResolution: Node`, `strict`, `noEmit`. |
 | Nx | `^24.0.6` | `github.com/nrwl/nx` | All orchestration goes through it (§2.1). |
 | Vitest | `^5.1.2` | `github.com/vitest-dev/vitest` | Per-package `test` targets call `vitest run packages/<pkg>`. |

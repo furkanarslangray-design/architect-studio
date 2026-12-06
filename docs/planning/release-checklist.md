@@ -1,6 +1,6 @@
-# Architect Studio — Ticari Sürüm: Görev Listesi ve Hazır Promptlar (`all.md`)
+# Architect Studio — Ticari Sürüm: Görev Listesi ve Hazır Promptlar
 
-**Buffy · 6 Aralık 2026** · Kaynak: `my.md` (Task 1–8) + kod taraması (`8ec3ad8`) + ticari sürüm boşlukları
+**Buffy · 6 Aralık 2026** · Kaynak: `docs/planning/multi-tenant-mission.md` (Task 1–8) + kod taraması (`8ec3ad8`) + ticari sürüm boşlukları
 **Kullanım:** Her görev = tek Code sohbeti = tek oturum. Promptu olduğu gibi yapıştır. Sıra bağımlılık sırasıdır.
 **Her promptun sonu aynı:** typecheck + tüm testler yeşilse `main`'e commit + push; kırmızıysa önce hatayı çöz, sonra commit. Ağ yok, düşük CPU.
 
@@ -8,7 +8,7 @@
 
 | Konu | Durum |
 |---|---|
-| `main` | `8ec3ad8` + `all.md`; CI yeşil, 358 test, açık issue yok |
+| `main` | `8ec3ad8` + bu kontrol listesi; CI yeşil, 358 test, açık issue yok |
 | Task 1–5 | ✅ tamam |
 | Task 6 | ⚠️ kısmi (`billing/src/{gate,meter,entitlements}.ts` var, yüzeye bağlı değil) |
 | Task 7 | ❌ `packages/reverse/src/clone.ts` yok |
@@ -28,9 +28,9 @@ Ne: gate/meter'ı HTTP + MCP yüzeyine bağla, kullanım göstergesi ekle. Neden
 Task 6'yı bitir: entitlement gate + usage meter, hem HTTP hem MCP yüzeyinde.
 
 1. packages/billing/src/gate.ts: authorizeTool(ctx, tool) → {ok:true} | {ok:false,
-   reason:"quota_exhausted"|"plan_required"|"unauthenticated", checkoutUrl?}. my.md §9 limitleri.
+   reason:"quota_exhausted"|"plan_required"|"unauthenticated", checkoutUrl?}. multi-tenant-mission.md §9 limitleri.
 2. HTTP: 402 + {code:"payment_required", reason, checkoutUrl, upgrade}.
-   MCP: {isError:true, content:[...], structuredContent:{code, reason, checkoutUrl}} → docs/mcp.md'ye sözleşme.
+   MCP: {isError:true, content:[...], structuredContent:{code, reason, checkoutUrl}} → docs/reference/mcp.md'ye sözleşme.
 3. Auth önce: kimlik yoksa 401, asla 402.
 4. Meter yalnız başarılı çağrıdan ve yanıt gönderildikten sonra; kuyruk 25 adet/10 sn;
    idempotencyKey=userId:requestId; POLAR_ACCESS_TOKEN yoksa no-op.
@@ -52,7 +52,7 @@ NODE_ENV=production altında sessiz geri düşmeyi yasakla.
    ARCHITECT_ALLOW_EPHEMERAL_STATE=1 açıkça verilirse izin (dev/demo).
 3. S3 yokken üretilen memory:// presigned URL prod'da hata olmalı (kimse servis etmiyor).
 4. Test: prod+eksik → hata ve değişken adları; prod+tam → geçer; NODE_ENV=test → davranış aynı.
-5. docs/deployment.md: zorunlu değişkenler tablosu.
+5. docs/operations/deployment.md: zorunlu değişkenler tablosu.
 Kısıt: ağ yok. Doğrulama yeşilse commit + push (main).
 ```
 
@@ -76,7 +76,7 @@ Kısıt: yeni bağımlılık yok. Yeşilse commit + push (main).
 **B1 · repoUrl klonlama**
 Ne: `repoUrl` girdisi, remote modda `path` yasak. Neden: host diski okumak çok kiracılı sunucuda güvenlik açığı.
 ```
-my.md Task 7'yi uygula: packages/reverse/src/clone.ts + app/mcp bağlantısı.
+multi-tenant-mission.md Task 7'yi uygula: packages/reverse/src/clone.ts + app/mcp bağlantısı.
 
 1. Saf doğrulama (önce test): owner/repo, https://github.com/owner/repo(.git) kabul.
    Reddet: http/git/file, user:pass, varsayılan dışı port, query/fragment, "..", "-" ile başlayan segment,
@@ -98,7 +98,7 @@ Gerçek klon testi: describe.skipIf(!process.env.TEST_GIT). Yeşilse commit + pu
 **C1 · container izolasyonu**
 Ne: `ARCHITECT_REMOTE_MODE=1` iken yalnız docker/podman. Neden: `temp-dir` güvenilmeyen kodu host'ta çalıştırır.
 ```
-my.md Task 8'i uygula: remote modda container zorunluluğu.
+multi-tenant-mission.md Task 8'i uygula: remote modda container zorunluluğu.
 
 1. ARCHITECT_REMOTE_MODE=1 → yalnız docker veya podman; temp-dir/bwrap/firejail/systemd-run elenir.
    Yoksa SandboxUnavailableError (code:"remote_isolation_required"), mesaj eksik runtime'ı adıyla söyler.
@@ -247,7 +247,7 @@ Yeşilse commit + push (main).
 
 **E7 · Deployment dokümanı**
 ```
-docs/deployment.md yaz (kod değişikliği yok).
+docs/operations/deployment.md yaz (kod değişikliği yok).
 
 1. Postgres, R2, Polar, GitHub OAuth app kurulumu adım adım; kopyala-yapıştır env bloğu.
 2. ARCHITECT_REMOTE_MODE sözleşmesi: auth zorunlu, container zorunlu, path yasak.
@@ -336,7 +336,7 @@ MCP istemci rehberi ve uyumluluk testi.
 2. packages/app/tests/mcp-clients.test.ts: her istemcinin initialize parametreleriyle (protocolVersion,
    capabilities farkları) sunucunun yanıt verdiğini doğrula; 4 aracın şeması değişmedi mi.
 3. tools/list için sözleşme anlık görüntüsü (snapshot) testi — isim/şema değişirse kırmızı.
-4. docs/mcp.md'ye araç ekleme/çıkarma politikası.
+4. docs/reference/mcp.md'ye araç ekleme/çıkarma politikası.
 Kısıt: ağ yok (in-process). Yeşilse commit + push (main).
 ```
 
