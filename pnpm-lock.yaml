@@ -64,8 +64,8 @@ importers:
         specifier: ^24.0.6
         version: 24.0.6
       rea-agents:
-        specifier: 6.10.1
-        version: 6.10.1
+        specifier: 7.0.0
+        version: 7.0.0
       tsx:
         specifier: ^4.20.0
         version: 4.23.15
@@ -2482,8 +2482,8 @@ packages:
     resolution: {integrity: sha512-y3bGgqKj3QBdxLbLkomlohkvsA8gdAiUQlSBJnBhfn+BPxg4bc62d8TcBW15wavDfgexCgccckhcZvywyQYPOw==}
     hasBin: true
 
-  rea-agents@6.10.1:
-    resolution: {integrity: sha512-3AWrfFEXppvC98FWhZR2Tzulnqs5xJQrSKmAub6+QME/I58Pr3h8pHqqwM30z2DvlnIx/8Hsu8woMngfi4SNyg==}
+  rea-agents@7.0.0:
+    resolution: {integrity: sha512-aIQx6EVG94lYF0B6CR9LZY0Su+rfhekljIgEdCrAvB/YwIeL9heJYgDDXvKn/2XIbuggNLAs512JmWmAodGMng==}
     engines: {node: ^22.23.4 || ^24.22.1 || >=26.12.1}
     hasBin: true
     bundledDependencies:
@@ -2496,6 +2496,7 @@ packages:
       - '@modelcontextprotocol/client'
       - '@modelcontextprotocol/server'
       - '@msgpack/msgpack'
+      - '@napi-rs/lzma'
       - '@toon-format/toon'
       - '@xmldom/xmldom'
       - '@xterm/addon-serialize'
@@ -5008,7 +5009,7 @@ snapshots:
       strip-json-comments: 2.0.1
     optional: true
 
-  rea-agents@6.10.1:
+  rea-agents@7.0.0:
     optionalDependencies:
       frida: 17.23.2
 
@@ -5293,7 +5294,7 @@ snapshots:
 
   tunnel-agent@0.6.0:
     dependencies:
-      safe-buffer: 5.1.2
+      safe-buffer: 5.2.1
     optional: true
 
   type-is@2.1.0:
