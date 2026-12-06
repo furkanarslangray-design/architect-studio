@@ -14,10 +14,11 @@ permissions:
   pages: write
   id-token: write
 
-# One deployment at a time; a queued run is allowed to finish.
+# One deployment at a time. A newer docs commit supersedes an older run, so the
+# stale build is cancelled instead of deploying over the fresh one.
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -35,10 +36,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
-      # `mermaid` is already a project dependency; installing lets the builder
-      # copy it so architecture diagrams render in the browser.
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      # Only `mermaid` is used at build time (copied so diagrams render in the
+      # browser); runtime and dev dependencies are not needed here.
+      - name: Install build dependencies
+        run: pnpm install --frozen-lockfile --prod
 
       - uses: actions/configure-pages@v5
 
@@ -52,6 +53,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

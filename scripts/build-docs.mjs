@@ -16,7 +16,7 @@
  * GitHub, which stays the single source for README/LICENSE/CONTRIBUTING.
  */
 
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join, posix, relative, resolve, sep } from "node:path";
 
@@ -801,6 +801,8 @@ function write(file, contents) {
 }
 
 function build() {
+  // A clean tree, so a renamed or deleted asset cannot survive as a stale file.
+  rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
   const assets = join(DOCS, "assets");
   if (existsSync(assets)) cpSync(assets, join(OUT, "assets"), { recursive: true });

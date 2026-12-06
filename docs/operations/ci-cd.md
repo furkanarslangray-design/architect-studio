@@ -1,0 +1,73 @@
+# CI/CD pipelines
+
+Three workflows live in `.github/workflows/`. Each one has a single owner job,
+a pinned runtime and a timeout; everything else in the repository is checked by
+`pnpm check:links` and `pnpm nx affected` locally.
+
+| Workflow | Runs on | Publishes | Timeout |
+|---|---|---|---|
+| [`ci.yml`](../../.github/workflows/ci.yml) | every push to `main`, every pull request | nothing | 20 min/job |
+| [`release.yml`](../../.github/workflows/release.yml) | a `v*` tag push | `ghcr.io/<owner>/architect-studio` image + GitHub release | 30 min (image), 10 min (rest) |
+| [`docs.yml`](../../.github/workflows/docs.yml) | `main` pushes that touch `docs/**`, `scripts/build-docs.mjs` or itself; manual dispatch | GitHub Pages site | 15 min (build), 10 min (deploy) |
+
+## Permissions and secrets
+
+| Workflow | `permissions` | Secrets |
+|---|---|---|
+| `ci.yml` | `contents: read` | none |
+| `release.yml` | `contents: write`, `packages: write` | `GITHUB_TOKEN` (built in; used for ghcr login and the release) |
+| `docs.yml` | `contents: read`, `pages: write`, `id-token: write` | none (OIDC handles the Pages deployment) |
+
+No workflow reads a model key, a database URL or a Polar token. Application
+secrets belong to the deployed service, never to CI.
+
+## What each job does
+
+**`ci.yml`** — `verify` installs from `pnpm-lock.yaml` with
+`--frozen-lockfile`, then runs `pnpm typecheck`, `pnpm test` and
+`pnpm check:links` on Node from `.nvmrc`. `docker` builds the image without
+pushing, so a broken Dockerfile fails before a tag exists. CI does **not** run on
+tag pushes: the commit was already verified on `main`, and the tag belongs to
+`release.yml`.
+
+**`release.yml`** — order matters:
+
+1. `changelog` extracts the `## [x.y.z]` section from `CHANGELOG.md` and decides
+   the tag flavour. A tag without a section fails here, before anything is
+   published.
+2. `image` builds and pushes `:<tag>`, `:sha-<commit>` and, only for a stable
+   `vX.Y.Z`, `:latest`. Pre-release tags such as `v2.5.0-rc.1` never move
+   `latest`.
+3. `release` creates the GitHub release from the extracted body and marks it
+   pre-release when the tag has a suffix. It runs only after the image exists,
+   so a failed image build cannot leave a release pointing at nothing.
+
+**`docs.yml`** — installs production dependencies only (the builder needs
+`mermaid` to copy its runtime), runs `pnpm docs:build`, uploads `site/` and
+deploys it. A newer docs commit cancels the older run instead of deploying over
+it.
+
+## When a run is red
+
+1. Open the failing job's first error, not the last line — a failed install or a
+   missing variable explains everything after it.
+2. **`verify`:** reproduce locally with `pnpm install --frozen-lockfile`, then
+   `pnpm typecheck`, `pnpm test`, `pnpm check:links`. A docs-only change that
+   fails `verify` is almost always a moved file with a stale link.
+3. **`docs`:** check `pnpm docs:build` locally. `Get Pages site failed` means
+   Pages is not configured for the repository
+   (Settings → Pages → Source: GitHub Actions); `configure-pages@v5` cannot
+   create the site by itself.
+4. **`release`:** a `CHANGELOG.md` section missing for the tag fails
+   `changelog` on purpose. Add the section, then delete and re-push the tag —
+   never move `latest` by hand.
+5. A Docker failure is reproducible with `docker build -t architect-studio:ci .`.
+
+## What CI does not cover
+
+- No real Postgres, MinIO or Polar calls; those tests are gated by environment
+  variables (`TEST_DATABASE_URL`) and skip locally too.
+- No deployment of the API itself: `release.yml` publishes the image, and the
+  host that runs it applies its own configuration
+  ([`deployment.md`](deployment.md)).
+- No security scanning or SBOM; `pnpm audit` is run by hand.

@@ -1,9 +1,10 @@
 name: CI
 
+# Tag pushes are the release workflow's job: CI already verified the commit on
+# main, so a `v*` tag must not re-run the whole suite and the image build.
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
 
 # One run per ref: a new push cancels the previous one instead of paying for a

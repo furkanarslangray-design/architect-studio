@@ -4,7 +4,7 @@
 
 **Turn an idea — or an existing repository — into a verified, low-token agent package that coding agents can build from.**
 
-![Architect Studio: an idea becomes a layered, verified agent package — MCP server and HTTP API](docs/assets/social-preview.jpg)
+![Architect Studio: an idea becomes a layered, verified agent package — MCP server and HTTP API](docs/assets/social-preview.png)
 
 [![CI](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-2.4.0-blue)](CHANGELOG.md)

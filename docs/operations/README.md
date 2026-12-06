@@ -6,6 +6,7 @@ and the checks that tell you it is healthy.
 | Page | Covers |
 |---|---|
 | [`deployment.md`](deployment.md) | required production variables, the boot guard, ephemeral opt-in |
+| [`ci-cd.md`](ci-cd.md) | which workflow runs when, its permissions, and what to check on a red run |
 | this page | migrations, backup and restore, health checks, upgrades |
 
 ## Deploy

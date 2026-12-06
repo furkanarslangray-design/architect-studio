@@ -4,7 +4,7 @@
 
 **Bir fikri — veya mevcut bir depoyu — kodlama ajanlarının düşük token ile inşa edebileceği doğrulanmış bir ajan paketine çevirir.**
 
-![Architect Studio: bir fikir, katmanlı ve doğrulanmış bir ajan paketine dönüşür — MCP sunucusu ve HTTP API](docs/assets/social-preview.jpg)
+![Architect Studio: bir fikir, katmanlı ve doğrulanmış bir ajan paketine dönüşür — MCP sunucusu ve HTTP API](docs/assets/social-preview.png)
 
 [![CI](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-2.4.0-blue)](CHANGELOG.md)

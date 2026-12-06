@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16181d"/>
+      <stop offset="1" stop-color="#0d0f13"/>
+    </linearGradient>
+    <linearGradient id="cy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3ee0e0"/>
+      <stop offset="1" stop-color="#2aa8d8"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="#12151a" stroke="#232830" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2aa8d8" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#2aa8d8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="640" fill="#12151a"/>
+  
+  
+  <g>
+  <path d="M0 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M32 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M64 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M96 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M128 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M160 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M192 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M224 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M256 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M288 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M320 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M352 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M384 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M416 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M448 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M480 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M512 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M544 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M576 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M608 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M640 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M672 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M704 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M736 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M768 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M800 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M832 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M864 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M896 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M928 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M960 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M992 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M1024 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M1056 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M1088 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M1120 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M1152 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M1184 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M1216 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M1248 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M1280 0 V640" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 0 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 32 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 64 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 96 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 128 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 160 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 192 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 224 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 256 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 288 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 320 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 352 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 384 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 416 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 448 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 480 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 512 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 544 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 576 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 608 H1280" stroke="#1d2229" stroke-width="1"/>
+  <path d="M0 640 H1280" stroke="#1d2229" stroke-width="1"/>
+  </g>
+  <g font-family="DejaVu Sans">
+    <text x="84" y="290" font-size="62" font-weight="bold" fill="#f4f6f8">architect-studio</text>
+    <text x="90" y="342" font-size="25" fill="#9fb0c0">AI-native architecture generator</text>
+    <text x="90" y="380" font-size="25" fill="#9fb0c0">MCP server + HTTP API</text>
+  </g>
+  <g transform="translate(800,150) scale(0.85)" stroke-linecap="round" stroke-linejoin="round" fill="#12151a">
+    <polygon points="180,0 340,90 180,180 20,90" fill="#17323b" stroke="#38d6df" stroke-width="2.5"/>
+    <polygon points="180,60 300,127 180,194 60,127" fill="#1a2730" stroke="#e0a44a" stroke-width="2.5"/>
+    
+    <path d="M180 180 V300" stroke="#2aa8d8" stroke-width="2.5"/>
+    <path d="M20 210 L180 300 L340 210" stroke="#2aa8d8" stroke-width="2.5" opacity="0.75"/>
+    
+    <circle cx="180" cy="250" r="5" fill="#3ee0e0" stroke="none"/>
+    <circle cx="60" cy="127" r="4.5" fill="#e0a44a" stroke="none"/>
+    <circle cx="300" cy="127" r="4.5" fill="#e0a44a" stroke="none"/>
+    <circle cx="180" cy="270" r="5" fill="#3ee0e0" stroke="none"/>
+  </g>
+</svg>
