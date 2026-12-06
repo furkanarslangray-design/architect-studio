@@ -65,7 +65,7 @@ import { assertNoEphemeralFallback, assertProductionReady } from "./config";
 import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
 
-export const APP_VERSION = "2.3.0";
+export const APP_VERSION = "2.4.0";
 
 type BuiltPackage = PackageResult & {
   state: ArchState;

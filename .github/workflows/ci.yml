@@ -2,12 +2,25 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
+    tags: ["v*"]
   pull_request:
+
+# One run per ref: a new push cancels the previous one instead of paying for a
+# stale checkout. `github.ref` keeps PR and branch runs in separate groups.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The verification job only reads the repository; the docker job builds a local
+# image and never pushes it (releases are the release workflow's business).
+permissions:
+  contents: read
 
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
 
@@ -31,6 +44,7 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - name: Build image
