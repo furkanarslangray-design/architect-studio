@@ -1,264 +1,410 @@
-# Architect Studio — Ticari Sürüm Yol Haritası (`all.md`)
+# Architect Studio — Ticari Sürüm: Görev Listesi ve Hazır Promptlar (`all.md`)
 
-**Yazan:** Buffy · 6 Aralık 2026
-**Kaynak:** `my.md` (Task 1–8) + kod taraması (main `8ec3ad8`) + CI durumu
-**Nasıl kullanılır:** Her bölüm tek bir Code sohbeti = tek oturum. Bölümlerdeki `PROMPT` bloklarını olduğu gibi sohbete yapıştır. Bir bölüm bitmeden sonrakine geçme; sıra bağımlılık sırasıdır.
+**Buffy · 6 Aralık 2026** · Kaynak: `my.md` (Task 1–8) + kod taraması (`8ec3ad8`) + ticari sürüm boşlukları
+**Kullanım:** Her görev = tek Code sohbeti = tek oturum. Promptu olduğu gibi yapıştır. Sıra bağımlılık sırasıdır.
+**Her promptun sonu aynı:** typecheck + tüm testler yeşilse `main`'e commit + push; kırmızıysa önce hatayı çöz, sonra commit. Ağ yok, düşük CPU.
 
----
-
-## 0. Bugünkü gerçek (6 Aralık 2026)
+## Durum (6 Aralık 2026)
 
 | Konu | Durum |
 |---|---|
-| `main` | `8ec3ad8`, CI yeşil (`verify` + `docker`), 358 test geçiyor, açık issue yok |
-| my.md Task 1–5 | ✅ tamam (Postgres store, OAuth + API key, Streamable HTTP MCP, R2/S3, Polar webhook) |
-| my.md Task 6 | ⚠️ kısmi: `packages/billing/src/{entitlements,meter,gate}.ts` var, ürün yüzeyinde gate yok, UI'da kullanım göstergesi yok |
-| my.md Task 7 | ❌ başlamamış: `packages/reverse/src/clone.ts` yok, `repoUrl` girdisi yok |
-| my.md Task 8 | ❌ başlamamış: kodda `ARCHITECT_REMOTE_MODE` hiç geçmiyor, remote modda container zorunluluğu yok |
-| Gerçek kanıt | ❌ GitHub OAuth (`/authorize` → 503), gerçek S3/R2 yükleme, gerçek Polar webhook, REA CLI |
-| Prod sertliği | ❌ `DATABASE_URL`/`S3_BUCKET` yoksa auth+billing+object store sessizce belleğe düşüyor; tek koruma `server.ts:857` |
+| `main` | `8ec3ad8` + `all.md`; CI yeşil, 358 test, açık issue yok |
+| Task 1–5 | ✅ tamam |
+| Task 6 | ⚠️ kısmi (`billing/src/{gate,meter,entitlements}.ts` var, yüzeye bağlı değil) |
+| Task 7 | ❌ `packages/reverse/src/clone.ts` yok |
+| Task 8 | ❌ `ARCHITECT_REMOTE_MODE` kodda geçmiyor |
+| Prod sertliği | ❌ env eksikse sessizce belleğe düşüyor |
+| Ticari boşluklar | ❌ site/fiyat sayfası, hukuk, e-posta, hata izleme, istemci rehberi, analitik, yük testi, sürüm |
 
-Ticari sürüm için gereken toplam: **6 aşama, 16 iş kalemi**. Aşağıdaki sıra ile yaklaşık 8–12 hafta.
-
----
-
-## Her görevde geçerli kurallar
-
-1. **Nx tek orkestratör.** Paket oluşturmak gerekirse yalnız `pnpm nx g @architect-studio/workspace-plugin:package <ad> --description="..."`.
-2. **Doğrulama:** değişen proje için `pnpm nx run <proje>:typecheck` + `pnpm nx run <proje>:test`; tur sonunda bir kez `pnpm nx affected -t typecheck test`.
-3. **Düşük CPU / ağsız:** `pip`/`docker build`/tarayıcı E2E yok. Testlerde ağ yok; gerçek servis gerekiyorsa `describe.skipIf(!process.env.X)`.
-4. **Sırlar:** Hiçbir token dosyaya, commit'e veya sohbete yazılmaz.
-5. **Commit:** görev başına tek commit, conventional-commit başlığı, gövdede eklenen değişmezi yaz. Push et.
-6. **Bitmiş sayılma:** typecheck 0 hata, testler yeşil, yeni davranışı kanıtlayan en az 1 test (değişiklik geri alınınca kırmızıya düşen), `module-boundaries.test.ts` yeşil, `git status` sadece istenen dosyalar.
-7. **Geri alınamaz işlem yok:** main'e force-push, dal silme, `.env`/`*.db` commit etme.
+**Toplam 26 görev / 9 hafta.** Riskli üçü: A2 (veri kaybı), C1 (güvenlik), D3 (gelir).
 
 ---
 
-## AŞAMA A — Çekirdeği ticari sertliğe çıkar (1 hafta)
+## AŞAMA A — Çekirdeği ticari sertliğe çıkar (hafta 1)
 
-### A1. Task 6'yı bitir: entitlement gate + usage meter, ürün yüzeyinde
-
-**Ne:** `billing` paketindeki gate/meter'ı hem HTTP hem MCP yüzeyine bağla, kullanıcıya görünür kullanım göstergesi ekle.
-**Neden:** Ödeme altyapısı var ama kimse limitlere takılmıyor → bugün para kazanma mekanizması ölü.
-**Kabul:** free planda 20 `architect.generate` geçer, 21.si `402 payment_required` + `checkoutUrl`; MCP'de `isError: true` + `structuredContent.code = "payment_required"`; `architect_sandbox` free planda `plan_required`; meter yalnız başarılı çağrıdan sonra ve yanıt gönderildikten sonra; vendor hatası tool çağrısını düşürmez; 401 asla 402'ye dönüşmez.
-
+**A1 · Task 6: entitlement gate + usage meter**
+Ne: gate/meter'ı HTTP + MCP yüzeyine bağla, kullanım göstergesi ekle. Neden: limit çalışmıyorsa gelir mekanizması ölü.
 ```
-PROMPT:
-Task 6'yı bitir: entitlement gate + usage meter'ı hem HTTP hem MCP yüzeyinde çalıştır.
+Task 6'yı bitir: entitlement gate + usage meter, hem HTTP hem MCP yüzeyinde.
 
-Mevcut durum: packages/billing/src/gate.ts, meter.ts, entitlements.ts ve app/tests/quota.test.ts var
-ama ürün yüzeyine bağlı değil. my.md §9'daki plan limitleri esas alınacak.
-
-1. gate.ts'i tek karar fonksiyonu olarak tamamla: authorizeTool(ctx, tool) →
-   {ok:true} | {ok:false, reason:"quota_exhausted"|"plan_required"|"unauthenticated", checkoutUrl?}
-2. HTTP: 402 Payment Required + {code:"payment_required", reason, checkoutUrl, upgrade}.
-   MCP: tool result {isError:true, content:[...], structuredContent:{code:"payment_required", reason, checkoutUrl}}.
-   Bu şekli docs/mcp.md'ye sözleşme olarak yaz.
-3. Auth önce gelir: kimlik yoksa 401, 402 değil.
-4. Meter: yalnız başarılı çağrıdan sonra, yanıt gönderildikten sonra; bellekte kuyruk (25 adet veya
-   10 sn), idempotencyKey = userId:requestId. POLAR_ACCESS_TOKEN yoksa no-op.
-5. Kullanım göstergesi: mevcut Studio arayüzünde plan etiketi + "bu ay X/Y" satırı, mevcut tasarım
-   diline uy; yeni sayfa açma. Limit dolunca aksiyon devre dışı ve nedeni görünür olsun.
-6. Testler: 20/21 sınırı, sandbox plan_required, pro cap aşımı, meter flush (boyut + zaman),
-   vendor throw, 401→402 olmaması.
-
-Kısıt: ağ yok, canlı Polar/S3 yok; fake fetch + memory store.
-Bitince: ne yaptığını, hangi testlerin geçtiğini, neyin denenmediğini yaz. Commit + push.
+1. packages/billing/src/gate.ts: authorizeTool(ctx, tool) → {ok:true} | {ok:false,
+   reason:"quota_exhausted"|"plan_required"|"unauthenticated", checkoutUrl?}. my.md §9 limitleri.
+2. HTTP: 402 + {code:"payment_required", reason, checkoutUrl, upgrade}.
+   MCP: {isError:true, content:[...], structuredContent:{code, reason, checkoutUrl}} → docs/mcp.md'ye sözleşme.
+3. Auth önce: kimlik yoksa 401, asla 402.
+4. Meter yalnız başarılı çağrıdan ve yanıt gönderildikten sonra; kuyruk 25 adet/10 sn;
+   idempotencyKey=userId:requestId; POLAR_ACCESS_TOKEN yoksa no-op.
+5. Studio arayüzünde plan etiketi + "bu ay X/Y"; limit dolunca aksiyon kapalı ve neden görünür. Yeni sayfa yok.
+6. Test: 20/21 sınırı, sandbox plan_required, pro cap, meter flush (boyut+zaman), vendor throw, 401→402 olmaması.
+Kısıt: ağ yok, fake fetch. Sonunda: pnpm nx affected -t typecheck test yeşilse commit + push (main).
 ```
 
-### A2. Prod yapılandırma koruması (`assertProductionConfig`)
-
-**Ne:** `NODE_ENV=production` iken `DATABASE_URL`, `OAUTH_ISSUER_URL`/`GITHUB_CLIENT_*`, `S3_BUCKET`, `POLAR_*` eksikse süreci başlatma.
-**Neden:** Bugün eksik env sessizce belleğe düşüyor → restart'ta oturumlar, plan bilgisi ve indirme linkleri buharlaşır. Ticari sürümde bu bir kesinti değil, veri kaybı olayıdır.
-**Kabul:** memory store'a prod'da düşüldüğünde açık hata; dev/test davranışı aynı; tek test bunu kanıtlıyor.
-
+**A2 · Prod yapılandırma koruması**
+Ne: `NODE_ENV=production` iken zorunlu env eksikse süreç başlamasın. Neden: eksik env = restart'ta oturum/plan/link kaybı.
 ```
-PROMPT:
 NODE_ENV=production altında sessiz geri düşmeyi yasakla.
 
-1. packages/app/src/config.ts (yeni): assertProductionConfig(env) → sorun listesi döndürür ve
-   createServer() başında NODE_ENV==="production" ise hata atar (tek mesajda tüm eksikleri listele).
-   Zorunlu: DATABASE_URL (memory auth/billing store yasak), OAUTH_ISSUER_URL + GITHUB_CLIENT_ID +
-   GITHUB_CLIENT_SECRET (yoksa /authorize 503 kalıyor), S3_BUCKET + S3_ACCESS_KEY_ID +
-   S3_SECRET_ACCESS_KEY (memory object store "memory://" presigned URL üretiyor, hiçbir şey servis
-   etmiyor), POLAR_ACCESS_TOKEN (metering sessiz ölü).
-2. auth-store.ts:158 ve billing.ts:35'teki memory fallback'ler prod'da erişilemez olsun;
-   ARCHITECT_ALLOW_EPHEMERAL_STATE=1 sadece açıkça istenirse izin versin (dev/demo için).
-3. Test: prod + eksik env → hata ve mesajda eksik değişkenlerin adları; prod + tam env → geçer;
-   NODE_ENV=test → bugünkü davranış aynen.
-4. docs/deployment.md'ye "zorunlu değişkenler" tablosu.
-
-Kısıt: ağ yok. Commit + push.
+1. packages/app/src/config.ts (yeni): assertProductionConfig(env) eksiklerin listesini döndürür;
+   createServer() başında prod'da hata atar, tek mesajda tüm eksikleri yazar.
+   Zorunlu: DATABASE_URL, OAUTH_ISSUER_URL, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET,
+   S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, POLAR_ACCESS_TOKEN.
+2. auth-store.ts:158 ve billing.ts:35 memory fallback'leri prod'da erişilemez olsun;
+   ARCHITECT_ALLOW_EPHEMERAL_STATE=1 açıkça verilirse izin (dev/demo).
+3. S3 yokken üretilen memory:// presigned URL prod'da hata olmalı (kimse servis etmiyor).
+4. Test: prod+eksik → hata ve değişken adları; prod+tam → geçer; NODE_ENV=test → davranış aynı.
+5. docs/deployment.md: zorunlu değişkenler tablosu.
+Kısıt: ağ yok. Doğrulama yeşilse commit + push (main).
 ```
 
-### A3. `contract.ts` ↔ `server.ts` kayma testi
-
-**Ne:** `contract.ts`'teki 16 ucun her biri router'da gerçekten karşılanıyor mu, ve router'da contract dışı uç var mı.
-**Neden:** İki kaynak elle senkron; ilk kaymada istemciler 404 alır ve kimse fark etmez.
-**Kabul:** Bir ucu contract'tan silen ya da router'da isim değiştiren yama testi kırar.
-
+**A3 · contract.ts ↔ server.ts kayma testi**
+Ne: 16 ucun her biri router'da gerçekten var mı, router'da contract dışı uç var mı. Neden: iki kaynak elle senkron.
 ```
-PROMPT:
-contract.ts ile server.ts router'ı arasında kayma olmadığını kanıtlayan test ekle
-(packages/app/tests/contract-drift.test.ts).
+packages/app/tests/contract-drift.test.ts ekle.
 
-1. contract.ts'teki her uç için: server'a bağlan (127.0.0.1:0), doğru method ile istek at,
-   dönen durum 404/405 OLMAMALI (401/400/422 kabul; uç orada demek).
-2. Ters yön: server.ts'te literal olarak görünen her pathname contract ENDPOINTS listesinde olmalı.
-   Listede olmayan bir literal yol varsa test kırmızı.
-3. Bilinçli istisnalar için tek bir EXEMPT listesi tut (OAuth alt yolları, '/' ,'/api/health' vb.) ve
-   nedeni yorumda yaz.
-4. Test ağsız çalışsın: gerçek sunucu 127.0.0.1 üstünde, dış istek yok.
-
-Kısıt: yeni bağımlılık yok. Commit + push.
+1. contract.ts'teki her uç için 127.0.0.1:0'da sunucuya doğru method ile istek at; dönen durum
+   404/405 OLMAMALI (401/400/422 kabul).
+2. Ters yön: server.ts'te literal pathname olarak geçen her yol contract ENDPOINTS'te olmalı.
+3. Bilinçli istisnalar tek EXEMPT listesinde, nedeni yorumda.
+4. Test ağsız; dış istek yok.
+Kısıt: yeni bağımlılık yok. Yeşilse commit + push (main).
 ```
 
 ---
 
-## AŞAMA B — Task 7: uzak repo klonlama (güvenli) (1 hafta)
+## AŞAMA B — Task 7: uzak repo klonlama (hafta 2)
 
-**Ne:** `architect_reverse_engineer` ve `POST /api/reverse` `repoUrl` kabul etsin; remote modda `path` tamamen yasak.
-**Neden:** Bugün remote kullanıcı yalnız sunucunun diskindeki yolu tarayabiliyor — çok kiracılı bir sunucuda bu bir güvenlik açığı, aynı zamanda ürünün en çok istenen özelliğini engelleyen şey.
-**Kabul:** my.md §10 Task 7'deki 10+ URL doğrulama testi, argv kontrolü, token argv'de yok, timeout'ta ve hatada geçici dizin silinmiş, boyut/dosya sayısı sınırı yapısal hata döndürüyor.
-
+**B1 · repoUrl klonlama**
+Ne: `repoUrl` girdisi, remote modda `path` yasak. Neden: host diski okumak çok kiracılı sunucuda güvenlik açığı.
 ```
-PROMPT:
-my.md Task 7'yi uygula: uzak GitHub deposu klonlama (packages/reverse/src/clone.ts + app/mcp bağlantısı).
+my.md Task 7'yi uygula: packages/reverse/src/clone.ts + app/mcp bağlantısı.
 
-1. Saf doğrulama fonksiyonu (I/O yok, önce testleri yazılır): owner/repo, https://github.com/owner/repo,
-   https://github.com/owner/repo.git kabul; .git uzantısı opsiyonel. Reddet: http/git/file şemaları,
-   user:pass içeren URL, varsayılan dışı port, query/fragment, "..", "-" ile başlayan segment,
-   github.com dışı host (GIT_CLONE_ALLOWED_HOSTS boşsa). URL'yi parse edip yeniden kur; kullanıcının
-   ham string'ini spawn'a asla verme.
-2. Klonlama: spawn("git", ["-c","credential.helper=","-c","http.followRedirects=false","clone",
-   "--depth","1","--single-branch","--no-tags","--no-hardlinks",url,dir], {shell:false, env:SAFE_ENV}).
-   SAFE_ENV: PATH, izole HOME, LANG, GIT_TERMINAL_PROMPT=0.
-   Özel repo: token URL'ye yazılmaz; 0700 geçici dizinde GIT_ASKPASS script'i, finally'de silinir.
-3. withTimeout (GIT_CLONE_TIMEOUT_MS=60000), sonra boyut (200 MB) ve dosya sayısı (20.000) kontrolü;
-   aşımda yapısal hata, çökme değil.
-4. mkdtemp + try/finally rm; rm'den önce prefix doğrulaması.
-5. Mevcut reverse kuyruğundan geçir (eşzamanlılık 2). remote modda path → path_not_allowed.
-   path ve repoUrl birlikte ya da ikisi de yoksa → 400 invalid_target.
-6. Testler ağsız: clone enjekte edilir; 10+ URL tablosu, argv'de --depth 1 ve token yok, timeout/hata
-   temizliği, aşırı boyut.
-
-Kısıt: yeni bağımlılık yok. Gerçek klon testi yalnız describe.skipIf(!process.env.TEST_GIT) ile.
-Commit + push.
+1. Saf doğrulama (önce test): owner/repo, https://github.com/owner/repo(.git) kabul.
+   Reddet: http/git/file, user:pass, varsayılan dışı port, query/fragment, "..", "-" ile başlayan segment,
+   github.com dışı host (GIT_CLONE_ALLOWED_HOSTS boşsa). URL'yi parse edip yeniden kur; ham string spawn'a gitmez.
+2. spawn("git", ["-c","credential.helper=","-c","http.followRedirects=false","clone","--depth","1",
+   "--single-branch","--no-tags","--no-hardlinks",url,dir], {shell:false, env:SAFE_ENV});
+   SAFE_ENV: PATH, izole HOME, LANG, GIT_TERMINAL_PROMPT=0. Özel repo: GIT_ASKPASS script (0700), finally'de sil.
+3. withTimeout 60s; sonra 200 MB / 20.000 dosya sınırı → yapısal hata.
+4. mkdtemp + try/finally rm (rm öncesi prefix kontrolü). Mevcut reverse kuyruğu (eşzamanlılık 2).
+5. remote modda path → path_not_allowed; ikisi birden/ikisi de yok → 400 invalid_target.
+6. Testler ağsız (clone enjekte): 10+ URL tablosu, argv'de --depth 1 ve token yok, timeout/hata temizliği.
+Gerçek klon testi: describe.skipIf(!process.env.TEST_GIT). Yeşilse commit + push (main).
 ```
 
 ---
 
-## AŞAMA C — Task 8: remote modda container zorunluluğu (3–5 gün)
+## AŞAMA C — Task 8: remote modda container zorunluluğu (hafta 3)
 
-**Ne:** `ARCHITECT_REMOTE_MODE=1` iken sandbox yalnız `docker`/`podman` sürücüsüyle çalışsın; yoksa `remote_isolation_required`.
-**Neden:** `temp-dir` sürücüsü güvenilmeyen kodu doğrudan host'ta çalıştırır. Çok kiracılı sunucuda bu, tek bir kötü niyetli paketle tüm müşterilerin verisini riske atar.
-**Kabul:** remote modda `temp-dir` seçilemez, container argv'de tüm kısıtlama bayrakları var, yerel modda `auto → temp-dir` aynen çalışıyor.
-
+**C1 · container izolasyonu**
+Ne: `ARCHITECT_REMOTE_MODE=1` iken yalnız docker/podman. Neden: `temp-dir` güvenilmeyen kodu host'ta çalıştırır.
 ```
-PROMPT:
 my.md Task 8'i uygula: remote modda container zorunluluğu.
 
-1. ARCHITECT_REMOTE_MODE=1 iken sandbox sürücü seçimi yalnız docker veya podman olabilir;
-   temp-dir/bwrap/firejail/systemd-run elenir. Hiçbiri yoksa SandboxUnavailableError
-   (code:"remote_isolation_required", mesaj eksik çalışma zamanını adıyla söyler). Sessiz geri düşme yok.
-2. Container bayrakları: --network none --memory 512m --memory-swap 512m --cpus 1 --read-only
+1. ARCHITECT_REMOTE_MODE=1 → yalnız docker veya podman; temp-dir/bwrap/firejail/systemd-run elenir.
+   Yoksa SandboxUnavailableError (code:"remote_isolation_required"), mesaj eksik runtime'ı adıyla söyler.
+2. Bayraklar: --network none --memory 512m --memory-swap 512m --cpus 1 --read-only
    --tmpfs /tmp:size=64m,noexec,nosuid --pids-limit 256 --cap-drop ALL
    --security-opt no-new-privileges --user 65534:65534 --workdir /workspace
-   Host env aktarımı yok; tek mount üretilen paketin geçici dizini (read-only).
-3. Yerel mod davranışı değişmez (auto → temp-dir). Sürücü sırası dokümante edilir ve test edilir.
-4. .env.example (ilk satır [TEMPLATE] kalacak) + README.md/README.tr.md güncelle; remote modun
-   container gerektirdiğini yaz. Sürüm politikası metnine dokunma; 2.4 additif değişiklik.
-5. Test: remote modda temp-dir reddi, argv'de tüm bayraklar, hata kodu, yerel mod regresyonu.
-
-Kısıt: docker gerçekten çalıştırılmayacaksa argv testi yeterli; CI'da docker varsa entegrasyon skipIf.
-Commit + push.
+   Host env yok; tek mount geçici dizin (read-only).
+3. Yerel mod değişmez (auto → temp-dir). Sürücü sırası dokümante + testli.
+4. .env.example (ilk satır [TEMPLATE]) + README.md/README.tr.md güncelle; 2.4 additif.
+5. Test: remote'da temp-dir reddi, argv bayrakları, hata kodu, yerel regresyon.
+Docker yoksa argv testi yeterli. Yeşilse commit + push (main).
 ```
 
 ---
 
-## AŞAMA D — Kod var, kanıt yok: dört yolu gerçekten doğrula (1–2 hafta)
+## AŞAMA D — Kanıt işleri (hafta 4–5)
 
-Bunlar kod işi değil **kanıt** işi. Her biri kısa, ama ticari sürümün önkoşulu.
-
-| # | İş | Bitiş kanıtı |
-|---|---|---|
-| D1 | Gerçek GitHub OAuth uygulaması (`GITHUB_CLIENT_ID/SECRET`), `/authorize` 503'ten çıkacak | Tarayıcıdan gerçek login → `users` tablosunda satır → `/token` ile access token |
-| D2 | Gerçek R2/S3 bucket + presigned indirme | `architect_generate` → ZIP yüklendi → URL tarayıcıda indi → sha256 eşleşti |
-| D3 | Polar sandbox'ta ürün + webhook + checkout | Test kartıyla abonelik → `subscription.active` webhook → `users.plan = pro` → limit artışı görüldü |
-| D4 | Gerçek Postgres'te entegrasyon testleri | `TEST_DATABASE_URL` ile `packages/db/tests/tenant.test.ts` yeşil; CI'da `services: postgres` |
-
-`D4` için prompt:
-
+**D1 · Gerçek GitHub OAuth**
+Kanıt: tarayıcıdan login → `users` satırı → `/token` access token.
 ```
-PROMPT:
-Postgres entegrasyon testlerini CI'da çalıştır.
+GitHub OAuth'u gerçek kimlik bilgileriyle çalıştır (GITHUB_CLIENT_ID/SECRET ortamdan, dosyaya yazma).
 
-1. .github/workflows/verify.yml'e ikinci bir job ekle: services.postgres (postgres:18-alpine,
-   healthcheck ile), env TEST_DATABASE_URL, adım: pnpm nx run db:test --skip-nx-cache.
-   Mevcut verify job'ı değiştirme; ağsız kalmalı.
-2. packages/db/tests/tenant.test.ts gerçekten koşuyor mu doğrula: TEST_DATABASE_URL yoksa skip,
-   varsa iki kiracı izolasyonu, project/revision/package round-trip, forUser başka kiracıyı göremiyor.
-3. Migration'lar test öncesi uygulanacak (pnpm db:migrate), job içinde tek adım.
-4. Job adı: db-integration. README'ye yerel çalıştırma komutu (docker run tek satır) ekle.
+1. /authorize, /oauth/callback, /token, /register uçlarını uçtan uca doğrula; PKCE S256 zorunlu.
+2. Hata durumları: geçersiz state, süresi geçmiş code, plain challenge, yeniden kullanılan code → net hata kodu.
+3. Callback'te users tablosuna upsert (github_id); GitHub token'ı kalıcılaştırma (read:user user:email yeter).
+4. docs/oauth.md: uygulama ayarı + dönüş URL'i + örnek curl akışı.
+5. Testler offline fake provider ile; gerçek akışı ben bir kez tarayıcıdan deneyeceğim.
+Kısıt: token sohbete/commit'e yazılmaz. Yeşilse commit + push (main).
+```
 
-Kısıt: yeni npm bağımlılığı yok. Commit + push; CI yeşil olana kadar düzelt.
+**D2 · Gerçek S3/R2 + presigned indirme**
+Kanıt: `architect_generate` → ZIP yüklendi → URL indi → sha256 eşleşti.
+```
+S3/R2 yolunu gerçek bucket ile doğrula (kimlik bilgileri ortamdan).
+
+1. PutObject akışı ZIP'i stream ediyor mu, ContentLength doğru mu, object_key = {userId}/{sha256}.zip mi.
+2. presignGet TTL ve Content-Disposition doğru mu; indirilen dosyanın sha256'sı manifest ile eşleşiyor mu.
+3. Hata yolları: bucket yok, yetki yok, timeout → yapısal hata, yarım dosya bırakmıyor.
+4. Tekrar üretimde head() ile dedupe çalışıyor mu (aynı sha256 → yeni upload yok).
+5. README'ye R2 kurulum adımı + forcePathStyle notu.
+Kısıt: testlerde ağ yok (fake client); gerçek doğrulama tek seferlik scripts/verify-s3.ts ile.
+Yeşilse commit + push (main).
+```
+
+**D3 · Gerçek Polar webhook + checkout**
+Kanıt: test kartı → abonelik → `users.plan = pro` → limit artışı.
+```
+Polar entegrasyonunu sandbox'ta uçtan uca doğrula.
+
+1. Webhook imza doğrulaması (validateEvent), billing_events idempotency: aynı event_id iki kez işlenmez.
+2. subscription.active/updated/canceled → users.plan ve plan_period_end doğru güncellenir.
+3. events.ingest metering: externalCustomerId=userId, name eşlemesi, idempotencyKey.
+4. 402 checkoutUrl gerçek Polar checkout'a gidiyor mu; iptal sonrası plan free'ye dönüyor mu.
+5. Hata yolları: imza geçersiz (401), bilinmeyen ürün (log + 200, sonsuz retry yok), gecikmiş webhook (24 saat tolerans).
+6. docs/billing.md: ürün/price id eşlemesi + webhook kurulumu.
+Kısıt: token/secret sohbete yazılmaz; testler fake. Yeşilse commit + push (main).
+```
+
+**D4 · Postgres entegrasyon testleri CI'da**
+```
+.github/workflows/verify.yml'e ikinci job ekle: db-integration.
+
+1. services.postgres (postgres:18-alpine, healthcheck), env TEST_DATABASE_URL, adım:
+   pnpm nx run db:test --skip-nx-cache. Mevcut verify job'ı ve ağsızlığını bozma.
+2. Migration önce: pnpm db:migrate tek adım.
+3. tenant.test.ts gerçekten koşuyor mu: TEST_DATABASE_URL yoksa skip, varsa iki kiracı izolasyonu,
+   project/revision/package round-trip, forUser başka kiracıyı göremiyor.
+4. README'ye yerel çalıştırma (tek satır docker run).
+Kısıt: yeni npm bağımlılığı yok. CI yeşil olana kadar düzelt, sonra commit + push (main).
 ```
 
 ---
 
-## AŞAMA E — Ticari katman (2–3 hafta)
+## AŞAMA E — Ticari katman (hafta 6–8)
 
-### E1. Plan limitleri ve fiyat (KARAR — senin)
+**E1 · Planlar ve fiyat (KARAR)**
+Ne: `billing/src/plans.ts` tek kaynak; limit + fiyat + deneme + aşım davranışı.
+```
+Plan limitlerini tek kaynakta topla.
 
-`my.md` §9 ve §15'teki sayılar öneri. Ticari sürümden önce sabitlenecek: free/pro/team limitleri, aylık fiyat, deneme süresi, aşım davranışı (sert durdur mu, ek ücret mi). Kodda tek yerde (`billing/src/plans.ts`) toplanacak.
+1. packages/billing/src/plans.ts: PLAN_LIMITS (generate, reverse, sandbox), PRICES, TRIAL_DAYS,
+   OVERAGE policy. Hiçbir sayı başka dosyada tekrar etmesin; gate oradan okur.
+2. /api/usage ve 402 yanıtı bu sabitlerden üretilsin.
+3. Test: plan → limit tablosu; docs/pricing.md'deki sayılar plans.ts ile aynı (docs'u test okur).
+4. docs/pricing.md: tablo + aşım davranışı + iptal koşulları.
+Kısıt: ağ yok. Yeşilse commit + push (main).
+```
 
-### E2. Checkout ve yükseltme akışı
-`402` yanıtındaki `checkoutUrl` gerçek Polar checkout'a gitsin; abonelik iptalinde plan `free`'ye dönsün; webhook gecikirse 24 saat tolerans. **Kabul:** test kartıyla uçtan uca yükseltme + iptal.
+**E2 · Checkout, yükseltme, iptal, dunning**
+```
+Yükseltme/iptal akışını tamamla.
 
-### E3. API anahtarı yönetim uçları
-`POST/GET/DELETE /api/keys` (oluştur, listele, iptal et) + MCP eşdeğeri. Kullanıcı DB konsoluna hiç girmesin. Token yalnız oluşturma yanıtında bir kez görünür.
+1. 402 → checkoutUrl (plan ön seçili). Dönüşte webhook ile plan aktifleşir.
+2. İptal: subscription.canceled → dönem sonunda free; plan_period_end görünür.
+3. Ödeme başarısız (past_due): 3 deneme, 7 gün grace, sonra free; e-posta tetiği (G3'e bağlanır).
+4. Test: yükseltme, iptal, grace bitişi, webhook gecikmesi (24 saat) senaryoları fake event ile.
+Kısıt: canlı Polar yok. Yeşilse commit + push (main).
+```
 
-### E4. Denetim izi
-`audit_events` tablosu (kim, ne, ne zaman, hangi IP/anahtar). Fatura itirazı ve olay müdahalesi için. `usage_events` varken ucuz.
+**E3 · API anahtarı yönetim uçları**
+```
+POST/GET/DELETE /api/keys + MCP eşdeğeri ekle.
 
-### E5. Gözlemlenebilirlik
-`X-RateLimit-Limit/Remaining/Reset` başlıkları + `/api/metrics` (kiracı bazlı sayaçlar). Vendor APM olmadan kota görünür olsun.
+1. Oluştur: arch_live_... token yalnız yanıtta bir kez görünür; DB'de sha256 + prefix.
+2. Listele: ad, prefix, created_at, last_used_at, revoked_at — token asla dönmez.
+3. İptal: revoked_at set; sonraki istek 401. Çapraz kiracı erişimi 404.
+4. Kullanıcı başına en fazla 20 aktif anahtar.
+5. Test: oluştur/listele/iptal, çapraz kiracı, iptal sonrası 401.
+Yeşilse commit + push (main).
+```
 
-### E6. CI sertleşmesi
-Secret scanning zorunlu adım (`.env`, token desenleri), Dependabot, haftalık `pnpm audit --prod`. `.env.example` dışında sır dosyası commit edilirse job kırmızı.
+**E4 · Denetim izi**
+```
+audit_events tablosu + yazımı ekle.
 
-### E7. Remote deployment dokümanı
-Postgres, R2, Polar, GitHub OAuth app kurulumu ve `ARCHITECT_REMOTE_MODE` sözleşmesi uçtan uca; kopyala-yapıştır env bloğu; geri alma adımları.
+1. Şema: id, user_id, action, target, ip, key_id, meta jsonb, created_at; index (user_id, created_at desc).
+2. Olaylar: anahtar oluştur/iptal, plan değişimi, generate/reverse/sandbox, admin işlemleri.
+3. Asenkron ve hataya dayanıklı: audit yazımı ana isteği düşürmez.
+4. Saklama 180 gün + temizleme scripti.
+5. Test: olay yazılıyor, çapraz kiracı göremiyor, yazım hatası isteği düşürmüyor.
+Yeşilse commit + push (main).
+```
 
-### E8. Veri saklama ve yedekleme
-R2 lifecycle (paketler ör. 30 gün), Postgres günlük yedek + geri yükleme tatbikatı, `usage_events` saklama süresi. my.md §15'teki 5 açık soru burada kapanır.
+**E5 · Kota görünürlüğü ve metrik**
+```
+Rate limit header'ları ve metrik ucu ekle.
+
+1. /api/* ve /mcp yanıtlarına X-RateLimit-Limit/Remaining/Reset (dakika ve ay ayrı).
+2. GET /api/metrics (auth'lu): dönem kullanımı, plan, kalan kota.
+3. 429 yanıtı: Retry-After + code rate_limited.
+4. Test: header'lar, 429, /api/metrics kiracıya özel.
+Yeşilse commit + push (main).
+```
+
+**E6 · CI sertleşmesi**
+```
+CI'ya güvenlik adımları ekle.
+
+1. Secret scanning: .env, .env.*, *.pem, ghp_, arch_live_, sk- desenleri diff'te varsa job kırmızı
+   (.env.example istisna).
+2. Dependabot: npm + github-actions, haftalık.
+3. Haftalık pnpm audit --prod; kritik açıkta issue açar, PR'ı bloklamaz.
+4. Bilerek eklenen sahte token'ı yakaladığını doğrula, sonra kaldır.
+Yeşilse commit + push (main).
+```
+
+**E7 · Deployment dokümanı**
+```
+docs/deployment.md yaz (kod değişikliği yok).
+
+1. Postgres, R2, Polar, GitHub OAuth app kurulumu adım adım; kopyala-yapıştır env bloğu.
+2. ARCHITECT_REMOTE_MODE sözleşmesi: auth zorunlu, container zorunlu, path yasak.
+3. Migration sırası (ARCHITECT_MIGRATE=1), sağlık kontrolü, geri alma adımları.
+4. Yerel → remote geçiş kontrol listesi; eksik env'de assertProductionConfig mesajı örneği.
+Yeşilse commit + push (main).
+```
+
+**E8 · Saklama ve yedekleme**
+```
+Veri saklama ve yedekleme politikasını uygula.
+
+1. R2 lifecycle (paketler 30 gün) + README'deki promise metnini güncelle.
+2. scripts/backup.sh (pg_dump, 14 gün sakla) + geri yükleme tatbikatı.
+3. usage_events/audit_events saklama süresi + temizleme scripti (testli).
+4. docs/operations.md: yedek/geri yükleme adımları ve ölçülen süre.
+Yeşilse commit + push (main).
+```
 
 ---
 
-## AŞAMA F — Yayın (1 hafta)
+## AŞAMA G — Ticari sürümde olup planda eksik olanlar (hafta 7–9) 🆕
 
-1. **2.4.0 sürümü:** CHANGELOG, final commit, tag.
-2. **Deploy:** tek bölge, tek instance ile başla; healthcheck `/api/health`, uptime izleme, hata bütçesi (5xx > %1 ise geri al).
-3. **Yayın öncesi kontrol listesi:**
-   - `assertProductionConfig` prod'da tam env ile geçiyor
-   - OAuth login, generate → indirme, checkout → plan yükseltme üçü de gerçek ortamda bir kez çalıştı
-   - `pnpm test` ağsız yeşil, CI'da db-integration yeşil
-   - Yedekleme tatbikatı yapıldı, geri yükleme süresi ölçüldü
-   - Fiyat ve limitler sitede ve `plans.ts`'te aynı
-4. **İlk hafta:** günlük hata/gecikme kontrolü, ilk 10 kullanıcının kota davranışı, Polar webhook gecikmesi.
+**G1 · Site + fiyat sayfası** 🆕
+Ne: herkese açık tanıtım + fiyat + doküman girişi. Neden: ürün var, kimse bulamıyor.
+```
+docs/site içinde statik site (HTML+CSS, framework yok) hazırla.
+
+1. Ana sayfa: ne yapar, 3 kullanım senaryosu, MCP hızlı başlangıç komutu.
+2. /pricing: E1'deki plan tablosundan üretilen fiyat sayfası.
+3. /docs: README + quickstart + deployment bağlantıları.
+4. Semantik HTML, kontrast, alt metin; build adımı yok (dosyalar doğrudan servis edilir).
+5. Test: fiyat sayfasındaki sayılar plans.ts ile aynı; iç bağlantılar kırık değil.
+Yeşilse commit + push (main).
+```
+
+**G2 · Hukuk: ToS, gizlilik, veri indirme/silme** 🆕
+Ne: kullanım koşulları, gizlilik politikası, hesap verisi indirme ve silme. Neden: ödeme alan üründe zorunlu.
+```
+Hukuki metinler + veri hakları uçları.
+
+1. docs/legal/{terms,privacy}.md taslak: Polar'ın merchant-of-record olduğu, saklama süreleri,
+   işlenen veriler; "hukukçu incelemesi gerekli" notu bırak.
+2. GET /api/account/export → projeler, anahtarlar (maskeli), kullanım JSON/ZIP.
+3. DELETE /api/account → soft delete + 30 gün sonra kalıcı silme job'ı; abonelik iptali Polar'a iletilir.
+4. Alt işleyici listesi (Postgres, R2, Polar, e-posta) privacy.md'de.
+5. Test: export kiracıya özel; silme sonrası 401; 30 gün job'ı fake clock ile.
+Yeşilse commit + push (main).
+```
+
+**G3 · İşlemsel e-posta** 🆕
+Ne: hoş geldin, kota %80, ödeme başarısız, iptal onayı. Neden: ödeme sorununu kullanıcı ancak e-postayla öğrenir.
+```
+İşlemsel e-posta altyapısı ekle.
+
+1. packages/notify: sağlayıcıdan bağımsız arayüz send(template, to, vars) + SMTP/sağlayıcı adaptörü;
+   env yoksa no-op (testlerde fake).
+2. Şablonlar: welcome, quota_80, payment_failed, subscription_canceled, api_key_created (düz metin + basit HTML).
+3. Tetikler: kayıt, kota %80, E2 past_due, iptal.
+4. Aynı olay için tekrar gönderim yok (idempotency anahtarı, 24 saat).
+5. Test: tetik eşlemesi, tekrar gönderim engeli, sağlayıcı hatası isteği düşürmüyor.
+Yeşilse commit + push (main).
+```
+
+**G4 · Hata izleme + durum sayfası** 🆕
+Ne: 5xx ve yavaş istek izleme, `/api/status`. Neden: kullanıcıya "çalışıyor mu" cevabı.
+```
+Hata izleme ve durum ucu ekle.
+
+1. packages/app/src/errors.ts: yakalanmamış hata ve 5xx için raportör arayüzü (SENTRY_DSN varsa gönder,
+   yoksa log). İstek başına requestId, yanıtta X-Request-Id.
+2. Loglarda token/anahtar/e-posta maskelenir (testli).
+3. GET /api/status: sürüm, uptime, db bağlantısı, storage erişimi (30 sn cache).
+4. docs/site/status.html: statik durum sayfası, /api/status'a bağlanır.
+5. Test: 5xx raportöre gidiyor, maskeleniyor, /api/status cache'li ve hızlı.
+Yeşilse commit + push (main).
+```
+
+**G5 · MCP istemci rehberi + uyumluluk matrisi** 🆕
+Ne: Claude Code/Desktop, Cursor, VS Code kurulum rehberi + smoke test. Neden: tek giriş MCP; kurulamayan istemci = kayıp müşteri.
+```
+MCP istemci rehberi ve uyumluluk testi.
+
+1. docs/clients/{claude-code,claude-desktop,cursor,vscode}.md: tek komutla ekleme, OAuth akışı,
+   API anahtarı alternatifi, sık hatalar (401, 402, SSE).
+2. packages/app/tests/mcp-clients.test.ts: her istemcinin initialize parametreleriyle (protocolVersion,
+   capabilities farkları) sunucunun yanıt verdiğini doğrula; 4 aracın şeması değişmedi mi.
+3. tools/list için sözleşme anlık görüntüsü (snapshot) testi — isim/şema değişirse kırmızı.
+4. docs/mcp.md'ye araç ekleme/çıkarma politikası.
+Kısıt: ağ yok (in-process). Yeşilse commit + push (main).
+```
+
+**G6 · Ürün analitiği (gizlilik öncelikli)** 🆕
+Ne: hangi araç kullanılıyor, nerede bırakılıyor. Neden: akışı göremiyorsan fiyat/limit yanlış kalır.
+```
+Hafif ürün analitiği ekle (kiracı bazlı, kişisel veri yok).
+
+1. packages/app/src/analytics.ts: track(event, userIdHash, props); env yoksa no-op.
+2. Olaylar: signup, first_generate, generate_success, reverse_success, upgrade_click, checkout_started, quota_blocked.
+3. userIdHash = sha256(userId + ANALYTICS_SALT); ham e-posta/IP yok.
+4. GET /api/metrics/summary (admin token): günlük aktif, dönüşüm.
+5. Test: no-op modda sessiz, hash kararlı, props'ta hassas alan yok.
+Yeşilse commit + push (main).
+```
+
+**G7 · Tehdit modeli + kötüye kullanım sınırları** 🆕
+Ne: yazılı tehdit modeli, kayıt/anahtar/klon hız sınırları, kaynak tavanları. Neden: açık kayıt + kod çalıştırma = hedef.
+```
+docs/security/threat-model.md + koruma kodları.
+
+1. Tablo: varlık, saldırgan, yol, mevcut kontrol, eksik kontrol (sandbox, klon, kota, yetki).
+2. Sınırlar: IP başına kayıt 5/saat, anahtar 20/gün, repo klon 10/saat (kiracı),
+   eşzamanlı sandbox 1 (free) / 4 (pro).
+3. Kaynak tavanları tek dosyada: gövde 256 KB, klon 200 MB, sandbox 512 MB / 1 cpu.
+4. Test: aşımda 429/402 ve net kod; sabitler tek yerde.
+Yeşilse commit + push (main).
+```
+
+**G8 · Yük testi + zarif kapanış + sıfır kesintili migration** 🆕
+Ne: k6 scripti, SIGTERM davranışı, migration kuralı. Neden: yayın gecesini iki şey batırır — kapanış ve migration kilidi.
+```
+scripts/load/ (k6) + kapanış/migration güvenliği.
+
+1. script.js: health, /api/usage, /mcp initialize, generate (fake LLM); 50 VU 1 dk;
+   eşikler p95 < 400 ms, hata < %1. Gecelik CI job'ı (yayını bloklamaz).
+2. SIGTERM: yeni bağlantı kabul etme, devam edenleri 10 sn bekle, sonra kapat; /api/health draining döner.
+3. Migration kuralı: önce ekle, sonra kullan, sonra sil — docs/operations.md'de örnekle.
+4. Test: kapanışta in-flight istek tamamlanıyor (integration).
+Yeşilse commit + push (main).
+```
+
+**G9 · 2.4.0 sürümü + CHANGELOG + tag** 🆕
+Ne: sürüm, CHANGELOG, tag, yayın kontrol listesi. Neden: ticari sürümün tarihli bir başlangıcı olmalı.
+```
+2.4.0 sürümünü hazırla.
+
+1. CHANGELOG.md: yeni yetenekler + env değişkenleri + kırılmayan değişiklik notu.
+2. package.json 2.4.0; README/README.tr sürüm satırı.
+3. docs/release-checklist.md: A2 env, D1–D4 kanıt, ağsız test, db-integration, yedek tatbikatı,
+   fiyat/plans.ts eşitliği — işaretlenebilir maddeler.
+4. Annotated tag v2.4.0; commit + tag push.
+Yeşilse commit + push (main) ve tag'i push et.
+```
 
 ---
 
 ## Özet takvim
 
-| Hafta | İş |
+| Hafta | Görevler |
 |---|---|
-| 1 | A1, A2, A3 (Task 6 biter + prod koruması + kayma testi) |
-| 2 | B (Task 7 klonlama) |
-| 3 | C (Task 8 container zorunluluğu) |
-| 4–5 | D1–D4 gerçek kanıtlar |
-| 6–8 | E1–E8 ticari katman |
-| 9 | F yayın + ilk hafta izleme |
+| 1 | A1, A2, A3 |
+| 2 | B1 |
+| 3 | C1 |
+| 4–5 | D1, D2, D3, D4 |
+| 6 | E1, E2, E3 |
+| 7 | E4, E5, E6, G1 |
+| 8 | E7, E8, G2, G3, G4 |
+| 9 | G5, G6, G7, G8, G9 |
 
-**Ticari sürüme kalan:** ~%55–60 olgunluk, yukarıdaki 16 kalem kapanınca %100.
-En yüksek riskli üç kalem: **A2** (veri kaybı), **C** (güvenlik), **D3** (gelir).
+**Kural:** her görev sonunda `pnpm nx affected -t typecheck test` yeşil değilse commit yok — önce hata çözülür. Ağ yok, CPU düşük, sır yok.
