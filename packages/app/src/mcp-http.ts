@@ -17,6 +17,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import type { ObjectStore } from "@architect-studio/cloud";
+import type { ToolBilling } from "@architect-studio/mcp";
 import type { Plan } from "./auth";
 import { HttpError } from "./http";
 
@@ -27,6 +28,8 @@ export interface McpHttpContext {
   /** Object storage for `architect_generate`; absent keeps the local file path. */
   storage?: ObjectStore;
   presignSeconds?: number;
+  /** Entitlement gate and usage meter for the tool calls. */
+  billing?: ToolBilling;
 }
 
 export async function serveMcpHttp(
@@ -55,6 +58,7 @@ export async function serveMcpHttp(
     locale: context.locale,
     storage: context.storage,
     presignSeconds: context.presignSeconds,
+    billing: context.billing,
   });
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
 

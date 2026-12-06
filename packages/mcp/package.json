@@ -6,6 +6,7 @@
   "dependencies": {
     "@architect-studio/cloud": "workspace:*",
     "@architect-studio/core": "workspace:*",
+    "@architect-studio/billing": "workspace:*",
     "@architect-studio/generators": "workspace:*",
     "@architect-studio/packager": "workspace:*",
     "@architect-studio/reverse": "workspace:*",

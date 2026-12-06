@@ -78,3 +78,31 @@ sınırlandırılabilir. Dönen içerik: `state`, `findings`, `warnings`, `summa
 - `apiKey` yalnızca istek süresince kullanılır; loglanmaz ve pakete girmez.
 - `architect_reverse_engineer` dosya içeriklerini döndürmez, yalnızca yapısal state üretir.
 - Araçlar yerel süreçte çalışır; sandbox doğrulaması ayrı bir CLI/HTTP adımıdır.
+
+## Plan sınırları ve `payment_required`
+
+`architect_generate` ve `architect_reverse_engineer` plana göre **aylık** kotaya tabidir
+(`architect_preview` / `architect_validate` her planda sınırsızdır, `architect_sandbox`
+ücretsiz planda kapalıdır). Kota dolduğunda MCP'de HTTP durum kodu olmadığı için araç
+sonucu şu sözleşmeyle döner — istemciler buna göre dallanmalıdır:
+
+```json
+{
+  "isError": true,
+  "content": [{ "type": "text", "text": "payment_required: ..." }],
+  "structuredContent": {
+    "code": "payment_required",
+    "reason": "quota_exhausted",
+    "checkoutUrl": "https://polar.sh/...",
+    "upgrade": "pro"
+  }
+}
+```
+
+- `reason`: `quota_exhausted` (aylık kota bitti), `plan_required` (araç bu planda yok) veya
+  `unauthenticated`.
+- `checkoutUrl` yalnızca `POLAR_CHECKOUT_URL` tanımlıysa bulunur; `upgrade` bir üst planı adlandırır.
+
+HTTP yüzeyinde aynı karar `402` ile döner ve gövdesi
+`{ "error", "code": "payment_required", "reason", "plan", "action", "limit", "used", "upgrade", "checkoutUrl" }`
+şeklindedir. Kimlik doğrulama her zaman önce gelir: token yoksa `401`, kota yoksa `402`.

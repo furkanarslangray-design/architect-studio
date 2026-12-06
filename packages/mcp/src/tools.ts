@@ -7,6 +7,7 @@ import { validateArtifacts } from "@architect-studio/validators";
 import { buildPackage } from "@architect-studio/packager";
 import { repoToState, repoToStateWithRea, summarizeReverse } from "@architect-studio/reverse";
 import { safeParseState, type ArchState } from "@architect-studio/core";
+import { gateMessage, type GateDecision, type GateDenied, type ToolName } from "@architect-studio/billing";
 import type { Locale } from "@architect-studio/core";
 import { runPipeline } from "../../app/src/pipeline";
 import {
@@ -31,6 +32,17 @@ export interface ToolContent {
 export interface ToolResult {
   content: ToolContent[];
   isError?: boolean;
+  /** Machine-readable refusal or summary; MCP clients key off this. */
+  structuredContent?: Record<string, unknown>;
+}
+
+/**
+ * What a tool needs from billing: one check before the work, one row after it
+ * succeeded. The server supplies it from the authenticated request.
+ */
+export interface ToolBilling {
+  authorize(tool: ToolName): Promise<GateDecision>;
+  record(tool: ToolName, meta?: Record<string, unknown>): Promise<void>;
 }
 
 /**
@@ -44,6 +56,26 @@ export interface ToolContext {
   /** Hosted deployments store the ZIP and hand back a presigned URL. */
   storage?: ObjectStore;
   presignSeconds?: number;
+  /** Entitlement gate and usage meter; absent keeps stdio unlimited. */
+  billing?: ToolBilling;
+}
+
+/**
+ * A refused call, in the shape `docs/mcp.md` documents: there is no HTTP status
+ * inside an MCP tool result, so the reason has to be readable by a client.
+ */
+export function paymentRequiredFailure(decision: GateDenied): ToolResult {
+  const hint = decision.checkoutUrl ? ` Upgrade: ${decision.checkoutUrl}` : "";
+  return {
+    content: [{ type: "text", text: `payment_required: ${gateMessage(decision)}${hint}` }],
+    isError: true,
+    structuredContent: {
+      code: "payment_required",
+      reason: decision.reason,
+      ...(decision.checkoutUrl ? { checkoutUrl: decision.checkoutUrl } : {}),
+      ...(decision.upgrade ? { upgrade: decision.upgrade } : {}),
+    },
+  };
 }
 
 export interface GenerateInput {

@@ -114,6 +114,9 @@ importers:
 
   packages/billing:
     dependencies:
+      '@architect-studio/core':
+        specifier: workspace:*
+        version: link:../core
       '@architect-studio/db':
         specifier: workspace:*
         version: link:../db
@@ -146,6 +149,9 @@ importers:
 
   packages/mcp:
     dependencies:
+      '@architect-studio/billing':
+        specifier: workspace:*
+        version: link:../billing
       '@architect-studio/cloud':
         specifier: workspace:*
         version: link:../cloud

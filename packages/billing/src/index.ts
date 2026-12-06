@@ -16,6 +16,33 @@ export type { PolarWebhookHandler, PolarWebhookOptions, WebhookResponse } from "
 export { createMemoryBillingStore } from "./memory-store";
 export type { MemoryBillingStore } from "./memory-store";
 
+export {
+  ACTION_FOR_TOOL,
+  DEFAULT_QUOTAS,
+  QUOTA_ACTIONS,
+  gateMessage,
+  paymentRequiredBody,
+  periodStart,
+  quotasFromEnv,
+  upgradeFor,
+} from "./entitlements";
+export type {
+  GateAllowed,
+  GateDecision,
+  GateDenied,
+  GateReason,
+  PlanQuotas,
+  QuotaAction,
+  QuotaTable,
+  ToolName,
+} from "./entitlements";
+
+export { createGate } from "./gate";
+export type { Gate, GateOptions } from "./gate";
+
+export { POLAR_EVENT_NAMES, createMeter, createPolarIngest, meterFromEnv } from "./meter";
+export type { Meter, MeterEvent, MeterIngest, MeterOptions } from "./meter";
+
 export const PACKAGE_NAME = "billing" as const;
 
 export interface BillingPackageInfo {

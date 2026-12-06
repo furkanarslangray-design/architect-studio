@@ -8,11 +8,14 @@ import {
   architectPreview,
   architectReverseEngineer,
   architectValidate,
+  paymentRequiredFailure,
   TOOL_SUMMARIES,
+  type ToolBilling,
   type ToolResult,
 } from "./tools";
 
 export const MCP_SERVER_VERSION = "2.3.0";
+export type { ToolBilling, ToolResult } from "./tools";
 
 /**
  * Who a server instance serves. The stdio entry passes nothing and stays the
@@ -28,6 +31,8 @@ export interface McpRequestContext {
   storage?: ObjectStore;
   /** Presigned download lifetime; the store clamps it. */
   presignSeconds?: number;
+  /** Entitlement gate and meter; absent on stdio, where nothing is metered. */
+  billing?: ToolBilling;
 }
 
 // The SDK enforces these shapes for transport; every handler re-validates with
@@ -51,11 +56,25 @@ function register(
   name: keyof typeof TOOL_SUMMARIES,
   inputSchema: z.ZodRawShape,
   handler: (args: any) => Promise<ToolResult>,
+  billing?: ToolBilling,
 ): void {
   (server.registerTool as any)(
     name,
     { title: name, description: TOOL_SUMMARIES[name], inputSchema },
-    async (args: any) => handler(args),
+    async (args: any) => {
+      if (!billing) return handler(args);
+      const startedAt = Date.now();
+      // Authentication already happened (a 401 is answered by the transport);
+      // the gate only decides between "run it" and "payment_required".
+      const decision = await billing.authorize(name);
+      if (!decision.ok) return paymentRequiredFailure(decision);
+      const result = await handler(args);
+      // Only a successful call is billable; a metering failure never fails one.
+      if (!result.isError) {
+        await billing.record(name, { durationMs: Date.now() - startedAt }).catch(() => undefined);
+      }
+      return result;
+    },
   );
 }
 
@@ -79,6 +98,7 @@ export function createMcpServer(context?: McpRequestContext): McpServer {
         .describe("ZIP path inside the working directory (default out/agent-package.zip)"),
     },
     (args) => architectGenerate(args, context),
+    context?.billing,
   );
 
   register(
@@ -92,6 +112,7 @@ export function createMcpServer(context?: McpRequestContext): McpServer {
       includeFiles: z.boolean().optional().describe("Include every generated artifact in the response"),
     },
     (args) => architectPreview(args, context),
+    context?.billing,
   );
 
   register(
@@ -103,6 +124,7 @@ export function createMcpServer(context?: McpRequestContext): McpServer {
       locale,
     },
     (args) => architectValidate(args, context),
+    context?.billing,
   );
 
   register(
@@ -121,6 +143,7 @@ export function createMcpServer(context?: McpRequestContext): McpServer {
         .describe("Bridge morluto/rea when the `rea` CLI is installed; falls back to the built-in artifact analyzer"),
     },
     (args) => architectReverseEngineer(args),
+    context?.billing,
   );
 
   return server;

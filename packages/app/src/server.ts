@@ -1,4 +1,5 @@
 import { createServer as createHttpServer, type ServerResponse } from "node:http";
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { safeParseStateReport, type ArchState } from "@architect-studio/core";
 import {
@@ -59,6 +60,7 @@ import { createApiKeyRegistry } from "./api-keys";
 import { createAuthenticator, postgresTenantId } from "./auth";
 import { createAuthStoreFromEnv } from "./auth-store";
 import { createBillingFromEnv, type BillingSetup } from "./billing";
+import { gateMessage, paymentRequiredBody, type ToolName } from "./billing";
 import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
 
@@ -221,14 +223,22 @@ export function createServer(options: ServerOptions = {}) {
   const oauth = issuerUrl ? createOAuthServer({ issuerUrl, github, store: authStore }) : undefined;
   const authenticator = createAuthenticator({ issuerUrl: issuerUrl || undefined, apiKeys, oauth });
 
-  const startReverseJob = (job: ReverseJob, target: string, body: Record<string, unknown>) => {
+  const startReverseJob = (
+    job: ReverseJob,
+    target: string,
+    body: Record<string, unknown>,
+    onDone?: () => void,
+  ) => {
     const reverseOptions = {
       ...reverseOptionsFrom(body, reverseQueue.timeoutMs, reverseCacheDir),
       onPhase: (phase: ReversePhase) => jobs.emit(job.id, phase),
     };
     void reverseQueue
       .run(() => repoToStateCached(target, reverseOptions))
-      .then((result) => jobs.finish(job.id, "done", reversePayload(result)))
+      .then((result) => {
+        jobs.finish(job.id, "done", reversePayload(result));
+        onDone?.();
+      })
       .catch((error: unknown) => {
         jobs.finish(job.id, "error", {
           code: error instanceof ReverseQueueError ? error.code : "reverse_failed",
@@ -383,12 +393,13 @@ export function createServer(options: ServerOptions = {}) {
         if (request.method !== "POST") {
           throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
         }
-        if (!billing) {
+        const handle = billing.handle;
+        if (!handle) {
           throw new HttpError(503, { message: "Billing is not configured", code: "billing_disabled" });
         }
         // The raw bytes are what the signature covers; never re-serialize them.
         const raw = await readRawBody(request);
-        const result = await billing.handle(raw, request.headers);
+        const result = await handle(raw, request.headers);
         sendJson(response, result.status, result.body);
         return;
       }
@@ -412,6 +423,34 @@ export function createServer(options: ServerOptions = {}) {
         return projectStore.store.forUser(userId);
       };
 
+      /**
+       * The gate every metered route calls before doing work. Authentication has
+       * already run (401 wins over 402), so this only answers "allowed" or sends
+       * the `402 payment_required` body documented in `docs/mcp.md`.
+       */
+      const allowTool = async (tool: ToolName): Promise<boolean> => {
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        const decision = await billing.authorize({ userId: context.userId, plan: context.plan }, tool);
+        if (decision.ok) return true;
+        sendJson(response, 402, { error: gateMessage(decision), ...paymentRequiredBody(decision) });
+        return false;
+      };
+
+      /** One id per request; a retry that reuses it cannot double-bill. */
+      const header = request.headers["x-request-id"];
+      const requestId = (Array.isArray(header) ? header[0] : header)?.trim() || randomUUID();
+
+      /**
+       * Usage is written only after a successful call and only once the response
+       * is on the wire: `record` appends the ledger row and queues the meter
+       * batch, so neither the vendor nor the ledger can change what the caller
+       * received. Quota reservations made by `authorize` already hold the slot.
+       */
+      const noteUsage = (tool: ToolName, meta?: Record<string, unknown>): void => {
+        if (!context) return;
+        void billing.record(context.userId, tool, { ...meta, requestId }).catch(() => undefined);
+      };
+
       if (pathname === "/mcp") {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
         // The transport reads the request stream itself; buffering it first hangs.
@@ -420,6 +459,10 @@ export function createServer(options: ServerOptions = {}) {
           plan: context.plan,
           storage: objectStore,
           presignSeconds,
+          billing: {
+            authorize: (tool) => billing.authorize({ userId: context.userId, plan: context.plan }, tool),
+            record: (tool, meta) => billing.record(context.userId, tool, meta),
+          },
         });
         return;
       }
@@ -558,6 +601,7 @@ export function createServer(options: ServerOptions = {}) {
       if (request.method === "POST" && request.url === "/api/reverse/jobs") {
         enforceRateLimit(buckets, rateLimit, clientKey(request));
         const body = await readJsonBody(request);
+        if (!(await allowTool("architect_reverse_engineer"))) return;
         const pathValue = typeof body.path === "string" ? body.path.trim() : "";
         if (!pathValue) {
           throw new HttpError(400, { key: "error.invalidPath", vars: { path: "" }, code: "invalid_path" });
@@ -595,7 +639,7 @@ export function createServer(options: ServerOptions = {}) {
           status: `/api/reverse/jobs/${job.id}`,
           events: `/api/reverse/jobs/${job.id}/events`,
         });
-        startReverseJob(job, target, body);
+        startReverseJob(job, target, body, () => noteUsage("architect_reverse_engineer"));
         return;
       }
 
@@ -620,6 +664,7 @@ export function createServer(options: ServerOptions = {}) {
       if (request.method === "POST" && request.url === "/api/reverse") {
         enforceRateLimit(buckets, rateLimit, clientKey(request));
         const body = await readJsonBody(request);
+        if (!(await allowTool("architect_reverse_engineer"))) return;
         const pathValue = typeof body.path === "string" ? body.path.trim() : "";
         if (!pathValue) {
           throw new HttpError(400, { key: "error.invalidPath", vars: { path: "" }, code: "invalid_path" });
@@ -657,6 +702,7 @@ export function createServer(options: ServerOptions = {}) {
             repoToStateCached(target, reverseOptionsFrom(body, reverseQueue.timeoutMs, reverseCacheDir)),
           );
           sendJson(response, 200, reversePayload(result));
+          noteUsage("architect_reverse_engineer");
         } catch (error) {
           if (error instanceof ReverseQueueError) {
             if (error.code === "reverse_busy") {
@@ -686,6 +732,7 @@ export function createServer(options: ServerOptions = {}) {
       if (request.method === "POST" && request.url === "/api/sandbox") {
         enforceRateLimit(buckets, rateLimit, clientKey(request));
         const body = await readJsonBody(request);
+        if (!(await allowTool("architect_sandbox"))) return;
         locale = normalizeLocale(typeof body.locale === "string" ? body.locale : request.headers["accept-language"], locale);
         const taskOptions = readTaskOptions(body);
         const result = await buildFromBody(body, { ...taskOptions, locale });
@@ -705,6 +752,7 @@ export function createServer(options: ServerOptions = {}) {
             fallback: body.fallback !== false,
           });
           sendJson(response, 200, { ...run, ...withStateWarnings(result.stateWarnings), validation: result.validation });
+          noteUsage("architect_sandbox", { sandbox: requested });
         } catch (error) {
           const { SandboxUnavailableError } = await import("@architect-studio/sandbox");
           if (error instanceof SandboxUnavailableError) throw error;
@@ -760,6 +808,10 @@ export function createServer(options: ServerOptions = {}) {
       if (request.method === "POST" && (request.url === "/api/generate" || request.url === "/api/preview")) {
         enforceRateLimit(buckets, rateLimit, clientKey(request));
         const body = await readJsonBody(request);
+        // Preview is cheap and unlimited; generate is the metered one.
+        if (!(await allowTool(request.url === "/api/preview" ? "architect_preview" : "architect_generate"))) {
+          return;
+        }
         locale = normalizeLocale(
           typeof body.locale === "string" ? body.locale : request.headers["accept-language"],
           locale,
@@ -805,6 +857,7 @@ export function createServer(options: ServerOptions = {}) {
         const archive = result.zip.stream();
         archive.on("error", (error) => response.destroy(error));
         archive.pipe(response);
+        noteUsage("architect_generate", { sha256: result.zip.sha256, bytes: result.zip.sizeBytes });
         return;
       }
 
