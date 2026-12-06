@@ -31,6 +31,8 @@ import {
 } from "@architect-studio/billing";
 import { createPostgresBillingStore, type BillingStore, type Plan } from "@architect-studio/db";
 
+import { assertNoEphemeralFallback } from "./config";
+
 export { gateMessage, paymentRequiredBody };
 export type { GateDecision, ToolName };
 
@@ -57,9 +59,17 @@ export function createBillingFromEnv(
   options: BillingFromEnvOptions = {},
 ): BillingSetup {
   const connectionString = env.DATABASE_URL?.trim();
-  const store =
-    options.store ??
-    (connectionString ? createPostgresBillingStore({ connectionString }) : createMemoryBillingStore());
+  let store: BillingStore;
+  if (options.store) {
+    store = options.store;
+  } else if (connectionString) {
+    store = createPostgresBillingStore({ connectionString });
+  } else {
+    // Plans and the usage ledger are money: in production they may not be
+    // thrown away on the next restart unless the operator opted in.
+    assertNoEphemeralFallback(env, "billing store", "DATABASE_URL");
+    store = createMemoryBillingStore();
+  }
 
   const accessToken = env.POLAR_ACCESS_TOKEN?.trim();
   const meter =

@@ -61,6 +61,7 @@ import { createAuthenticator, postgresTenantId } from "./auth";
 import { createAuthStoreFromEnv } from "./auth-store";
 import { createBillingFromEnv, type BillingSetup } from "./billing";
 import { gateMessage, paymentRequiredBody, type ToolName } from "./billing";
+import { assertNoEphemeralFallback, assertProductionReady } from "./config";
 import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
 
@@ -169,6 +170,9 @@ export interface ServerAuthOptions {
 }
 
 export function createServer(options: ServerOptions = {}) {
+  // Before any store is built: production must be configured, and the failure
+  // must name every missing variable in one message.
+  assertProductionReady();
   const rateLimit = options.rateLimitPerMinute ?? Number(process.env.RATE_LIMIT_PER_MIN ?? 120);
   const buckets = new Map<string, { count: number; resetAt: number }>();
   const reverseRoots = options.reverseRoots ?? parseReverseRoots(process.env.REVERSE_ROOTS);
@@ -192,6 +196,9 @@ export function createServer(options: ServerOptions = {}) {
   // `S3_BUCKET` turns on hosted downloads; without it `architect_generate`
   // keeps writing the ZIP to a local path, exactly as before.
   const objectStore = options.objects ?? createObjectStoreFromEnv();
+  if (!objectStore) {
+    assertNoEphemeralFallback(process.env, "object store (downloads would point at nothing)", "S3_BUCKET");
+  }
   const presignSeconds = presignTtlSeconds();
   // `POLAR_WEBHOOK_SECRET` enables the webhook; without it the route is closed.
   const billing = options.billing ?? createBillingFromEnv();

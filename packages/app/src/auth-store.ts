@@ -17,6 +17,8 @@ import {
   type AuthTokenRecord,
 } from "@architect-studio/db";
 
+import { assertNoEphemeralFallback } from "./config";
+
 function requireSubject(userId: string): string {
   const id = userId?.trim() ?? "";
   if (!id) throw new Error("A user id must not be empty.");
@@ -155,5 +157,6 @@ export function createAuthStoreFromEnv(
   if (connectionString) {
     return { kind: "postgres", store: createPostgresAuthStore({ connectionString }) };
   }
+  assertNoEphemeralFallback(env, "auth store", "DATABASE_URL");
   return { kind: "memory", store: createMemoryAuthStore() };
 }
