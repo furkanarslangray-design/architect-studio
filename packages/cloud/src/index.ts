@@ -139,6 +139,12 @@ export function createS3Store(options: S3StoreOptions): ObjectStore {
     region: options.region?.trim() || "auto",
     // R2 and MinIO only serve virtual-host style URLs with their own hostnames.
     forcePathStyle: true,
+    // SigV4 signs a streamed body in fixed-size chunks and only the last chunk
+    // may be shorter than 8 KiB. JSZip emits whatever chunk its deflate produces
+    // (often a few hundred bytes), which a real S3 rejects with
+    // `InvalidChunkSizeError`; asking the SDK to buffer the request fixes that
+    // without holding the whole archive: it slices 64 KiB at a time.
+    requestStreamBufferSize: 64 * 1024,
     credentials: {
       accessKeyId: required(options.accessKeyId, "accessKeyId"),
       secretAccessKey: required(options.secretAccessKey, "secretAccessKey"),

@@ -21,7 +21,32 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    # Real services for the integration suites. Both are required: the suites
+    # fail loudly instead of skipping, so a broken container is a red run.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: architect
+          POSTGRES_PASSWORD: architect
+          POSTGRES_DB: architect
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U architect -d architect"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      # `TEST_*` names only: the suites read them, while the `S3_*` names that
+      # `createServer` reads stay unset so unrelated tests keep the local shape.
+      TEST_DATABASE_URL: postgres://architect:architect@127.0.0.1:5432/architect
+      TEST_S3_ENDPOINT: http://127.0.0.1:7070
+      TEST_S3_BUCKET: architect-packages
+      TEST_S3_ACCESS_KEY_ID: architect
+      TEST_S3_SECRET_ACCESS_KEY: architect123
+      TEST_S3_REGION: us-east-1
     steps:
       - uses: actions/checkout@v7
 
@@ -38,6 +63,35 @@ jobs:
 
       - name: Toolchain pins
         run: pnpm check:toolchain
+
+      # SigV4, presigned expiry and 403s on unsigned keys: the isolation suite
+      # needs a real S3 endpoint, not a mock. versitygw is small and starts in
+      # about a second; the loop waits for its listener, not for a 200 (`/`
+      # correctly answers 403 to an anonymous request).
+      - name: Object storage
+        run: |
+          mkdir -p /tmp/architect-s3
+          docker run -d --name architect-s3 \
+            -p 7070:7070 -v /tmp/architect-s3:/data \
+            -e ROOT_ACCESS_KEY="$TEST_S3_ACCESS_KEY_ID" \
+            -e ROOT_SECRET_ACCESS_KEY="$TEST_S3_SECRET_ACCESS_KEY" \
+            versity/versitygw:latest --port :7070 posix /data
+          for attempt in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 "$TEST_S3_ENDPOINT/" || true)
+            if [ "$code" != "000" ]; then
+              echo "object storage ready (HTTP $code)"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "object storage did not start" >&2
+          docker logs architect-s3 >&2 || true
+          exit 1
+
+      - name: Migrate
+        env:
+          DATABASE_URL: postgres://architect:architect@127.0.0.1:5432/architect
+        run: pnpm db:migrate
 
       - name: Typecheck
         run: pnpm typecheck

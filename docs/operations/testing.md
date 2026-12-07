@@ -1,0 +1,99 @@
+# Testing
+
+Two layers, both passing before anything merges:
+
+| Layer | Command | Needs a service? |
+|---|---|---|
+| unit + offline suites | `pnpm test` (or `pnpm nx affected -t test`) | no |
+| Postgres and object-storage integration suites | same command with the variables below | yes |
+
+The integration suites are part of `pnpm test`; they do not skip. Without the
+variables they fail with a message naming what to export, because a skipped
+isolation or quota test is worse than a red one.
+
+## Start the services
+
+Postgres 17 and any S3-compatible server will do. Both commands are `podman`;
+`docker` works the same way.
+
+```bash
+podman run --rm -d --name architect-pg \
+  -p 55432:5432 \
+  -e POSTGRES_USER=architect -e POSTGRES_PASSWORD=architect -e POSTGRES_DB=architect \
+  postgres:17-alpine
+
+mkdir -p /tmp/architect-s3
+podman run --rm -d --name architect-s3 \
+  -p 59000:7070 -v /tmp/architect-s3:/data:Z \
+  -e ROOT_ACCESS_KEY=architect -e ROOT_SECRET_ACCESS_KEY=architect123 \
+  versity/versitygw:latest --port :7070 posix /data
+```
+
+The reference S3 server in this repository's checks is
+[VersityGW](https://github.com/versity/versitygw): it verifies SigV4, enforces
+presigned expiry and answers `403` to an unsigned or guessed object key, which
+is exactly what the isolation suite asserts. MinIO, R2 and other S3
+implementations are expected to behave the same way; MinIO is not the default
+because its community images are not pullable everywhere and the AIStor binary
+runs in offline mode without a license.
+
+The isolation suite creates `S3_BUCKET` if it is missing, so no manual bucket
+step is needed.
+
+## Apply the schema, then run the suites
+
+```bash
+export DATABASE_URL="postgres://architect:architect@127.0.0.1:55432/architect"
+pnpm db:migrate           # idempotent: re-running it is a no-op
+
+export TEST_DATABASE_URL="$DATABASE_URL"
+export TEST_S3_ENDPOINT="http://127.0.0.1:59000"
+export TEST_S3_BUCKET="architect-packages"
+export TEST_S3_ACCESS_KEY_ID="architect"
+export TEST_S3_SECRET_ACCESS_KEY="architect123"
+export TEST_S3_REGION="us-east-1"
+
+pnpm test
+```
+
+| Variable | Used by |
+|---|---|
+| `TEST_DATABASE_URL` | every Postgres suite: auth, billing, tenant, server, quota, isolation |
+| `TEST_S3_ENDPOINT`, `TEST_S3_BUCKET`, `TEST_S3_ACCESS_KEY_ID`, `TEST_S3_SECRET_ACCESS_KEY`, `TEST_S3_REGION` | `packages/app/tests/tenancy-isolation.test.ts` |
+
+The storage variables use the `TEST_` prefix because the bare `S3_*` names are
+read by `createServer`: exporting them would switch every server in the run to
+real object storage and break the suites that assert the local ZIP path. CI sets
+the same `TEST_S3_*` names.
+
+`TEST_DATABASE_URL` must point at a database `pnpm db:migrate` has already
+prepared. The older suites (`packages/db/tests`) fall back to a throwaway
+PostgreSQL started from bundled binaries when it is unset; the two new suites
+refuse to run without it.
+
+## What the integration suites prove
+
+| Suite | Invariant |
+|---|---|
+| `packages/app/tests/quota-postgres.test.ts` | twelve parallel `authorize()` calls against a real ledger admit exactly the plan's allowance, and the count a fresh gate reads back matches the rows written |
+| `packages/app/tests/tenancy-isolation.test.ts` | with two accounts on one server: B gets `404` for A's project and revisions, cannot list or revoke A's keys, every generated package lands under its own `packages/<userId>/<sha256>.zip` prefix, A's presigned URL downloads and the same key unsigned, expired or guessed answers `403` |
+| `packages/db/tests` | the Postgres stores (auth, billing, tenant isolation, migrations) on a real server |
+| `packages/app/tests/server-postgres.test.ts` | project history survives a restart when `DATABASE_URL` is set |
+
+## CI
+
+The `verify` job in `.github/workflows/ci.yml` starts Postgres as a service and
+the S3 gateway in a step, applies migrations, and exports the same variables for
+`pnpm test`. Nothing in the job is optional: a failed container start fails the
+run before the tests.
+
+## Troubleshooting
+
+- `relation "users" does not exist` — `pnpm db:migrate` has not run against that
+  database.
+- `403` from the S3 endpoint on a signed URL — the credentials in `S3_*` do not
+  match the server's root credentials, or the clock drifted.
+- `TEST_DATABASE_URL is not set` — expected: the suite fails loudly instead of
+  skipping. Export it (and the `TEST_S3_*` variables for the isolation suite).
+- `ECONNREFUSED` on `127.0.0.1:55432` or `:59000` — the containers are stopped;
+  restart them with the commands above.

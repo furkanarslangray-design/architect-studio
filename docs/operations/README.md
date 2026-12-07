@@ -7,6 +7,8 @@ and the checks that tell you it is healthy.
 |---|---|
 | [`deployment.md`](deployment.md) | required production variables, the boot guard, ephemeral opt-in |
 | [`ci-cd.md`](ci-cd.md) | which workflow runs when, its permissions, and what to check on a red run |
+| [`testing.md`](testing.md) | running the Postgres and object-storage integration suites locally |
+| [`integration-evidence.md`](integration-evidence.md) | what those suites proved against real services, and the defects they found |
 | this page | migrations, backup and restore, health checks, upgrades |
 
 ## Deploy

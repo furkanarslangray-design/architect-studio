@@ -55,41 +55,73 @@ export function createGate(options: GateOptions): Gate {
     now,
   });
 
+  /**
+   * `authorize` reads the memo, maybe counts the ledger, then reserves a slot.
+   * Concurrent calls for one account and action would all read the old count
+   * before any of them reserved, so a burst could spend the quota once per
+   * request instead of once per slot. This queue serializes that
+   * read-count-reserve window per key; the memo hit stays fast because the
+   * entry is removed as soon as the last holder finishes.
+   */
+  const queues = new Map<string, Promise<void>>();
+
+  async function serialize<T>(key: string, task: () => Promise<T>): Promise<T> {
+    const previous = queues.get(key) ?? Promise.resolve();
+    // `then(task, task)`: a failed predecessor must not cancel the next waiter.
+    const result = previous.then(task, task);
+    const tail = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    queues.set(key, tail);
+    try {
+      return await result;
+    } finally {
+      // Only the last holder clears the key; a newer waiter already replaced it.
+      if (queues.get(key) === tail) queues.delete(key);
+    }
+  }
+
   return {
     async authorize(who, tool) {
-      const action = ACTION_FOR_TOOL[tool];
+      const metered = ACTION_FOR_TOOL[tool];
       // Unlimited tools never touch the database.
-      if (!action) return { ok: true };
+      if (!metered) return { ok: true };
       if (!who.userId) return { ok: false, reason: "unauthenticated", tool };
+      // Captured so the closure keeps the narrowed types.
+      const action = metered;
+      const userId = who.userId;
 
-      const plan = who.plan ?? "free";
-      const limit = quotas[plan][action];
-      const key = `${who.userId}:${action}`;
-      const cached = memo.get(key);
-      const used = cached ?? (await options.store.countUsage(who.userId, tool, periodStart(now())));
-      const deny = (reason: "quota_exhausted" | "plan_required"): GateDecision => ({
-        ok: false,
-        reason,
-        tool,
-        plan,
-        action,
-        limit,
-        used,
-        upgrade: upgradeFor(plan),
-        ...(options.checkoutUrl ? { checkoutUrl: options.checkoutUrl } : {}),
+      return serialize(`${userId}:${action}`, async () => {
+        const plan = who.plan ?? "free";
+        const limit = quotas[plan][action];
+        const key = `${userId}:${action}`;
+        const cached = memo.get(key);
+        const used = cached ?? (await options.store.countUsage(userId, tool, periodStart(now())));
+        const deny = (reason: "quota_exhausted" | "plan_required"): GateDecision => ({
+          ok: false,
+          reason,
+          tool,
+          plan,
+          action,
+          limit,
+          used,
+          upgrade: upgradeFor(plan),
+          ...(options.checkoutUrl ? { checkoutUrl: options.checkoutUrl } : {}),
+        });
+
+        // A zero allowance is a plan boundary, not a used-up quota.
+        if (limit <= 0) {
+          memo.set(key, used);
+          return deny("plan_required");
+        }
+        if (used >= limit) {
+          memo.set(key, used);
+          return deny("quota_exhausted");
+        }
+        memo.set(key, used + 1);
+        return { ok: true };
       });
-
-      // A zero allowance is a plan boundary, not a used-up quota.
-      if (limit <= 0) {
-        memo.set(key, used);
-        return deny("plan_required");
-      }
-      if (used >= limit) {
-        memo.set(key, used);
-        return deny("quota_exhausted");
-      }
-      memo.set(key, used + 1);
-      return { ok: true };
     },
 
     async record(userId, tool, meta) {

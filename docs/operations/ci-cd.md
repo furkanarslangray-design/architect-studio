@@ -25,8 +25,13 @@ secrets belong to the deployed service, never to CI.
 
 **`ci.yml`** — `verify` installs from `pnpm-lock.yaml` with
 `--frozen-lockfile`, then runs `pnpm typecheck`, `pnpm test` and
-`pnpm check:links` on Node from `.nvmrc`. `docker` builds the image without
-pushing, so a broken Dockerfile fails before a tag exists. CI does **not** run on
+`pnpm check:links` on Node from `.nvmrc`. Before the tests it starts the two
+services the integration suites need — PostgreSQL as a job service and a
+VersityGW container as a step with its own readiness loop — and applies
+`pnpm db:migrate`. Those suites fail rather than skip when a service is missing,
+so a failed container start is a red run before any assertion
+([`testing.md`](testing.md)). `docker` builds the image without pushing, so a
+broken Dockerfile fails before a tag exists. CI does **not** run on
 tag pushes: the commit was already verified on `main`, and the tag belongs to
 `release.yml`.
 

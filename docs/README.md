@@ -19,6 +19,7 @@ links, so the Markdown here stays the single source.
 | [`architecture.md`](architecture.md) | see how the components fit, how a request flows and how multi-tenant data is scoped |
 | [`operations/`](operations/README.md) | deploy, migrate, back up and check a hosted instance |
 | [`operations/ci-cd.md`](operations/ci-cd.md) | see which workflow runs when, with which permissions, and where to look when a run is red |
+| [`operations/testing.md`](operations/testing.md) | run the Postgres and object-storage integration suites, locally or in CI |
 | [`security/`](security/README.md) | read the threat model and the secret-handling rules |
 | [`clients/`](clients/README.md) | wire the MCP server into Claude Code, Claude Desktop, Cursor or VS Code |
 | [`planning/`](planning/README.md) | read the mission playbooks, the architecture plan and the commercial release checklist |
