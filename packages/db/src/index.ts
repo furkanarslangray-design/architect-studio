@@ -45,7 +45,14 @@ export type {
   UserBillingState,
 } from "./types";
 export { createPostgresBillingStore } from "./billing-store";
-export type { BillingStore, PostgresBillingStoreOptions, UsageStore } from "./billing-store";
+export type {
+  BillingStore,
+  PostgresBillingStoreOptions,
+  StartTrialInput,
+  StartTrialResult,
+  TrialState,
+  UsageStore,
+} from "./billing-store";
 
 export const PACKAGE_NAME = "db" as const;
 

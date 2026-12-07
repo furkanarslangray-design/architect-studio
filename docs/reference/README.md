@@ -34,6 +34,8 @@ on a loopback server and fails if the router stops serving it
 | POST | `/api/projects/{id}/revisions` | `201 { revision }` |
 | POST | `/api/projects/{id}/restore/{revisionId}` | Restored revision |
 | POST | `/api/sandbox` | Sandbox verification result |
+| GET | `/api/me` | `{ user, trial, quotas }` for the caller |
+| POST | `/api/trial` | `201 { plan: "pro", trial }`, `409` if already claimed |
 | POST | `/mcp` | Streamable HTTP MCP transport |
 
 Status codes, shared body fields and the state-migration warnings:

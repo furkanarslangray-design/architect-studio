@@ -20,14 +20,14 @@ function setup(options: { quotas?: Parameters<typeof createGate>[0]["quotas"]; m
 }
 
 describe("entitlement gate", () => {
-  it("allows 20 free generates and blocks the 21st with an upgrade", async () => {
+  it("allows 50 free generates and blocks the 51st with an upgrade", async () => {
     const { store, gate } = setup();
-    for (let index = 0; index < 20; index += 1) {
+    for (let index = 0; index < 50; index += 1) {
       expect(await gate.authorize({ userId: USER, plan: "free" }, "architect_generate")).toEqual({ ok: true });
       await gate.record(USER, "architect_generate", { requestId: `req_${index}` });
     }
     // Every allowed call wrote exactly one row.
-    expect(await store.countUsage(USER, "architect_generate", new Date(0))).toBe(20);
+    expect(await store.countUsage(USER, "architect_generate", new Date(0))).toBe(50);
 
     const blocked = await gate.authorize({ userId: USER, plan: "free" }, "architect_generate");
     expect(blocked).toEqual({
@@ -36,15 +36,22 @@ describe("entitlement gate", () => {
       tool: "architect_generate",
       plan: "free",
       action: "generate",
-      limit: 20,
-      used: 20,
+      limit: 50,
+      used: 50,
+      resetsAt: expect.any(String),
       upgrade: "pro",
       checkoutUrl: CHECKOUT,
     });
   });
 
   it("requires a plan for the sandbox on free and blocks a pro user at the pro cap", async () => {
-    const { gate } = setup({ quotas: { free: { generate: 20, reverse: 10, sandbox: 0 }, pro: { generate: 2, reverse: 1, sandbox: 1 }, team: { generate: 10, reverse: 10, sandbox: 10 } } });
+    const { gate } = setup({
+      quotas: {
+        free: { generate: 20, chat: 10, reverse: 10, sandbox: 0 },
+        pro: { generate: 2, chat: 2, reverse: 1, sandbox: 1 },
+        team: { generate: 10, chat: 10, reverse: 10, sandbox: 10 },
+      },
+    });
 
     const sandboxed = await gate.authorize({ userId: USER, plan: "free" }, "architect_sandbox");
     expect(sandboxed).toMatchObject({ ok: false, reason: "plan_required", limit: 0, upgrade: "pro" });
@@ -75,15 +82,15 @@ describe("entitlement gate", () => {
 
   it("counts the month from the ledger when the memo is cold", async () => {
     const { store, gate } = setup();
-    // Another process already used 19 calls this month.
-    for (let index = 0; index < 19; index += 1) {
+    // Another process already used 49 calls this month.
+    for (let index = 0; index < 49; index += 1) {
       await store.recordUsage({ userId: USER, tool: "architect_generate" });
     }
     expect(await gate.authorize({ userId: USER, plan: "free" }, "architect_generate")).toEqual({ ok: true });
     expect(await gate.authorize({ userId: USER, plan: "free" }, "architect_generate")).toMatchObject({
       ok: false,
       reason: "quota_exhausted",
-      used: 20,
+      used: 50,
     });
   });
 

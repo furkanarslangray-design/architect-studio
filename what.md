@@ -98,3 +98,11 @@ Batch 3–4 bittiyse: sürüm dosyaları (package.json, APP_VERSION, MCP_SERVER_
   - İstek yaşam döngüsü uçtan uca: client → app → core → packager → ZIP (`sequenceDiagram`)
 - Kurallar: `docs/architecture.md` tek referans noktası kalsın; diğer sayfalar oraya bağlansın, aynı diyagramı iki yerde tutma. Her diyagramın altına tek cümlelik açıklama. README'lere diyagram yığmak yok.
 - Doğrulama: `readme-diagrams.test.ts` kapsamı tüm Markdown'a genişlediği için yeni bloklar da `mermaid.parse` ile sınanacak — geçmeyen şema bırakma. `pnpm check:links` + typecheck + testler yeşilse `main`'e commit + push.
+
+
+## Batch 6.5 — ADR'ler + gerçek kullanım senaryoları + kullanım kılavuzu
+- **ADR dizini:** `docs/adr/` + `template.md` + indeks. Geçmişe dönük ilk kayıtlar (her biri kısa: bağlam, karar, sonuçlar, alternatifler): MCP-first + HTTP API ikilisi; şema→kod üretiminin deterministik olması (LLM yok, aynı girdi aynı SHA); SQLite/Postgres çift destekli depo ve tek süreç sınırı; OAuth 2.1 + `arch_live_*` API anahtarı ve `API_KEY_PEPPER`; kota/entitlement'ın `packages/billing` içinde tek yerde toplanması; Polar'ın faturalandırma kaynağı olması ve webhook imzası; R2/S3 içerik adresli ZIP depolama.
+- **Gerçek kullanım senaryoları:** `docs/guides/scenarios/` altında uçtan uca, çalıştırılabilir 4–6 senaryo. Her biri: amaç, ön koşul, tam komut, gerçek çıktı, üretilen dosya ağacı, "ne zaman bu senaryo" ve sık hatalar. Konular: (1) sıfırdan CLI ile proje üretimi, (2) MCP üzerinden Claude/Cursor'dan üretim, (3) mevcut koddan reverse ile mimari çıkarımı, (4) üretilen kodu yeniden üretip SHA'nın aynı çıkması (determinizm kanıtı), (5) `doctor` ile sapma tespiti + düzeltme döngüsü, (6) barındırılan modda API anahtarı → kota → `402` görme. Komutlar gerçekten koşturulacak, uydurma çıktı yazılmayacak.
+- **Kullanım kılavuzu:** `docs/guides/handbook.md` — kurulumdan ilk üretime 10 dakikalık yol, günlük iş akışı, takım içi kullanım (paylaşılan şema dosyası, sürümleme), geri alma/rollback, doküman haritası. README'den ve `docs/README.md` indeksinden bağlantı.
+- README (EN+TR): "Neden böyle" bölümü ADR dizinine, "Kullanım" bölümü senaryolara ve handbook'a bağlanacak.
+

@@ -26,10 +26,12 @@ import {
   type GateDecision,
   type GateOptions,
   type Meter,
+  type PlanQuotas,
   type PolarWebhookHandler,
   type ToolName,
 } from "@architect-studio/billing";
 import { createPostgresBillingStore, type BillingStore, type Plan } from "@architect-studio/db";
+import type { StartTrialResult, TrialState } from "@architect-studio/db";
 
 import { assertNoEphemeralFallback } from "./config";
 
@@ -42,6 +44,18 @@ export interface BillingSetup {
   authorize(who: { userId?: string; plan?: Plan }, tool: ToolName): Promise<GateDecision>;
   /** Call only after a tool succeeded. */
   record(userId: string, tool: ToolName, meta?: Record<string, unknown>): Promise<void>;
+  /**
+   * The plan that applies right now. An expired trial is downgraded to `free`
+   * on read — no cron, and data is untouched because only the plan changes.
+   */
+  planFor(userId: string, fallback?: Plan): Promise<Plan>;
+  /** `undefined` when the account is unknown; `endsAt: null` means never claimed. */
+  trial(userId: string): Promise<TrialState | undefined>;
+  startTrial(userId: string, email?: string | null): Promise<StartTrialResult>;
+  /** The monthly allowance a plan gets, exactly as the gate enforces it. */
+  quotas(plan: Plan): PlanQuotas;
+  /** The clock the trial is measured against; injectable for tests. */
+  now(): number;
   close(): Promise<void>;
 }
 
@@ -52,7 +66,12 @@ export interface BillingFromEnvOptions {
   meter?: Meter;
   /** Overrides the quota table; production reads it from the environment. */
   quotas?: GateOptions["quotas"];
+  /** Injectable clock so the trial suite can expire a trial without waiting. */
+  now?: () => number;
 }
+
+/** Card-less pro trial: two weeks, claimed once per account and per email. */
+export const TRIAL_DAYS = 14;
 
 export function createBillingFromEnv(
   env: NodeJS.ProcessEnv = process.env,
@@ -80,12 +99,15 @@ export function createBillingFromEnv(
         : {},
     );
 
+  const quotas = options.quotas ?? quotasFromEnv(env);
   const gate = createGate({
     store,
     meter,
-    quotas: options.quotas ?? quotasFromEnv(env),
+    quotas,
     checkoutUrl: env.POLAR_CHECKOUT_URL?.trim() || undefined,
   });
+
+  const now = options.now ?? Date.now;
 
   const secret = env.POLAR_WEBHOOK_SECRET?.trim();
   const handler = secret
@@ -96,6 +118,25 @@ export function createBillingFromEnv(
     handle: handler?.handle,
     authorize: (who, tool) => gate.authorize(who, tool),
     record: (userId, tool, meta) => gate.record(userId, tool, meta),
+    planFor: async (userId, fallback = "free") => {
+      try {
+        const state = await store.getPlan(userId);
+        if (!state) return fallback;
+        const trial = await store.getTrial(userId);
+        const expired = trial?.endsAt ? Date.parse(trial.endsAt) <= now() : false;
+        if (state.plan !== "free" && expired) {
+          await store.setPlan({ ...state, plan: "free", planPeriodEnd: null });
+          return "free";
+        }
+        return state.plan;
+      } catch {
+        return fallback;
+      }
+    },
+    trial: (userId) => store.getTrial(userId),
+    startTrial: (userId, email) => store.startTrial({ userId, email, days: TRIAL_DAYS, now: new Date(now()) }),
+    quotas: (plan) => quotas[plan],
+    now,
     close: async () => {
       // Meter first: a pending batch still has a pool to write through.
       await meter.close();

@@ -18,6 +18,7 @@ export const POLAR_EVENT_NAMES: Record<ToolName, string> = {
   architect_preview: "architect.preview",
   architect_validate: "architect.validate",
   architect_reverse_engineer: "architect.reverse",
+  architect_chat: "architect.chat",
   architect_sandbox: "architect.sandbox",
 };
 

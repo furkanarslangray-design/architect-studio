@@ -20,6 +20,9 @@ export function createMemoryBillingStore(): MemoryBillingStore {
   const events = new Map<string, string>();
   const plans = new Map<string, UserBillingState>();
   const usage: Array<{ userId: string; tool: string; units: number; at: Date }> = [];
+  /** One trial per account, keyed by account and by lower-cased email. */
+  const trials = new Map<string, string>();
+  const trialEmails = new Set<string>();
 
   return {
     get eventIds() {
@@ -39,6 +42,28 @@ export function createMemoryBillingStore(): MemoryBillingStore {
 
     async setPlan(state) {
       plans.set(state.userId, { ...state });
+    },
+
+    async getTrial(userId) {
+      if (!plans.has(userId)) return undefined;
+      return { endsAt: trials.get(userId) ?? null };
+    },
+
+    async startTrial(input) {
+      // Local mode has one user and no sign-in row to seed; the hosted store
+      // stays strict because its foreign key enforces the same thing.
+      if (!plans.has(input.userId)) {
+        plans.set(input.userId, { userId: input.userId, plan: "free", planPeriodEnd: null, cancelAtPeriodEnd: false });
+      }
+      const email = input.email?.trim().toLowerCase();
+      if (email && trialEmails.has(email)) return { ok: false, reason: "email_used" };
+      if (trials.has(input.userId)) return { ok: false, reason: "already_used" };
+      const now = input.now ?? new Date();
+      const endsAt = new Date(now.getTime() + (input.days ?? 14) * 24 * 60 * 60 * 1000).toISOString();
+      trials.set(input.userId, endsAt);
+      if (email) trialEmails.add(email);
+      plans.set(input.userId, { userId: input.userId, plan: "pro", planPeriodEnd: null, cancelAtPeriodEnd: false });
+      return { ok: true, endsAt };
     },
 
     async countUsage(userId, tool, since) {
@@ -62,6 +87,8 @@ export function createMemoryBillingStore(): MemoryBillingStore {
       events.clear();
       plans.clear();
       usage.length = 0;
+      trials.clear();
+      trialEmails.clear();
     },
   };
 }

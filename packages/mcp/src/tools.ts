@@ -1,4 +1,4 @@
-import { createWriteStream, mkdirSync } from "node:fs";
+import { createWriteStream, mkdirSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { storePackage, type ObjectStore } from "@architect-studio/cloud";
@@ -13,6 +13,7 @@ import { runPipeline } from "../../app/src/pipeline";
 import {
   LIMITS,
   McpToolError,
+  createConcurrencyLimiter,
   generateInputSchema,
   parseStrict,
   previewInputSchema,
@@ -64,19 +65,38 @@ export interface ToolContext {
  * A refused call, in the shape `docs/mcp.md` documents: there is no HTTP status
  * inside an MCP tool result, so the reason has to be readable by a client.
  */
+/**
+ * One refusal shape for every surface. `structuredContent` carries the whole
+ * quota decision a client needs to show a paywall: which plan, which action,
+ * the limit, the count, when it resets and where to upgrade. The text twin is
+ * for clients that render only content.
+ */
 export function paymentRequiredFailure(decision: GateDenied): ToolResult {
-  const hint = decision.checkoutUrl ? ` Upgrade: ${decision.checkoutUrl}` : "";
+  const upgradeUrl = decision.checkoutUrl;
+  const hint = upgradeUrl ? ` Upgrade: ${upgradeUrl}` : "";
   return {
     content: [{ type: "text", text: `payment_required: ${gateMessage(decision)}${hint}` }],
     isError: true,
     structuredContent: {
       code: "payment_required",
       reason: decision.reason,
-      ...(decision.checkoutUrl ? { checkoutUrl: decision.checkoutUrl } : {}),
+      ...(decision.plan ? { plan: decision.plan } : {}),
+      ...(decision.action ? { action: decision.action } : {}),
+      ...(decision.limit !== undefined ? { limit: decision.limit } : {}),
+      ...(decision.used !== undefined ? { used: decision.used } : {}),
+      ...(decision.resetsAt ? { resetsAt: decision.resetsAt } : {}),
       ...(decision.upgrade ? { upgrade: decision.upgrade } : {}),
+      ...(upgradeUrl ? { upgradeUrl, checkoutUrl: upgradeUrl } : {}),
     },
   };
 }
+
+/**
+ * Expensive work is capped process-wide: reverse scans and package builds queue
+ * rather than multiplying CPU and memory per concurrent client. A queued call
+ * is still covered by its own timeout.
+ */
+const runExpensive = createConcurrencyLimiter(LIMITS.maxConcurrentTools);
 
 export interface GenerateInput {
   idea?: string;
@@ -174,10 +194,11 @@ function summaryOf(state: ArchState, packets: Array<{ id: string; title: string;
 export async function architectGenerate(rawInput: unknown, context?: ToolContext): Promise<ToolResult> {
   try {
     const input = parseStrict(generateInputSchema, rawInput) as GenerateInput;
-    const built = await withTimeout(
-      buildFromInput(input, context),
-      LIMITS.generateTimeoutMs,
-      "architect_generate",
+    if (context?.storage && !context.userId?.trim()) {
+      throw new McpToolError("invalid_input", "Hosted storage needs an authenticated tenant.");
+    }
+    const built = await runExpensive(() =>
+      withTimeout(buildFromInput(input, context), LIMITS.generateTimeoutMs, "architect_generate"),
     );
     if (built.zip.sizeBytes > LIMITS.outputBytes) {
       throw new McpToolError("too_large", `The package exceeds the ${LIMITS.outputBytes} byte limit.`);
@@ -201,7 +222,14 @@ export async function architectGenerate(rawInput: unknown, context?: ToolContext
     const outputPath = stored ? undefined : resolveOutputPath(input.outputPath);
     if (outputPath) {
       mkdirSync(dirname(outputPath), { recursive: true });
-      await pipeline(built.zip.stream(), createWriteStream(outputPath));
+      try {
+        await pipeline(built.zip.stream(), createWriteStream(outputPath));
+      } catch (error) {
+        // An aborted write must not leave half a ZIP behind: callers would
+        // read it as a package.
+        rmSync(outputPath, { force: true });
+        throw error;
+      }
     }
     return ok({
       ...(stored
@@ -297,10 +325,12 @@ export async function architectReverseEngineer(rawInput: unknown): Promise<ToolR
     const input = parseStrict(reverseInputSchema, rawInput) as ReverseEngineerInput;
     const target = resolveReversePath(input.path);
     const options = { maxFiles: input.maxFiles, maxDepth: input.maxDepth };
-    const result = await withTimeout(
-      Promise.resolve(input.useRea === true ? repoToStateWithRea(target, options) : repoToState(target, options)),
-      LIMITS.reverseTimeoutMs,
-      "architect_reverse_engineer",
+    const result = await runExpensive(() =>
+      withTimeout(
+        Promise.resolve(input.useRea === true ? repoToStateWithRea(target, options) : repoToState(target, options)),
+        LIMITS.reverseTimeoutMs,
+        "architect_reverse_engineer",
+      ),
     );
     return ok({
       summary: summarizeReverse(result),
