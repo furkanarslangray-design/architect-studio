@@ -20,8 +20,10 @@ docker build -t architect-studio .
 docker run --rm -p 3000:3000 -v "$PWD:/workspace" architect-studio
 ```
 
-The image sets `HOST=0.0.0.0` and `REVERSE_ROOTS=/workspace`; `/api/reverse` can
-only read the mounted workspace. Production needs the variables in
+The image runs the minified `dist/server.cjs` bundle with production
+dependencies only — no TypeScript sources, no devDependencies, no source maps.
+It sets `HOST=0.0.0.0` and `REVERSE_ROOTS=/workspace`; `/api/reverse` can only
+read the mounted workspace. Production needs the variables in
 [`deployment.md`](deployment.md) — without them the process refuses to start
 under `NODE_ENV=production` instead of silently keeping state in memory.
 

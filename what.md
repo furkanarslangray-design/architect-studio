@@ -74,6 +74,12 @@ Not: gerçek Polar hesabı ve GitHub OAuth app sırları gerektirir — sırlar 
 - Çıktı güvenliği: araç yanıtlarında sır/sunucu yolu/dosya sistemi detayı sızmıyor; hata maskesi tutarlı; loglarda kimlik doğrulayıcı bilgi yok.
 - Test: fuzz girdileri, sınır aşımı, tenant dışı erişim, zaman aşımı ve iptal senaryoları; hepsi `packages/mcp/tests` altında. `docs/security/threat-model.md` güncellenecek.
 
+## Batch 3.7 — Kod karartma + HWID tabanlı deneme koruması
+- **Kod karartma (yalnız dağıtım artefaktları):** repo açık kalır, kaynak okunabilir kalır. Karartma sadece yayınlanan çıktıda: `dist` build'inde esbuild `minify` + `keepNames: false`, `sourcemap: false`, tanımlayıcı kısaltma, sabit string'lerin (upgrade URL'leri, iç endpoint yolları) tek yerde toplanması. Docker imajına kaynak/yorum sızdırmama (`pnpm deploy --prod`, `.map` yok) ve `NODE_ENV=production`'da stack trace'in istemciye dönmemesi. Tersine mühendisliği *engellemez*, maliyeti artırır — dokümanda böyle yazılacak, "güvenlik" diye sunulmayacak.
+- **HWID tabanlı deneme:** `trial_device_id` (istemciden gelen, makine parmak izi) + sunucu tarafı tuzlanmış hash (HMAC, `API_KEY_PEPPER` türevi). Kurallar: aynı HWID ikinci deneme alamaz, tek HWID'de en fazla N (2) aktif deneme, deneme bitince cihaz serbest kalır, HWID değişimi deneme süresini sıfırlamaz. Cihaz parmak izi **yalnız hash** olarak saklanır, ham değer loglanmaz; gizlilik notu `docs/security/privacy.md`'ye.
+- **Sınırı açıkça yaz:** HWID istemci tarafında üretildiği için taklit edilebilir; caydırıcıdır, kanıt değildir. Asıl koruma e-posta/ödeme tarafındaki tekrar deneme engeli + kota.
+- Testler: aynı HWID ile ikinci deneme reddi, farklı HWID ile kabul, hash'in deterministik ve tuzlu olması, süre bitince serbest kalma.
+
 ## Batch 4 — B1: Task 7 klonlama
 `packages/reverse/src/clone.ts` — üretilen mimariyi mevcut projeye uyarlama. Golden dosya testleri, `docs/reference/` sözleşmesi.
 Kabul: testler yeşil, sözleşme dokümanda.

@@ -2,7 +2,7 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createMemoryBillingStore } from "@architect-studio/billing";
+import { createMemoryBillingStore, hashDeviceId } from "@architect-studio/billing";
 import type { MemoryBillingStore } from "@architect-studio/billing";
 
 import { createApiKeyRegistry } from "../src/api-keys";
@@ -119,5 +119,95 @@ describe("pro trial", () => {
       ok: false,
       reason: "email_used",
     });
+  });
+});
+
+/**
+ * `deviceId` is optional: with it the trial is pinned to a salted hash of the
+ * device, without it the account/email rules behave exactly as before.
+ */
+describe("trial device fingerprint", () => {
+  let server: Server;
+  let baseUrl = "";
+  let store: MemoryBillingStore;
+  let billing: BillingSetup;
+  let authStore: ReturnType<typeof createMemoryAuthStore>;
+  let clock = Date.parse("2026-06-01T12:00:00Z");
+
+  const account = (suffix: number) => `${String(suffix).repeat(8)}-${String(suffix).repeat(4)}-4${String(suffix).repeat(3)}-8${String(suffix).repeat(3)}-${String(suffix).repeat(12)}`;
+
+  const tokenFor = async (userId: string) => {
+    store.seedUser(userId, "free");
+    await authStore.ensureUser(userId);
+    return (await createApiKeyRegistry({ store: authStore }).issue(userId, "device")).token;
+  };
+
+  const startTrial = (token: string, deviceId?: string) =>
+    fetch(`${baseUrl}/api/trial`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify(deviceId === undefined ? {} : { deviceId }),
+    });
+
+  beforeAll(async () => {
+    store = createMemoryBillingStore();
+    billing = createBillingFromEnv({ API_KEY_PEPPER: "test-pepper" }, { store, now: () => clock });
+    authStore = createMemoryAuthStore();
+    server = createServer({ rateLimitPerMinute: 0, billing, auth: { issuerUrl: ISSUER, store: authStore } });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+    await billing?.close();
+  });
+
+  it("hashes deterministically, salted, and never echoes the raw id", () => {
+    const first = hashDeviceId("device-abc", "pepper-one");
+    expect(first).toBe(hashDeviceId("device-abc", "pepper-one"));
+    expect(first).toMatch(/^[0-9a-f]{64}$/);
+    expect(first).not.toContain("device-abc");
+    expect(first).not.toBe(hashDeviceId("device-abc", "pepper-two"));
+    expect(first).not.toBe(hashDeviceId("device-xyz", "pepper-one"));
+  });
+
+  it("claims one trial per device and refuses the same device again", async () => {
+    const a = await tokenFor(account(1));
+    expect((await startTrial(a, "machine-1")).status).toBe(201);
+    const again = await startTrial(a, "machine-1");
+    expect(again.status).toBe(409);
+    expect(await again.json()).toMatchObject({ code: "device_used", reason: "device_used" });
+  });
+
+  it("allows a second active trial on one device and refuses a third", async () => {
+    const b = await tokenFor(account(2));
+    expect((await startTrial(b, "machine-1")).status).toBe(201);
+
+    const c = await tokenFor(account(3));
+    const third = await startTrial(c, "machine-1");
+    expect(third.status).toBe(409);
+    expect(await third.json()).toMatchObject({ code: "device_used" });
+  });
+
+  it("keeps the old behaviour when no deviceId is sent", async () => {
+    const d = await tokenFor(account(4));
+    expect((await startTrial(d)).status).toBe(201);
+    expect((await startTrial(d)).status).toBe(409);
+  });
+
+  it("does not reset the window when the device changes", async () => {
+    const b = account(2);
+    const before = await billing.trial(b);
+    const changed = await startTrial(await tokenFor(b), "machine-2");
+    expect(changed.status).toBe(409);
+    expect(await changed.json()).toMatchObject({ reason: "already_used" });
+    expect(await billing.trial(b)).toEqual(before);
+  });
+
+  it("frees the device once every trial on it expired", async () => {
+    clock += (TRIAL_DAYS + 1) * DAY_MS;
+    const e = await tokenFor(account(5));
+    expect((await startTrial(e, "machine-1")).status).toBe(201);
   });
 });

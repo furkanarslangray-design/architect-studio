@@ -34,11 +34,18 @@ export const users = pgTable(
      * expiry is what moves the account back to `free` without touching data.
      */
     trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+    /**
+     * Salted HMAC of the client-chosen device id, never the raw value. At most
+     * two trials may be active per hash; once every trial on a hash expired the
+     * hash is free again.
+     */
+    trialDeviceHash: text("trial_device_hash"),
     createdAt: createdAt(),
   },
   (table) => [
     uniqueIndex("users_github_id_key").on(table.githubId),
     index("users_email_idx").on(table.email),
+    index("users_trial_device_hash_idx").on(table.trialDeviceHash),
   ],
 );
 

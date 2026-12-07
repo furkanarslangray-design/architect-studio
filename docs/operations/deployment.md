@@ -57,8 +57,10 @@ store) aynı mesajla reddedilir.
 
 ## Kontrol listesi
 
-1. `NODE_ENV=production` ile `pnpm start` çalıştır; eksik değişkende süreç tek
-   mesajla durmalı.
+1. `NODE_ENV=production` ile imajı çalıştır (`node dist/server.cjs`); eksik
+   değişkende süreç tek mesajla durmalı. Yayınlanan bundle minified'dır ve
+   source map içermez — bu tersine mühendislik maliyetini artırır, güvenlik
+   sınırı değildir ([`../security/release-builds.md`](../security/release-builds.md)).
 2. `GET /api/health` ve `GET /api/version` yanıt versin.
 3. `POST /mcp` kimliksiz istekte `401` dönsün (asla `402`).
 4. `packages/db` migration'larını ayrı bir adımda uygula (`pnpm db:migrate`).

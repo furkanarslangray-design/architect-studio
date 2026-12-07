@@ -59,7 +59,7 @@ import { ENDPOINTS } from "./contract";
 import { createApiKeyRegistry } from "./api-keys";
 import { createAuthenticator, postgresTenantId } from "./auth";
 import { createAuthStoreFromEnv } from "./auth-store";
-import { TRIAL_DAYS, createBillingFromEnv, type BillingSetup } from "./billing";
+import { MAX_DEVICE_ID_LENGTH, TRIAL_DAYS, createBillingFromEnv, type BillingSetup } from "./billing";
 import { gateMessage, paymentRequiredBody, type ToolName } from "./billing";
 import { assertNoEphemeralFallback, assertProductionReady } from "./config";
 import { serveMcpHttp } from "./mcp-http";
@@ -489,17 +489,30 @@ export function createServer(options: ServerOptions = {}) {
         enforceRateLimit(buckets, rateLimit, clientKey(request));
         const body = await readJsonBody(request);
         const email = typeof body.email === "string" ? body.email.trim() : undefined;
-        const started = await billing.startTrial(context.userId, email);
+        // Client-chosen fingerprint: hashed with the pepper-derived salt before
+        // it is stored, and never echoed back or logged.
+        const deviceId = typeof body.deviceId === "string" ? body.deviceId.trim() : "";
+        if (deviceId.length > MAX_DEVICE_ID_LENGTH) {
+          throw new HttpError(400, { message: "Invalid device id", code: "invalid_device" });
+        }
+        const started = await billing.startTrial(context.userId, email, deviceId || null);
         if (!started.ok) {
           sendJson(response, started.reason === "unknown_user" ? 404 : 409, {
-            code: started.reason === "unknown_user" ? "not_found" : "trial_unavailable",
+            code:
+              started.reason === "unknown_user"
+                ? "not_found"
+                : started.reason === "device_used"
+                  ? "device_used"
+                  : "trial_unavailable",
             reason: started.reason,
             message:
               started.reason === "email_used"
                 ? "This email address has already used its trial."
-                : started.reason === "already_used"
-                  ? "This account has already used its trial."
-                  : "Unknown account.",
+                : started.reason === "device_used"
+                  ? "This device has already used its trial."
+                  : started.reason === "already_used"
+                    ? "This account has already used its trial."
+                    : "Unknown account.",
           });
           return;
         }

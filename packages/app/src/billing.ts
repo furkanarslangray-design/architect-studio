@@ -20,6 +20,7 @@ import {
   createPolarIngest,
   createPolarWebhookHandler,
   gateMessage,
+  hashDeviceId,
   paymentRequiredBody,
   productMapFromEnv,
   quotasFromEnv,
@@ -35,6 +36,7 @@ import type { StartTrialResult, TrialState } from "@architect-studio/db";
 
 import { assertNoEphemeralFallback } from "./config";
 
+export { MAX_DEVICE_ID_LENGTH } from "@architect-studio/billing";
 export { gateMessage, paymentRequiredBody };
 export type { GateDecision, ToolName };
 
@@ -51,7 +53,11 @@ export interface BillingSetup {
   planFor(userId: string, fallback?: Plan): Promise<Plan>;
   /** `undefined` when the account is unknown; `endsAt: null` means never claimed. */
   trial(userId: string): Promise<TrialState | undefined>;
-  startTrial(userId: string, email?: string | null): Promise<StartTrialResult>;
+  /**
+   * `deviceId` is the client-chosen fingerprint, hashed here before it reaches
+   * the store; the raw value is never persisted or logged.
+   */
+  startTrial(userId: string, email?: string | null, deviceId?: string | null): Promise<StartTrialResult>;
   /** The monthly allowance a plan gets, exactly as the gate enforces it. */
   quotas(plan: Plan): PlanQuotas;
   /** The clock the trial is measured against; injectable for tests. */
@@ -134,7 +140,14 @@ export function createBillingFromEnv(
       }
     },
     trial: (userId) => store.getTrial(userId),
-    startTrial: (userId, email) => store.startTrial({ userId, email, days: TRIAL_DAYS, now: new Date(now()) }),
+    startTrial: (userId, email, deviceId) =>
+      store.startTrial({
+        userId,
+        email,
+        days: TRIAL_DAYS,
+        now: new Date(now()),
+        deviceHash: deviceId ? hashDeviceId(deviceId, env.API_KEY_PEPPER) : null,
+      }),
     quotas: (plan) => quotas[plan],
     now,
     close: async () => {

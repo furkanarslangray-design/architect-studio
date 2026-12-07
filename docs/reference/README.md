@@ -35,8 +35,17 @@ on a loopback server and fails if the router stops serving it
 | POST | `/api/projects/{id}/restore/{revisionId}` | Restored revision |
 | POST | `/api/sandbox` | Sandbox verification result |
 | GET | `/api/me` | `{ user, trial, quotas }` for the caller |
-| POST | `/api/trial` | `201 { plan: "pro", trial }`, `409` if already claimed |
+| POST | `/api/trial` | `201 { plan: "pro", trial }`; `409` (`trial_unavailable` / `device_used`) if already claimed |
 | POST | `/mcp` | Streamable HTTP MCP transport |
+
+`POST /api/trial` takes an optional `email` and an optional client-chosen
+`deviceId`. The server keeps only a salted HMAC of the device id, refuses a
+second trial for the same account on the same device (`409 device_used`), allows
+at most two active trials per digest, frees the digest when every trial on it
+expired, and never resets a running window when the id changes. Without
+`deviceId` the account and email rules are unchanged. What is stored, and why
+the check is a deterrent rather than a boundary:
+[`../security/privacy.md`](../security/privacy.md).
 
 Status codes, shared body fields and the state-migration warnings:
 [README → HTTP API](../../README.md#http-api). OAuth discovery, `/token`,

@@ -10,7 +10,7 @@
  *    transition is a single update — no joins, no vendor round-trip.
  */
 
-import { and, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, gte, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import * as schema from "./schema";
@@ -48,12 +48,16 @@ export interface BillingStore extends UsageStore {
 /** One account's trial window; `endsAt` is null until a trial is claimed. */
 export interface TrialState {
   endsAt: string | null;
+  /** Salted device fingerprint claimed with the trial, if any. */
+  deviceHash: string | null;
 }
 
 export interface StartTrialInput {
   userId: string;
   /** Lower-cased before the uniqueness check: one trial per address. */
   email?: string | null;
+  /** Salted device fingerprint; the raw id never reaches the store. */
+  deviceHash?: string | null;
   /** Defaults to 14. */
   days?: number;
   /** Injectable clock: the suite moves time instead of sleeping. */
@@ -62,7 +66,7 @@ export interface StartTrialInput {
 
 export type StartTrialResult =
   | { ok: true; endsAt: string }
-  | { ok: false; reason: "already_used" | "email_used" | "unknown_user" };
+  | { ok: false; reason: "already_used" | "email_used" | "device_used" | "unknown_user" };
 
 export interface PostgresBillingStoreOptions {
   /** `postgres://user:pass@host:5432/db`; normally `DATABASE_URL`. */
@@ -146,13 +150,16 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
       const id = userId?.trim() ?? "";
       if (!UUID_PATTERN.test(id)) return undefined;
       const rows = await db
-        .select({ trialEndsAt: schema.users.trialEndsAt })
+        .select({
+          trialEndsAt: schema.users.trialEndsAt,
+          trialDeviceHash: schema.users.trialDeviceHash,
+        })
         .from(schema.users)
         .where(eq(schema.users.id, id))
         .limit(1);
       const row = rows[0];
       if (!row) return undefined;
-      return { endsAt: toIso(row.trialEndsAt) };
+      return { endsAt: toIso(row.trialEndsAt), deviceHash: row.trialDeviceHash ?? null };
     },
 
     async startTrial(input) {
@@ -169,11 +176,40 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
           .limit(1);
         if (claimed.length > 0) return { ok: false, reason: "email_used" };
       }
+      const deviceHash = input.deviceHash?.trim() || null;
+      if (deviceHash) {
+        const [own] = await db
+          .select({
+            trialEndsAt: schema.users.trialEndsAt,
+            trialDeviceHash: schema.users.trialDeviceHash,
+          })
+          .from(schema.users)
+          .where(eq(schema.users.id, id))
+          .limit(1);
+        if (!own) return { ok: false, reason: "unknown_user" };
+        // The same machine already claimed this account's trial.
+        if (own.trialEndsAt && own.trialDeviceHash === deviceHash) {
+          return { ok: false, reason: "device_used" };
+        }
+        const [live] = await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(schema.users)
+          .where(
+            and(
+              eq(schema.users.trialDeviceHash, deviceHash),
+              isNotNull(schema.users.trialEndsAt),
+              gt(schema.users.trialEndsAt, now),
+              ne(schema.users.id, id),
+            ),
+          );
+        // At most two live trials per fingerprint; expired ones are free.
+        if ((live?.count ?? 0) >= 2) return { ok: false, reason: "device_used" };
+      }
       // The condition on `trial_ends_at` is the race-free gate: a second
       // claimant updates no row, so concurrent requests cannot both win.
       const rows = await db
         .update(schema.users)
-        .set({ plan: "pro", planPeriodEnd: null, trialEndsAt: endsAt })
+        .set({ plan: "pro", planPeriodEnd: null, trialEndsAt: endsAt, trialDeviceHash: deviceHash })
         .where(and(eq(schema.users.id, id), isNull(schema.users.trialEndsAt)))
         .returning({ id: schema.users.id });
       if (rows.length === 0) {

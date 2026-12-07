@@ -23,6 +23,8 @@ export function createMemoryBillingStore(): MemoryBillingStore {
   /** One trial per account, keyed by account and by lower-cased email. */
   const trials = new Map<string, string>();
   const trialEmails = new Set<string>();
+  /** Salted device hash per account; the raw id never reaches this store. */
+  const trialDevices = new Map<string, string>();
 
   return {
     get eventIds() {
@@ -46,7 +48,7 @@ export function createMemoryBillingStore(): MemoryBillingStore {
 
     async getTrial(userId) {
       if (!plans.has(userId)) return undefined;
-      return { endsAt: trials.get(userId) ?? null };
+      return { endsAt: trials.get(userId) ?? null, deviceHash: trialDevices.get(userId) ?? null };
     },
 
     async startTrial(input) {
@@ -57,10 +59,26 @@ export function createMemoryBillingStore(): MemoryBillingStore {
       }
       const email = input.email?.trim().toLowerCase();
       if (email && trialEmails.has(email)) return { ok: false, reason: "email_used" };
-      if (trials.has(input.userId)) return { ok: false, reason: "already_used" };
       const now = input.now ?? new Date();
+      const deviceHash = input.deviceHash?.trim() || null;
+      if (deviceHash) {
+        // Same device, same account: the trial already on this machine.
+        if (trials.has(input.userId) && trialDevices.get(input.userId) === deviceHash) {
+          return { ok: false, reason: "device_used" };
+        }
+        // A hash may carry at most two live trials; expired ones are free.
+        let active = 0;
+        for (const [other, endsAt] of trials) {
+          if (other !== input.userId && trialDevices.get(other) === deviceHash && Date.parse(endsAt) > now.getTime()) {
+            active += 1;
+          }
+        }
+        if (active >= 2) return { ok: false, reason: "device_used" };
+      }
+      if (trials.has(input.userId)) return { ok: false, reason: "already_used" };
       const endsAt = new Date(now.getTime() + (input.days ?? 14) * 24 * 60 * 60 * 1000).toISOString();
       trials.set(input.userId, endsAt);
+      if (deviceHash) trialDevices.set(input.userId, deviceHash);
       if (email) trialEmails.add(email);
       plans.set(input.userId, { userId: input.userId, plan: "pro", planPeriodEnd: null, cancelAtPeriodEnd: false });
       return { ok: true, endsAt };
@@ -89,6 +107,7 @@ export function createMemoryBillingStore(): MemoryBillingStore {
       usage.length = 0;
       trials.clear();
       trialEmails.clear();
+      trialDevices.clear();
     },
   };
 }
