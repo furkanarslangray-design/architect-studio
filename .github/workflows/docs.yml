@@ -40,7 +40,7 @@ jobs:
       - name: Install build dependencies
         run: pnpm install --frozen-lockfile --prod
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
 
       - name: Build docs
         run: pnpm docs:build
