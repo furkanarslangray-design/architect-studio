@@ -759,15 +759,17 @@ deterministik ölçer:
 
 ```bash
 pnpm eval            # examples/evals/recordings/*.json oynat (varsayılan)
-pnpm eval --record   # yapılandırılmış modeli çağır (BYOK) ve kayıtları yenile
+pnpm eval --record < cases.json   # BYOK: vakalar stdin'de, kayıtlar stdout'ta
 pnpm eval --dir examples/evals
 ```
 
 `examples/evals/*.json` içindeki her vaka `id`, `idea` ve beklentileri (`minNodes`,
 `minEntities`, `minDecisions`) tanımlar. Rapor vaka başına geçti/kaldı, geçerli state oranı,
 deterministik motora düşme oranı (kayıt deterministik çıktıyla birebir aynıysa) ve state
-başına ortalama token verir. Eksik kayıt atlanmaz, açık hata verir. Aynı koşu `app:eval` Nx
-hedefi olarak da var.
+başına ortalama token verir. Eksik kayıt atlanmaz, açık hata verir. `--record` vakaları
+stdin'den JSON dizisi olarak alır ve satır başına bir `{"id","state"}` kaydını stdout'a
+basarlar; kayıtları `recordings/` altına operatör yazar, yani komut kendisi ne vaka dosyası
+okur ne de model yanıtını diske kaydeder. Aynı koşu `app:eval` Nx hedefi olarak da var.
 
 Altın korpus: `examples/corpus/*.json` on bir mimari state tutar (tek düğüm, 54 düğüm,
 entity'li/entity'siz, her edge protokolü, migrasyonla yükseltilen `version`'sız eski state,

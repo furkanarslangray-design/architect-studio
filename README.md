@@ -839,15 +839,17 @@ deterministically:
 
 ```bash
 pnpm eval            # replay examples/evals/recordings/*.json (default)
-pnpm eval --record   # call the configured model (BYOK) and rewrite the recordings
+pnpm eval --record < cases.json   # BYOK: cases on stdin, recordings printed to stdout
 pnpm eval --dir examples/evals
 ```
 
 Each case in `examples/evals/*.json` declares `id`, `idea` and expectations (`minNodes`,
 `minEntities`, `minDecisions`). The report lists pass/fail per case plus valid-state rate,
 fallback rate (a recording identical to the deterministic engine's output) and average
-tokens per state. A missing recording is a hard error, never a skipped case. The same run is
-available as the `app:eval` Nx target.
+tokens per state. A missing recording is a hard error, never a skipped case. `--record` takes
+case objects as a JSON array on stdin and prints one `{"id","state"}` recording per line to
+stdout; the operator writes those into `recordings/`, so the command itself reads no case file
+and saves no model answer. The same run is available as the `app:eval` Nx target.
 
 Golden corpus: `examples/corpus/*.json` holds eleven architecture states (single node, 54
 nodes, with and without entities, every edge protocol, a legacy state with no `version`
