@@ -20,6 +20,8 @@
  */
 
 import { createHash, randomBytes } from "node:crypto";
+
+import { trimTrailingSlashes } from "@architect-studio/core";
 import type { AuthClientRecord, AuthStore } from "@architect-studio/db";
 
 import { createMemoryAuthStore } from "./auth-store";
@@ -181,7 +183,7 @@ function readScopes(value: unknown): string[] {
 }
 
 export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
-  const issuerUrl = options.issuerUrl.replace(/\/+$/, "");
+  const issuerUrl = trimTrailingSlashes(options.issuerUrl);
   if (!/^https?:\/\//.test(issuerUrl)) throw new Error("OAUTH_ISSUER_URL must be an absolute http(s) URL.");
   const now = options.now ?? Date.now;
   const planForUser = options.planForUser ?? (() => "free" as Plan);

@@ -1,3 +1,5 @@
+import { trimDashes } from "./text";
+
 export function slugify(value: string): string {
   const map: Record<string, string> = {
     ç: "c",
@@ -13,14 +15,13 @@ export function slugify(value: string): string {
     Ş: "s",
     Ü: "u",
   };
-  return value
+  const normalized = value
     .split("")
     .map((char) => map[char] ?? char)
     .join("")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48) || "item";
+    .replace(/[^a-z0-9]+/g, "-");
+  return trimDashes(normalized).slice(0, 48) || "item";
 }
 
 export function padNumber(value: number, width = 3): string {

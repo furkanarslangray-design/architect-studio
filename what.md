@@ -80,6 +80,17 @@ Not: gerçek Polar hesabı ve GitHub OAuth app sırları gerektirir — sırlar 
 - **Sınırı açıkça yaz:** HWID istemci tarafında üretildiği için taklit edilebilir; caydırıcıdır, kanıt değildir. Asıl koruma e-posta/ödeme tarafındaki tekrar deneme engeli + kota.
 - Testler: aynı HWID ile ikinci deneme reddi, farklı HWID ile kabul, hash'in deterministik ve tuzlu olması, süre bitince serbest kalma.
 
+## Batch 3.8 — CodeQL: 13 yüksek uyarıyı kapat + depoya özel kod tarama yapılandırması
+- **Uyarıları gerçekten düzelt** (dismiss etme): main `63ecd9e` üzerinde 13 açık `high` CodeQL uyarısı var, çoğu `js/incomplete-multi-character-sanitization` ve `js/incomplete-sanitization`. Bilinen noktalar: `scripts/build-docs.mjs` (HTML/script temizleme ~satır 60-67), `scripts/check-links.mjs` (~64), `packages/app/src/web-search.ts` (~143), `packages/generators/src/mermaid.ts` (~24, ters bölü kaçışı), `packages/packager/src/build-package.ts` (~171 sır redaksiyonu), `packages/cloud/src/index.ts` (~52 yol parçası), `packages/validators/src/index.ts` (~480 JSON-pointer). Tam liste için `gh api repos/furkanarslangray-design/architect-studio/code-scanning/alerts?state=open&per_page=50` (token yoksa `security/code-scanning` sayfasındaki dosya:satır listesi esas).
+- **Tek yerde temizleyici:** yeni `packages/core/src/text.ts` — `escapeHtml`, `stripTags`, `redactSecrets`, `slugify`. Regex döngüsü yerine tek geçişli karakter taraması (CodeQL'in kabul ettiği biçim: `<` ve `>` karakterlerini tek tek eleyen, tekrar gerektirmeyen implementasyon). Tüm çağrı yerleri bu modüle bağlanacak; kopyala-yapıştır regex kalmayacak. Sır redaksiyonunda tek geçişli maskeleme (regex'i tekrar tekrar uygulamadan).
+- **Tarama yapılandırması (advanced setup):** `.github/workflows/codeql.yml` + `.github/codeql/codeql-config.yml`:
+  - `languages: javascript-typescript`, `build-mode: none`, `queries: security-extended` (varsayılan yerine daha kapsamlı güvenlik sorguları), `threat-model: remote_and_local`.
+  - `paths-ignore`: `docs/**`, `site/**`, `examples/**`, `evals/**`, `**/*.test.ts`, `scripts/fixtures/**` — üretilen/doküman dosyaları gürültü yapmasın.
+  - Tetik: `main` push, PR (main), haftalık cron. `permissions: security-events: write, contents: read`. `timeout-minutes: 20`, concurrency. Action sürümleri diğer workflow'larla aynı major'da.
+  - YAML'ı parse ederek doğrula. **Varsayılan (default) kurulumu kapatmayı ben yapacağım** — workflow main'e girdikten sonra; sen dokunma.
+- PR bacaklarını da bu batch'te kontrol et: açık PR kalmadıysa raporla.
+- Ek kanıt: düzeltmeler sonrası `pnpm test` + typecheck yeşil; `scripts/build-docs.mjs` davranışı aynı kalsın (docs:build 33 sayfa, check:links temiz).
+
 ## Batch 4 — B1: Task 7 klonlama
 `packages/reverse/src/clone.ts` — üretilen mimariyi mevcut projeye uyarlama. Golden dosya testleri, `docs/reference/` sözleşmesi.
 Kabul: testler yeşil, sözleşme dokümanda.

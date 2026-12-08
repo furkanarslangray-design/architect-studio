@@ -2,11 +2,13 @@
  * Personal API keys: `arch_live_` + 32 random bytes in unpadded base64url.
  *
  * The plaintext token exists exactly once, in the response that issues it. Only
- * `sha256` hex and a 12-character prefix reach storage, so a database dump gives
- * an attacker nothing usable and an operator can still tell two keys apart.
+ * a scrypt digest and a 12-character prefix reach storage, so a database dump
+ * gives an attacker nothing usable and an operator can still tell two keys
+ * apart. The digest is deterministic: its salt is derived from the prefix, so
+ * verification needs no extra column.
  */
 
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 export const API_KEY_PREFIX = "arch_live_";
 export const API_KEY_BYTES = 32;
@@ -24,8 +26,57 @@ export interface IssuedApiKey {
   tokenHash: string;
 }
 
+const HASH_SCHEME = "scrypt";
+const HASH_N = 8192;
+const HASH_R = 8;
+const HASH_P = 1;
+const HASH_KEY_BYTES = 32;
+const HASH_MAX_MEM = 64 * 1024 * 1024;
+const SALT_LABEL = "architect-studio/api-key/v1";
+
+/** Deterministic per-key salt: the public 12-character prefix, domain-separated. */
+function keySalt(token: string): Buffer {
+  return createHash("sha256").update(`${SALT_LABEL}:${token.slice(0, API_KEY_PREFIX_LENGTH)}`).digest();
+}
+
+/**
+ * A deliberately slow digest. API keys carry 256 bits of entropy, so the cost
+ * is not about guessing the token — it is about making a stolen digest set
+ * expensive to attack at all, and about keeping a fast-hash shape out of the
+ * codebase.
+ */
 export function hashApiKey(token: string): string {
-  return createHash("sha256").update(token, "utf8").digest("hex");
+  const salt = keySalt(token);
+  const digest = scryptSync(token, salt, HASH_KEY_BYTES, {
+    N: HASH_N,
+    r: HASH_R,
+    p: HASH_P,
+    maxmem: HASH_MAX_MEM,
+  });
+  return `${HASH_SCHEME}$${HASH_N}$${HASH_R}$${HASH_P}$${salt.toString("hex")}$${digest.toString("hex")}`;
+}
+
+interface ParsedKeyHash {
+  n: number;
+  r: number;
+  p: number;
+  salt: Buffer;
+  digest: Buffer;
+}
+
+function parseKeyHash(stored: string): ParsedKeyHash | undefined {
+  const parts = stored.split("$");
+  if (parts.length !== 6 || parts[0] !== HASH_SCHEME) return undefined;
+  const [, rawN, rawR, rawP, rawSalt, rawDigest] = parts;
+  const n = Number(rawN);
+  const r = Number(rawR);
+  const p = Number(rawP);
+  // Bounds keep a corrupted row from asking for unbounded work.
+  if (!Number.isSafeInteger(n) || n < 1024 || n > 1 << 20) return undefined;
+  if (!Number.isSafeInteger(r) || r < 1 || r > 32) return undefined;
+  if (!Number.isSafeInteger(p) || p < 1 || p > 16) return undefined;
+  if (!/^[0-9a-f]{64}$/.test(rawSalt) || !/^[0-9a-f]{64}$/.test(rawDigest)) return undefined;
+  return { n, r, p, salt: Buffer.from(rawSalt, "hex"), digest: Buffer.from(rawDigest, "hex") };
 }
 
 export function issueApiKey(): IssuedApiKey {
@@ -53,10 +104,15 @@ export function redactApiKey(token: string): string {
  */
 export function verifyApiKey(token: string, storedHash: string): boolean {
   if (!isApiKeyFormat(token)) return false;
-  const expected = Buffer.from(storedHash, "hex");
-  const actual = Buffer.from(hashApiKey(token), "hex");
-  if (expected.length !== actual.length || expected.length === 0) return false;
-  return timingSafeEqual(expected, actual);
+  const parsed = parseKeyHash(storedHash);
+  if (!parsed) return false;
+  const actual = scryptSync(token, parsed.salt, HASH_KEY_BYTES, {
+    N: parsed.n,
+    r: parsed.r,
+    p: parsed.p,
+    maxmem: HASH_MAX_MEM,
+  });
+  return actual.length === parsed.digest.length && timingSafeEqual(parsed.digest, actual);
 }
 
 export interface LastUsedTracker {

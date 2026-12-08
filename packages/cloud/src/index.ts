@@ -11,7 +11,7 @@
  * sqlite/memory deployment and every offline test never load it.
  */
 
-import { LruCache } from "@architect-studio/core";
+import { LruCache, trimTrailingSlashes } from "@architect-studio/core";
 
 export interface ObjectStore {
   put(
@@ -209,7 +209,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): ObjectStore
     maxEntries: options.maxEntries ?? MEMORY_MAX_ENTRIES,
     now: options.now,
   });
-  const baseUrl = (options.baseUrl ?? "memory://packages").replace(/\/+$/, "");
+  const baseUrl = trimTrailingSlashes(options.baseUrl ?? "memory://packages");
 
   return {
     async put(key, body, putOptions) {

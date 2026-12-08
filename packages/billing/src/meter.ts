@@ -134,9 +134,11 @@ export function createMeter(options: MeterOptions = {}): Meter {
 /**
  * Polar's `events.ingest`. Loaded through `require` for the same reason the
  * webhook helper is: the SDK only resolves its entry point through `exports`.
+ * v1 of the SDK moved `createPolar` to the dated subpath; the root export no
+ * longer has it, so requiring the root crashed every boot with a token set.
  */
 export function createPolarIngest(accessToken: string): MeterIngest {
-  const sdk = require("@polar-sh/sdk") as {
+  const sdk = require("@polar-sh/sdk/2026-10") as {
     createPolar: (token: string) => {
       events: { ingest: (input: { events: MeterEvent[] }) => Promise<unknown> };
     };

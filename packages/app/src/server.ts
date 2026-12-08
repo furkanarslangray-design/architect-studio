@@ -1020,7 +1020,13 @@ export function startServer(
   });
 }
 
-if (require.main === module) {
+// The production bundle is ESM, where neither `require` nor `module` exists;
+// `packages/app/src/main.ts` calls `startServer()` there instead.
+function isEntryModule(): boolean {
+  return typeof require !== "undefined" && typeof module !== "undefined" && require.main === module;
+}
+
+if (isEntryModule()) {
   startServer();
 }
 

@@ -1,3 +1,5 @@
+import { stripTags } from "@architect-studio/core";
+
 export type SearchProvider = "auto" | "tavily" | "brave" | "duckduckgo";
 
 export interface WebSearchResultItem {
@@ -140,7 +142,7 @@ export async function webSearch(query: string, options: WebSearchOptions = {}): 
       results: raw.slice(0, maxResults).map((item: any) => ({
         title: String(item?.title ?? "Result"),
         url: String(item?.url ?? ""),
-        snippet: String(item?.description ?? "").replace(/<[^>]+>/g, "").slice(0, 600),
+        snippet: stripTags(String(item?.description ?? "")).slice(0, 600),
       })),
     };
   }

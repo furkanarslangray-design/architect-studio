@@ -44,4 +44,4 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
 
 # No tsx, no TypeScript sources, no devDependencies: just the bundle and the
 # production dependency tree.
-CMD ["node", "dist/server.cjs"]
+CMD ["node", "dist/server.js"]

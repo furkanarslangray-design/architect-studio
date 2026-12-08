@@ -12,6 +12,7 @@ import {
   type Protocol,
 } from "@architect-studio/core";
 import type { Locale } from "@architect-studio/core";
+import { trimTrailingSlashes } from "@architect-studio/core";
 import { extractJson } from "./llm";
 
 /**
@@ -222,7 +223,7 @@ function looksLikeFieldAddition(message: string, entity: Entity): boolean {
   if (FIELD_WORDS.test(message)) return true;
   // A concrete identifier plus an explicit type also reads as a field even
   // without the word "alan": "Order'a priorityCount int ekle".
-  if (/([A-Za-z_][A-Za-z0-9_]*)\s+(?:int|integer|string|text|decimal|float|boolean|bool|datetime|date|uuid|json|number)\b/i.test(message)) {
+  if (/([A-Za-z_][A-Za-z0-9_]{0,63})\s+(?:int|integer|string|text|decimal|float|boolean|bool|datetime|date|uuid|json|number)\b/i.test(message)) {
     return true;
   }
   const candidate = extractFieldName(message, entity);
@@ -658,7 +659,7 @@ async function applyLlm(
   message: string,
   options: Required<Pick<ChatOptions, "apiKey">> & ChatOptions,
 ): Promise<{ state: ArchState; reply: string }> {
-  const endpoint = `${(options.baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/, "")}/chat/completions`;
+  const endpoint = `${trimTrailingSlashes(options.baseUrl ?? "https://api.openai.com/v1")}/chat/completions`;
   const fetchImpl = options.fetchImpl ?? fetch;
   const model = options.model ?? "gpt-4o-mini";
   const controller = new AbortController();

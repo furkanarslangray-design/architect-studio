@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
-import { LruCache, validateState } from "@architect-studio/core";
+import { LruCache, trimDashes, validateState } from "@architect-studio/core";
 import { sanitizeState, type ArchEdge, type ArchNode, type ArchState, type Decision, type Entity, type NodeKind } from "@architect-studio/core";
 import { analyzeWithRea, type ReaAnalysis, type ReaFinding, type ReaOptions } from "./rea";
 import { digestContents, fingerprintKey, isReverseCacheEnabled, readCache, reverseCacheDir, writeCache } from "./cache";
@@ -173,9 +173,8 @@ function slug(value: string): string {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return normalized || "node";
+    .replace(/[^a-z0-9]+/g, "-");
+  return trimDashes(normalized) || "node";
 }
 
 const TECH_RULES: Array<{

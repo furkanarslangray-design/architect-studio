@@ -1,5 +1,5 @@
 import type { ArchState } from "@architect-studio/core";
-import { safeParseState, sanitizeState } from "@architect-studio/core";
+import { safeParseState, sanitizeState, trimTrailingSlashes } from "@architect-studio/core";
 import { validateState } from "@architect-studio/core";
 import { demoState } from "./demo";
 
@@ -18,7 +18,7 @@ Rules: at least 2 nodes; ids are unique; every edge points to existing node ids;
 export async function ideaToState(idea: string, options: LlmOptions = {}): Promise<ArchState> {
   if (options.demo || !options.apiKey) return demoState(idea);
 
-  const endpoint = `${(options.baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/, "")}/chat/completions`;
+  const endpoint = `${trimTrailingSlashes(options.baseUrl ?? "https://api.openai.com/v1")}/chat/completions`;
   const fetchImpl = options.fetchImpl ?? fetch;
   const model = options.model ?? "gpt-4o-mini";
 

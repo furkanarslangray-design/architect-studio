@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const outfile = resolve(root, "dist", "server.cjs");
+const outfile = resolve(root, "dist", "server.js");
 
 const workspacePrefix = "@architect-studio/";
 
@@ -40,11 +40,11 @@ await rm(resolve(root, "dist"), { recursive: true, force: true });
 await mkdir(resolve(root, "dist"), { recursive: true });
 
 await build({
-  entryPoints: [resolve(root, "packages/app/src/server.ts")],
+  entryPoints: [resolve(root, "packages/app/src/main.ts")],
   outfile,
   bundle: true,
   platform: "node",
-  format: "cjs",
+  format: "esm",
   target: "node24",
   // Production only: no names, no maps, no comments.
   minify: true,
@@ -54,6 +54,11 @@ await build({
   // npm dependencies stay external and come from the image's prod install.
   external: Object.keys(pkg.dependencies ?? {}),
   plugins: [workspacePackages],
+  // A few dependencies are only reachable through a dynamic `require()`
+  // (`node:sqlite` for the local store). Give the ESM bundle a real one.
+  banner: {
+    js: 'import { createRequire as __architectCreateRequire } from "node:module"; const require = __architectCreateRequire(import.meta.url);',
+  },
   logLevel: "info",
 });
 

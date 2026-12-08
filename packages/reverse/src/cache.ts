@@ -83,14 +83,20 @@ export function fingerprintKey(entries: FingerprintEntry[], options: CacheKeyOpt
  * keeps a warm run to a single stat walk.
  */
 export function isContentRelevant(relativePath: string): boolean {
-  return (
-    /(^|\/)package\.json$/.test(relativePath) ||
-    /\.prisma$/.test(relativePath) ||
-    /(^|\/)(docker-)?compose[\w.-]*\.ya?ml$/i.test(relativePath) ||
-    /(^|\/)(adr|decisions)\/.*\.md$/i.test(relativePath) ||
-    /(^|\/)\.env\.example$/.test(relativePath) ||
-    /(^|\/)Dockerfile$/i.test(relativePath)
-  );
+  // Segments instead of anchored regexes: a path with thousands of `/adr/`
+  // pieces cannot backtrack, and the rule stays readable.
+  const segments = relativePath.split(/[\\/]+/).filter(Boolean);
+  const name = (segments[segments.length - 1] ?? "").toLowerCase();
+  const parent = (segments[segments.length - 2] ?? "").toLowerCase();
+  if (!name) return false;
+  if (name === "package.json") return true;
+  if (name.endsWith(".prisma")) return true;
+  if (name === "dockerfile") return true;
+  if (relativePath.endsWith("/.env.example") || name === ".env.example") return true;
+  if (name.startsWith("compose") || name.startsWith("docker-compose")) {
+    if (name.endsWith(".yml") || name.endsWith(".yaml")) return true;
+  }
+  return (parent === "adr" || parent === "decisions") && name.endsWith(".md");
 }
 
 /** Reads and hashes up to `CACHE_CONTENT_BUDGET_BYTES` of relevant file content. */

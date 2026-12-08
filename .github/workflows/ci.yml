@@ -116,11 +116,12 @@ jobs:
         run: |
           docker run --rm --entrypoint sh architect-studio:ci -c '
             set -eu
-            test -f /app/dist/server.cjs
+            test -f /app/dist/server.js
             test ! -d /app/packages
             test ! -d /app/scripts
-            if find /app -name "*.map" | grep -q .; then
-              echo "source map found in the image" >&2; find /app -name "*.map" >&2; exit 1
+            # npm packages ship their own maps; ours must not.
+            if find /app/dist /app/packages -name "*.map" 2>/dev/null | grep -q .; then
+              echo "source map found in the image" >&2; exit 1
             fi
             if find /app/dist -name "*.ts" | grep -q .; then
               echo "TypeScript source found under /app/dist" >&2; exit 1

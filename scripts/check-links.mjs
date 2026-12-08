@@ -13,6 +13,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
+import { headingSlug } from "./text.mjs";
+
 const root = process.cwd();
 const SKIP_DIRS = new Set([
   "node_modules",
@@ -59,22 +61,11 @@ function stripCodeBlocks(text) {
   return out;
 }
 
-/** GitHub-style heading slug, close enough for this repository's headings. */
-function slug(text) {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/<[^>]*>/g, "")
-    .replace(/`/g, "")
-    .replace(/[^\p{L}\p{N}\s_-]/gu, "")
-    .replace(/\s+/g, "-");
-}
-
 function headingSlugs(file) {
   const slugs = new Set();
   for (const line of stripCodeBlocks(readFileSync(file, "utf8"))) {
     const match = HEADING.exec(line);
-    if (match) slugs.add(slug(match[2]));
+    if (match) slugs.add(headingSlug(match[2]));
   }
   return slugs;
 }
