@@ -104,11 +104,29 @@ export function validateArtifacts(files: Record<string, string>, options: Valida
     }
   });
 
+  // A linear scan of the datasource block: a lazy `[\s\S]*?` regex over an
+  // arbitrary schema degenerates on adversarial input (many `{` one after the
+  // other), so the block is located with indexOf and each line is matched on
+  // its own.
+  function prismaDatasourceProvider(schema: string): string | undefined {
+    const start = schema.indexOf("datasource db");
+    if (start < 0) return undefined;
+    const open = schema.indexOf("{", start);
+    if (open < 0) return undefined;
+    const close = schema.indexOf("}", open + 1);
+    if (close < 0) return undefined;
+    for (const line of schema.slice(open + 1, close).split("\n")) {
+      const match = /^\s*provider\s*=\s*"([^"]+)"/.exec(line);
+      if (match) return match[1];
+    }
+    return undefined;
+  }
+
   check("prisma/schema.prisma", () => {
     const prisma = files["prisma/schema.prisma"] ?? "";
     if (!prisma.includes("datasource db")) throw new Error("missing datasource block");
     if (!prisma.includes("generator client")) throw new Error("missing generator block");
-    const provider = /datasource\s+db\s*\{[\s\S]*?provider\s*=\s*"([^"]+)"/.exec(prisma)?.[1];
+    const provider = prismaDatasourceProvider(prisma);
     if (!provider || !PRISMA_PROVIDERS.has(provider)) {
       throw new Error(`unsupported or missing Prisma provider: ${provider ?? "none"}`);
     }

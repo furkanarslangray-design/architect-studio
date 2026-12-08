@@ -15,10 +15,32 @@ const SYSTEM_PROMPT = `You are an AI principal architect. Return ONLY a JSON obj
 {"version":1,"nodes":[{"id":"string","kind":"service|database|queue|external|ui","name":"string","props":{}}],"edges":[{"id":"string","from":"string","to":"string","protocol":"http|grpc|event|sql"}],"decisions":[{"id":"string","title":"string","context":"string","decision":"string","alternatives":["string"]}],"entities":[{"id":"string","name":"string","description":"string","serviceId":"node id","databaseId":"node id","fields":[{"name":"string","type":"string|text|int|float|decimal|boolean|datetime|date|uuid|json","required":true,"unique":false,"primary":false}],"relations":[{"target":"entity id","field":"optional foreign key column"}]}]}
 Rules: at least 2 nodes; ids are unique; every edge points to existing node ids; no cycles; add one decision for each major technology choice. Model the real domain: 1-4 entities with the fields the implementation needs, attach each entity to its owning service and its database, mark exactly one primary field per entity, and declare relations instead of duplicating foreign keys.`;
 
+/**
+ * Validates the configured base URL before anything is sent: only absolute
+ * http(s) URLs without embedded credentials are accepted, and the request path
+ * is fixed here instead of being taken from the value.
+ */
+function chatCompletionsEndpoint(baseUrl: string | undefined): string {
+  const raw = trimTrailingSlashes((baseUrl ?? "https://api.openai.com/v1").trim());
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error("LLM baseUrl must be an absolute http(s) URL");
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("LLM baseUrl must use http or https");
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error("LLM baseUrl must not embed credentials");
+  }
+  return `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}/chat/completions`;
+}
+
 export async function ideaToState(idea: string, options: LlmOptions = {}): Promise<ArchState> {
   if (options.demo || !options.apiKey) return demoState(idea);
 
-  const endpoint = `${trimTrailingSlashes(options.baseUrl ?? "https://api.openai.com/v1")}/chat/completions`;
+  const endpoint = chatCompletionsEndpoint(options.baseUrl);
   const fetchImpl = options.fetchImpl ?? fetch;
   const model = options.model ?? "gpt-4o-mini";
 

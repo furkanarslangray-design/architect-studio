@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { updateTextFile, writeTextOutcome } from "@architect-studio/core";
 
 /**
  * `architect init` — wires an existing repository to the MCP server.
@@ -137,49 +138,35 @@ function applyFile(
   const relative = file.path;
   const content = file.path.endsWith(".json") ? `${file.content.trimEnd()}\n` : file.content;
 
-  if (!existsSync(absolute)) {
-    mkdirSync(dirname(absolute), { recursive: true });
-    writeFileSync(absolute, content);
-    result.written.push(relative);
-    return;
-  }
-
-  const current = readFileSync(absolute, "utf8");
-  if (current === content) {
-    result.unchanged.push(relative);
-    return;
-  }
-  if (!force) {
-    result.skipped.push(relative);
-    return;
-  }
-  writeFileSync(absolute, content);
-  result.updated.push(relative);
+  mkdirSync(dirname(absolute), { recursive: true });
+  const outcome = writeTextOutcome(absolute, content, { overwrite: force });
+  if (outcome === "created") result.written.push(relative);
+  else if (outcome === "updated") result.updated.push(relative);
+  else if (outcome === "unchanged") result.unchanged.push(relative);
+  else result.skipped.push(relative);
 }
 
 /** AGENTS.md is co-owned: only the marker block is ours to rewrite. */
 function applyAgentsFile(root: string, block: string, result: InitResult): void {
   const absolute = join(root, "AGENTS.md");
   const relative = "AGENTS.md";
-
-  if (!existsSync(absolute)) {
-    writeFileSync(absolute, `${block}\n`);
-    result.written.push(relative);
-    return;
-  }
-
-  const current = readFileSync(absolute, "utf8");
   const pattern = new RegExp(`${MARKER_START}[\\s\\S]*?${MARKER_END}`, "m");
-  const next = pattern.test(current)
-    ? current.replace(pattern, block)
-    : `${current.trimEnd()}\n\n${block}\n`;
 
-  if (next === current) {
-    result.unchanged.push(relative);
-    return;
+  try {
+    const outcome = updateTextFile(absolute, (current) =>
+      pattern.test(current) ? current.replace(pattern, block) : `${current.trimEnd()}\n\n${block}\n`,
+    );
+    if (outcome === "unchanged") result.unchanged.push(relative);
+    else result.updated.push(relative);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException | undefined)?.code !== "ENOENT") throw error;
+    // The file does not exist yet: create it exclusively, so a file created by
+    // another process between the two calls is never overwritten.
+    const outcome = writeTextOutcome(absolute, `${block}\n`, { overwrite: false });
+    if (outcome === "created" || outcome === "updated") result.written.push(relative);
+    else if (outcome === "unchanged") result.unchanged.push(relative);
+    else result.skipped.push(relative);
   }
-  writeFileSync(absolute, next);
-  result.updated.push(relative);
 }
 
 export function initProject(options: InitOptions = {}): InitResult {

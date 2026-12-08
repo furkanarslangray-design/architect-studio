@@ -351,7 +351,14 @@ export function parseAsarHeader(buffer: Buffer): { fileCount: number; names: str
   }
 }
 
-const BUNDLE_SIGNATURES: Array<{ pattern: RegExp; title: string; category: ReaCategory; confidence: number }> = [
+const BUNDLE_SIGNATURES: Array<{
+  /** Bundle signature; either a pattern or literal needles to look for. */
+  pattern?: RegExp;
+  needles?: string[];
+  title: string;
+  category: ReaCategory;
+  confidence: number;
+}> = [
   { pattern: /__NEXT_DATA__|__next_f/, title: "Next.js bundle", category: "framework", confidence: 0.85 },
   { pattern: /webpackJsonp|__webpack_require__/, title: "Webpack bundle", category: "framework", confidence: 0.8 },
   { pattern: /vite\/client|__vite__/, title: "Vite bundle", category: "framework", confidence: 0.75 },
@@ -359,7 +366,7 @@ const BUNDLE_SIGNATURES: Array<{ pattern: RegExp; title: string; category: ReaCa
   { pattern: /__VUE__|createApp\(/, title: "Vue application", category: "framework", confidence: 0.7 },
   { pattern: /svelte/, title: "Svelte application", category: "framework", confidence: 0.6 },
   { pattern: /firebase(?:app|io)?\.com|firebaseConfig/, title: "Firebase backend", category: "integration", confidence: 0.7 },
-  { pattern: /stripe\.com\/v1|js\.stripe\.com/, title: "Stripe payments", category: "integration", confidence: 0.8 },
+  { needles: ["stripe.com/v1", "js.stripe.com"], title: "Stripe payments", category: "integration", confidence: 0.8 },
   { pattern: /supabase\.co/, title: "Supabase backend", category: "integration", confidence: 0.7 },
   { pattern: /graphql/i, title: "GraphQL API", category: "architecture", confidence: 0.55 },
   { pattern: /socket\.io|WebSocket\(/, title: "Realtime WebSocket transport", category: "messaging", confidence: 0.6 },
@@ -460,11 +467,19 @@ export function staticReaAnalysis(root: string, options: ReaOptions = {}): ReaAn
     const text = buffer.toString("utf8");
     const matchedTitles = new Set<string>();
     for (const signature of BUNDLE_SIGNATURES) {
-      if (!signature.pattern.test(text)) continue;
+      // Literal needles are used where the old pattern was a host name: a
+      // substring is exact, and no regular expression can drift into matching
+      // a host that merely contains the name.
+      const matched = signature.needles
+        ? signature.needles.some((needle) => text.includes(needle))
+        : (signature.pattern?.test(text) ?? false);
+      if (!matched) continue;
       matchedTitles.add(signature.title);
       findings.push(
         finding(signature.category, signature.title, `Signature found in ${entry.relativePath}.`, signature.confidence, [
-          note(entry.relativePath, { snippet: signature.pattern.source.slice(0, 64) }),
+          note(entry.relativePath, {
+            snippet: signature.needles ? signature.needles.join(" | ") : (signature.pattern?.source ?? "").slice(0, 64),
+          }),
         ]),
       );
     }

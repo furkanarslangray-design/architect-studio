@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -152,6 +152,18 @@ describe("initProject", () => {
     expect(result.notes.join(" ")).toContain("Freebuff");
     expect(existsSync(join(root, "opencode.json"))).toBe(false);
     expect(existsSync(join(root, ".architect", "config.json"))).toBe(true);
+  });
+
+  it("refuses to follow a symlink instead of overwriting its target", () => {
+    const outside = mkdtempSync(join(tmpdir(), "architect-init-outside-"));
+    const target = join(outside, "config.json");
+    writeFileSync(target, "{}\n");
+    mkdirSync(join(root, ".architect"), { recursive: true });
+    symlinkSync(target, join(root, ".architect", "config.json"));
+
+    expect(() => initProject({ root, installDir, force: true })).toThrow(/symlink/);
+    expect(readFileSync(target, "utf8")).toBe("{}\n");
+    rmSync(outside, { recursive: true, force: true });
   });
 
   it("rejects unknown clients and non-directory targets", () => {

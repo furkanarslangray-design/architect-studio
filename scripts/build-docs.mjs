@@ -829,15 +829,27 @@ function serve(port = 4173) {
       response.writeHead(403).end("forbidden");
       return;
     }
-    try {
-      if (statSync(path).isDirectory()) path = join(path, "index.html");
-    } catch {
-      // fall through to the 404 page
+    // Read without a preceding exists/stat check: opening the file is the only
+    // reliable test, and it keeps the bytes that are served identical to the
+    // bytes that were found. A directory reports EISDIR, a missing page ENOENT.
+    let body;
+    let filePath = path;
+    for (const candidate of [path, join(path, "index.html")]) {
+      try {
+        body = readFileSync(candidate);
+        filePath = candidate;
+        break;
+      } catch {
+        // try the index page, then fall through to the 404 page
+      }
     }
-    if (!existsSync(path)) path = join(OUT, "404.html");
-    const status = path.endsWith("404.html") ? 404 : 200;
-    response.writeHead(status, { "content-type": types[extname(path)] ?? "application/octet-stream" });
-    response.end(readFileSync(path));
+    if (!body) {
+      filePath = join(OUT, "404.html");
+      body = readFileSync(filePath);
+    }
+    const status = filePath === join(OUT, "404.html") ? 404 : 200;
+    response.writeHead(status, { "content-type": types[extname(filePath)] ?? "application/octet-stream" });
+    response.end(body);
   });
   server.listen(port, "127.0.0.1", () => {
     console.log(`docs: serving http://127.0.0.1:${port}/ (PID ${process.pid})`);

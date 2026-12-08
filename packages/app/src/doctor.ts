@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { validateState } from "@architect-studio/core";
+import { validateState, writeTextOutcome } from "@architect-studio/core";
 import { parseState, type ArchState } from "@architect-studio/core";
 import { repoToState } from "@architect-studio/reverse";
 
@@ -191,7 +191,9 @@ export function doctorProject(options: DoctorOptions = {}): DoctorReport {
 
   if (options.write) {
     mkdirSync(dirname(statePath), { recursive: true });
-    writeFileSync(statePath, `${JSON.stringify(current, null, 2)}\n`);
+    // Opened once and rewritten through that descriptor: no exists/read/write
+    // window in which the path could be swapped for another file.
+    writeTextOutcome(statePath, `${JSON.stringify(current, null, 2)}\n`, { overwrite: true });
     report.written = statePath;
     report.saved = report.current;
     report.notes.push("Wrote the analysed state; run doctor again to check for drift.");

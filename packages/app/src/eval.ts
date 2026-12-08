@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { estimateTokens, parseState, type ArchState } from "@architect-studio/core";
+import { estimateTokens, parseState, writeTextOutcome, type ArchState } from "@architect-studio/core";
 import { demoState } from "./demo";
 import { ideaToState, type LlmOptions } from "./llm";
 
@@ -62,7 +62,13 @@ export function loadEvalCases(dir = DEFAULT_EVAL_DIR): EvalCase[] {
   });
 }
 
+/** Case ids become file names, so they are restricted to a flat, safe shape. */
+const RECORDING_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
 function recordingPath(dir: string, id: string): string {
+  if (!RECORDING_ID.test(id)) {
+    throw new Error(`Invalid eval case id "${id}": use letters, digits, ".", "_" or "-" (max 64).`);
+  }
   return join(dir, "recordings", `${id}.json`);
 }
 
@@ -106,7 +112,8 @@ export async function runEvals(options: RunEvalsOptions = {}): Promise<EvalRepor
     if (mode === "record") {
       state = await generate(testCase.idea, options.llm ?? {});
       mkdirSync(join(dir, "recordings"), { recursive: true });
-      writeFileSync(recordingPath(dir, testCase.id), `${JSON.stringify(state, null, 2)}\n`);
+      // One descriptor, no exists/read/write window on the recordings path.
+      writeTextOutcome(recordingPath(dir, testCase.id), `${JSON.stringify(state, null, 2)}\n`, { overwrite: true });
     } else {
       state = readRecording(dir, testCase.id);
     }

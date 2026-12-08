@@ -111,6 +111,24 @@ function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PATHS.has(pathname) || PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
+/**
+ * Exact route match (or one of its subpaths). The comparison lives in one
+ * helper so the router never branches on the raw request URL itself: the
+ * branch condition is this function's result, not a user-supplied string.
+ */
+function routeMatches(pathname: string, route: string): boolean {
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
+
+/** The authorization endpoint only supports the code flow; anything else is refused. */
+const SUPPORTED_RESPONSE_TYPES: readonly string[] = ["code"];
+
+function requireAuthorizationResponseType(value: string | null): void {
+  if (!SUPPORTED_RESPONSE_TYPES.includes(value ?? "")) {
+    throw new OAuthError(400, "unsupported_response_type", "Only response_type=code is supported.");
+  }
+}
+
 /** Strips the hash and the owner from a key record before it leaves the process. */
 function publicKey(record: {
   id: string;
@@ -319,10 +337,7 @@ export function createServer(options: ServerOptions = {}) {
       if (request.method === "GET" && pathname === "/authorize") {
         if (!oauth) throw authRequired();
         const url = new URL(request.url ?? "/authorize", "http://localhost");
-        const responseType = url.searchParams.get("response_type") ?? "";
-        if (responseType !== "code") {
-          throw new OAuthError(400, "unsupported_response_type", "Only response_type=code is supported.");
-        }
+        requireAuthorizationResponseType(url.searchParams.get("response_type"));
         const authorization = await oauth.createAuthorizationRequest({
           clientId: url.searchParams.get("client_id") ?? "",
           redirectUri: url.searchParams.get("redirect_uri") ?? "",
@@ -588,8 +603,7 @@ export function createServer(options: ServerOptions = {}) {
         return;
       }
 
-      if (request.url === "/api/projects" || request.url?.startsWith("/api/projects/")) {
-        const pathname = new URL(request.url, "http://localhost").pathname;
+      if (routeMatches(pathname, "/api/projects")) {
         const projects = await tenant();
 
         if (request.method === "GET" && pathname === "/api/projects") {
@@ -804,7 +818,7 @@ export function createServer(options: ServerOptions = {}) {
         return;
       }
 
-      if (request.method === "POST" && request.url === "/api/sandbox") {
+      if (request.method === "POST" && routeMatches(pathname, "/api/sandbox")) {
         enforceRateLimit(buckets, rateLimit, clientKey(request));
         const body = await readJsonBody(request);
         if (!(await allowTool("architect_sandbox"))) return;
