@@ -1,5 +1,5 @@
 import { createServer, type Server } from "node:http";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -68,14 +68,19 @@ describe("eval record mode over HTTP", () => {
         JSON.stringify({ id: "stub", idea: "Postgres API", expect: { minNodes: 2, minEntities: 1 } }),
       );
       const recorded = await runEvals({
-        dir,
         mode: "record",
+        cases: [{ id: "stub", idea: "Postgres API", expect: { minNodes: 2, minEntities: 1 } }],
         llm: { apiKey: "test-key", baseUrl, model: "stub-model" },
       });
       expect(recorded.failed).toBe(0);
       expect(requests).toBe(1);
-      const saved = JSON.parse(readFileSync(join(dir, "recordings", "stub.json"), "utf8"));
-      expect(saved.entities[0].name).toBe("Order");
+      const saved = recorded.recordings?.[0]?.state;
+      expect(saved?.entities[0].name).toBe("Order");
+
+      // Persisting the returned recording is the caller's job.
+      mkdirSync(join(dir, "recordings"), { recursive: true });
+      writeFileSync(join(dir, "recordings", "stub.json"), `${JSON.stringify(saved, null, 2)}\n`);
+      expect(JSON.parse(readFileSync(join(dir, "recordings", "stub.json"), "utf8")).entities[0].name).toBe("Order");
 
       const replayed = await runEvals({ dir, mode: "replay" });
       expect(replayed.failed).toBe(0);

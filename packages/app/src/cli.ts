@@ -292,8 +292,8 @@ Replays committed model recordings, or records fresh ones with BYOK.
 
 Options:
   --replay          Use recordings (default)
-  --record          Call the configured model and rewrite the recordings
-  --dir <path>      Case directory (default: examples/evals)`,
+  --record          Read cases as a JSON array on stdin and print the recordings to stdout
+  --dir <path>      Case directory for replay (default: examples/evals)`,
 };
 
 export function helpText(topic?: string): string {

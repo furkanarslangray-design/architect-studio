@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -30,12 +30,19 @@ describe("eval harness", () => {
   it("records a run and replays it back", async () => {
     const dir = scratch();
     try {
-      writeFileSync(
-        join(dir, "demo.json"),
-        JSON.stringify({ id: "demo", idea: "Postgres app", expect: { minNodes: 2, minEntities: 1 } }),
-      );
-      const recorded = await runEvals({ dir, mode: "record", generate: async (idea) => demoState(idea) });
+      const testCase = { id: "demo", idea: "Postgres app", expect: { minNodes: 2, minEntities: 1 } };
+      writeFileSync(join(dir, "demo.json"), JSON.stringify(testCase));
+
+      const recorded = await runEvals({
+        mode: "record",
+        cases: [testCase],
+        generate: async (idea) => demoState(idea),
+      });
       expect(recorded.failed).toBe(0);
+      const recording = recorded.recordings?.[0];
+      expect(recording?.id).toBe("demo");
+      mkdirSync(join(dir, "recordings"), { recursive: true });
+      writeFileSync(join(dir, "recordings", "demo.json"), JSON.stringify(recording?.state));
 
       const replayed = await runEvals({ dir });
       expect(replayed.failed).toBe(0);
