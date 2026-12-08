@@ -1,0 +1,27 @@
+{
+  "sha256": "f2b0f2f63603b978b4b3b66c8baa84c001d3b48ba70348ee7f7ede2fad9432b8",
+  "created": [
+    ".cursorrules",
+    ".opencode/agents/implementer.md",
+    ".opencode/agents/reviewer.md",
+    ".opencode/agents/validator.md",
+    "adr/ADR-001-use-postgresql.md",
+    "AGENTS.md",
+    "asyncapi.yaml",
+    "diagram.mmd",
+    "MANIFEST.md",
+    "metrics.json",
+    "openapi.yaml",
+    "prisma/schema.prisma",
+    "TASKS.md",
+    "tasks/T-001.md",
+    "tasks/T-002.md",
+    "WHITEPAPER.md"
+  ],
+  "skipped": [
+    "ARCHITECTURE.md"
+  ],
+  "unchanged": [],
+  "architecture": "# Legacy shop architecture\n\nHand-written notes from the team that own this service. A clone must never\nreplace this file: it is the record of how the running system actually works.\n",
+  "diagram": "flowchart LR\n  n_api_svc[\"API Service\"]\n  n_orders_db[(\"Orders DB\")]\n  n_api_svc -->|sql| n_orders_db\n\n  classDef service fill:#dbeafe,stroke:#2563eb,color:#1e3a8a;\n  classDef database fill:#dcfce7,stroke:#16a34a,color:#14532d;\n  classDef queue fill:#fef3c7,stroke:#d97706,color:#78350f;\n  classDef external fill:#f3e8ff,stroke:#9333ea,color:#581c87;\n  classDef ui fill:#ffe4e6,stroke:#e11d48,color:#881337;\n  class n_api_svc service;\n  class n_orders_db database;"
+}

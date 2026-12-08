@@ -364,6 +364,9 @@ importers:
       '@architect-studio/core':
         specifier: workspace:*
         version: link:../core
+      '@architect-studio/packager':
+        specifier: workspace:*
+        version: link:../packager
 
   packages/sandbox: {}
 

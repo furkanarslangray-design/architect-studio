@@ -66,6 +66,14 @@ Input schemas, the stdio/HTTP transports and the `payment_required` tool result:
 [`mcp.md`](mcp.md). Quotas apply to `architect_generate` and
 `architect_reverse_engineer`; preview and validate are unlimited.
 
+## Cloning a generated package into an existing project
+
+`cloneProject` takes an `ArchState` and adapts the package the packager would
+generate onto a project that already exists, without overwriting its files
+unless `force` is set. Inputs, the `created` / `changed` / `unchanged` /
+`skipped` result, the determinism digest and the stable error codes:
+[`clone.md`](clone.md).
+
 ## `ArchState`
 
 The versioned contract, migration rules and what `validateState` enforces:

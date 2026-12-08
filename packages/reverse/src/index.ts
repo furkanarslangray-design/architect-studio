@@ -905,6 +905,16 @@ export async function repoToStateCached(
   return { ...result, cacheHit: false };
 }
 
+export {
+  CLONE_PLAN_VERSION,
+  CloneError,
+  assertClonePath,
+  cloneProject,
+  type CloneErrorCode,
+  type CloneOptions,
+  type CloneResult,
+} from "./clone";
+
 export function summarizeReverse(result: ReverseResult): string {
   const kinds = new Map<string, number>();
   for (const node of result.state.nodes) kinds.set(node.kind, (kinds.get(node.kind) ?? 0) + 1);
