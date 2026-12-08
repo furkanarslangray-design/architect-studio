@@ -109,3 +109,47 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build image
         run: docker build -t architect-studio:ci .
+
+      # The repository is open; the image is the only artifact that must be
+      # minified and stripped. Fail on sources, maps or devDependencies.
+      - name: Inspect image contents
+        run: |
+          docker run --rm --entrypoint sh architect-studio:ci -c '
+            set -eu
+            test -f /app/dist/server.js
+            test ! -d /app/packages
+            test ! -d /app/scripts
+            # npm packages ship their own maps; ours must not.
+            if find /app/dist /app/packages -name "*.map" 2>/dev/null | grep -q .; then
+              echo "source map found in the image" >&2; exit 1
+            fi
+            if find /app/dist -name "*.ts" | grep -q .; then
+              echo "TypeScript source found under /app/dist" >&2; exit 1
+            fi
+            for dep in typescript vitest esbuild tsx; do
+              if test -d "/app/node_modules/$dep"; then
+                echo "devDependency $dep found in the image" >&2; exit 1
+              fi
+            done
+            echo "image contents ok"
+          '
+
+      - name: Smoke test image
+        run: |
+          docker run -d --name architect-ci -p 3000:3000 \
+            -e ARCHITECT_ALLOW_EPHEMERAL_STATE=1 \
+            -e OAUTH_ISSUER_URL=https://auth.example.test \
+            -e GITHUB_CLIENT_ID=ci -e GITHUB_CLIENT_SECRET=ci \
+            -e POLAR_ACCESS_TOKEN=ci \
+            architect-studio:ci
+          for attempt in $(seq 1 30); do
+            body=$(curl -s --max-time 2 http://127.0.0.1:3000/api/health || true)
+            if echo "$body" | grep -q '"ok":true'; then
+              echo "image answered: $body"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs architect-ci >&2 || true
+          echo "image did not answer /api/health" >&2
+          exit 1

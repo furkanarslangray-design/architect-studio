@@ -20,6 +20,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { createServer } from "node:http";
 import { dirname, extname, join, posix, relative, resolve, sep } from "node:path";
 
+import { escapeHtml, headingSlug } from "./text.mjs";
+
 const ROOT = process.cwd();
 const DOCS = join(ROOT, "docs");
 const OUT = join(ROOT, "site");
@@ -51,19 +53,6 @@ const REPO_LINKS = [
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-const escapeHtml = (text) =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-/** GitHub-style heading slug; the same rule as scripts/check-links.mjs. */
-const slug = (text) =>
-  text
-    .trim()
-    .toLowerCase()
-    .replace(/<[^>]*>/g, "")
-    .replace(/`/g, "")
-    .replace(/[^\p{L}\p{N}\s_-]/gu, "")
-    .replace(/\s+/g, "-");
 
 const toPosix = (p) => p.split(sep).join("/");
 
@@ -340,7 +329,7 @@ function renderBlocks(lines, page) {
     if (heading) {
       const level = heading[1].length;
       const text = heading[2];
-      const id = slug(text);
+      const id = headingSlug(text);
       html += `<h${level} id="${id}"><a class="anchor" href="#${id}" aria-label="Link to this section">#</a>${inline(text, page)}</h${level}>\n`;
       i++;
       continue;
@@ -542,7 +531,7 @@ function searchIndex() {
         current = {
           title: page.title,
           heading: heading[2].replace(/`/g, ""),
-          url: `${page.out}#${slug(heading[2])}`,
+          url: `${page.out}#${headingSlug(heading[2])}`,
           body: [],
         };
       } else if (!/^\s*$/.test(line) && !/^(```|~~~)/.test(line)) {

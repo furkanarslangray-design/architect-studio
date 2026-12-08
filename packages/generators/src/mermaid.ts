@@ -1,4 +1,4 @@
-import type { ArchState } from "@architect-studio/core";
+import { escapeDiagramLabel, type ArchState } from "@architect-studio/core";
 
 /**
  * Repeated renders of the same state object (docs, preview, ZIP summary) reuse
@@ -21,7 +21,7 @@ function renderMermaid(state: ArchState): string {
 
   for (const node of state.nodes) {
     const id = ids.get(node.id)!;
-    const label = node.name.replace(/"/g, '\\"');
+    const label = escapeDiagramLabel(node.name);
     const shape = shapeFor(node.kind);
     lines.push(`  ${id}${shape.open}"${label}"${shape.close}`);
   }

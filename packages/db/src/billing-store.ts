@@ -10,7 +10,7 @@
  *    transition is a single update — no joins, no vendor round-trip.
  */
 
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gt, gte, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import * as schema from "./schema";
@@ -38,8 +38,35 @@ export interface BillingStore extends UsageStore {
   recordEvent(event: { id: string; type: string }): Promise<boolean>;
   getPlan(userId: string): Promise<UserBillingState | undefined>;
   setPlan(state: UserBillingState): Promise<void>;
+  /** The trial already attached to an account, or `undefined` for no such user. */
+  getTrial(userId: string): Promise<TrialState | undefined>;
+  /** Starts the one card-less trial the account may ever have. */
+  startTrial(input: StartTrialInput): Promise<StartTrialResult>;
   close(): Promise<void>;
 }
+
+/** One account's trial window; `endsAt` is null until a trial is claimed. */
+export interface TrialState {
+  endsAt: string | null;
+  /** Salted device fingerprint claimed with the trial, if any. */
+  deviceHash: string | null;
+}
+
+export interface StartTrialInput {
+  userId: string;
+  /** Lower-cased before the uniqueness check: one trial per address. */
+  email?: string | null;
+  /** Salted device fingerprint; the raw id never reaches the store. */
+  deviceHash?: string | null;
+  /** Defaults to 14. */
+  days?: number;
+  /** Injectable clock: the suite moves time instead of sleeping. */
+  now?: Date;
+}
+
+export type StartTrialResult =
+  | { ok: true; endsAt: string }
+  | { ok: false; reason: "already_used" | "email_used" | "device_used" | "unknown_user" };
 
 export interface PostgresBillingStoreOptions {
   /** `postgres://user:pass@host:5432/db`; normally `DATABASE_URL`. */
@@ -117,6 +144,83 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
           cancelAtPeriodEnd: state.cancelAtPeriodEnd,
         })
         .where(eq(schema.users.id, state.userId));
+    },
+
+    async getTrial(userId) {
+      const id = userId?.trim() ?? "";
+      if (!UUID_PATTERN.test(id)) return undefined;
+      const rows = await db
+        .select({
+          trialEndsAt: schema.users.trialEndsAt,
+          trialDeviceHash: schema.users.trialDeviceHash,
+        })
+        .from(schema.users)
+        .where(eq(schema.users.id, id))
+        .limit(1);
+      const row = rows[0];
+      if (!row) return undefined;
+      return { endsAt: toIso(row.trialEndsAt), deviceHash: row.trialDeviceHash ?? null };
+    },
+
+    async startTrial(input) {
+      const id = input.userId?.trim() ?? "";
+      if (!UUID_PATTERN.test(id)) return { ok: false, reason: "unknown_user" };
+      const now = input.now ?? new Date();
+      const endsAt = new Date(now.getTime() + (input.days ?? 14) * 24 * 60 * 60 * 1000);
+      const email = input.email?.trim().toLowerCase() || null;
+      if (email) {
+        const claimed = await db
+          .select({ id: schema.users.id })
+          .from(schema.users)
+          .where(and(eq(schema.users.email, email), isNotNull(schema.users.trialEndsAt)))
+          .limit(1);
+        if (claimed.length > 0) return { ok: false, reason: "email_used" };
+      }
+      const deviceHash = input.deviceHash?.trim() || null;
+      if (deviceHash) {
+        const [own] = await db
+          .select({
+            trialEndsAt: schema.users.trialEndsAt,
+            trialDeviceHash: schema.users.trialDeviceHash,
+          })
+          .from(schema.users)
+          .where(eq(schema.users.id, id))
+          .limit(1);
+        if (!own) return { ok: false, reason: "unknown_user" };
+        // The same machine already claimed this account's trial.
+        if (own.trialEndsAt && own.trialDeviceHash === deviceHash) {
+          return { ok: false, reason: "device_used" };
+        }
+        const [live] = await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(schema.users)
+          .where(
+            and(
+              eq(schema.users.trialDeviceHash, deviceHash),
+              isNotNull(schema.users.trialEndsAt),
+              gt(schema.users.trialEndsAt, now),
+              ne(schema.users.id, id),
+            ),
+          );
+        // At most two live trials per fingerprint; expired ones are free.
+        if ((live?.count ?? 0) >= 2) return { ok: false, reason: "device_used" };
+      }
+      // The condition on `trial_ends_at` is the race-free gate: a second
+      // claimant updates no row, so concurrent requests cannot both win.
+      const rows = await db
+        .update(schema.users)
+        .set({ plan: "pro", planPeriodEnd: null, trialEndsAt: endsAt, trialDeviceHash: deviceHash })
+        .where(and(eq(schema.users.id, id), isNull(schema.users.trialEndsAt)))
+        .returning({ id: schema.users.id });
+      if (rows.length === 0) {
+        const [user] = await db
+          .select({ id: schema.users.id })
+          .from(schema.users)
+          .where(eq(schema.users.id, id))
+          .limit(1);
+        return { ok: false, reason: user ? "already_used" : "unknown_user" };
+      }
+      return { ok: true, endsAt: endsAt.toISOString() };
     },
 
     async countUsage(userId, tool, since) {

@@ -12,6 +12,8 @@
 
 import type { IncomingMessage } from "node:http";
 
+import { trimTrailingSlashes } from "@architect-studio/core";
+
 import type { Plan as DbPlan } from "@architect-studio/db";
 
 import type { ApiKeyRegistry } from "./api-keys";
@@ -75,7 +77,7 @@ export interface AuthenticatorOptions {
 }
 
 export function createAuthenticator(options: AuthenticatorOptions): Authenticator {
-  const issuerUrl = options.issuerUrl?.replace(/\/+$/, "");
+  const issuerUrl = options.issuerUrl ? trimTrailingSlashes(options.issuerUrl) : undefined;
   const localUserId = options.localUserId ?? LOCAL_USER_ID;
   const challenge = issuerUrl
     ? `Bearer resource_metadata="${issuerUrl}/.well-known/oauth-protected-resource"`

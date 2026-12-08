@@ -28,11 +28,24 @@ export const users = pgTable(
     planPeriodEnd: timestamp("plan_period_end", { withTimezone: true }),
     /** Set by `subscription.canceled`: the plan runs until `plan_period_end`. */
     cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    /**
+     * 14-day pro trial, no card. Set once and never cleared: a non-null value
+     * is what makes a second trial on the same account impossible, and the
+     * expiry is what moves the account back to `free` without touching data.
+     */
+    trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+    /**
+     * Salted HMAC of the client-chosen device id, never the raw value. At most
+     * two trials may be active per hash; once every trial on a hash expired the
+     * hash is free again.
+     */
+    trialDeviceHash: text("trial_device_hash"),
     createdAt: createdAt(),
   },
   (table) => [
     uniqueIndex("users_github_id_key").on(table.githubId),
     index("users_email_idx").on(table.email),
+    index("users_trial_device_hash_idx").on(table.trialDeviceHash),
   ],
 );
 

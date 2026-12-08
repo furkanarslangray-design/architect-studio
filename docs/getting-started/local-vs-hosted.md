@@ -26,11 +26,11 @@ spent the call fails with `402 payment_required` and an `upgrade` hint, and no
 extra usage is billed. The period is the UTC calendar month
 (`periodStart` in `packages/billing/src/entitlements.ts`).
 
-| Plan | Price | Generate / month | Reverse job / month | Sandbox verify / month | Chat | Seats |
+| Plan | Price | Generate / month | Chat / month | Reverse job / month | Sandbox verify / month | Seats |
 |---|---|---|---|---|---|---|
-| free | $0 | 20 | 10 | 0 (disabled: `plan_required`) | unlimited | 1 |
-| pro | $9/mo · $90/yr | 1,000 | 500 | 200 | unlimited | 1 |
-| team | $29/mo · $290/yr | 10,000 | 5,000 | 2,000 | unlimited | 5, +$5 per seat |
+| free | $0 | 50 | 25 | 5 | 0 (disabled: `plan_required`) | 1 |
+| pro | $9/mo · $90/yr | 2,000 | 1,000 | 200 | 200 | 1 |
+| team | $29/mo · $290/yr | 10,000 | 5,000 | 1,000 | 1,000 | 5, +$5 per seat |
 
 - **These are the built-in defaults** in `DEFAULT_QUOTAS`; an operator overrides any
   cell with `ARCHITECT_QUOTA_<PLAN>_<ACTION>`, e.g. `ARCHITECT_QUOTA_FREE_GENERATE=5`.
@@ -38,8 +38,13 @@ extra usage is billed. The period is the UTC calendar month
   unlimited on every plan.
 - A `0` allowance is a plan boundary (`plan_required`), not an exhausted quota
   (`quota_exhausted`); both return `402` with `upgrade`.
-- Prices, the 14-day no-card trial and per-seat charging are Polar product
-  settings (`POLAR_PRODUCT_PRO`, `POLAR_PRODUCT_TEAM`, `POLAR_CHECKOUT_URL`); this
+- The 14-day `pro` trial is implemented here: `POST /api/trial` sets
+  `users.trial_ends_at`, no card involved. One trial per account and per email
+  address; when it ends the plan drops to `free` on the next read and the data
+  (projects, revisions, usage) stays. `GET /api/me` reports
+  `{ user, trial, quotas }`.
+- Prices and per-seat charging are Polar product settings
+  (`POLAR_PRODUCT_PRO`, `POLAR_PRODUCT_TEAM`, `POLAR_CHECKOUT_URL`); this
   repository maps a product to a plan and enforces the quota table, it does not
   hold prices or count seats.
 - Annual billing is two months free ($90 instead of $108, $290 instead of $348);
@@ -48,8 +53,9 @@ extra usage is billed. The period is the UTC calendar month
 ## What the numbers mean in practice
 
 `generate` is one `/api/generate` call or one `architect_generate` tool call —
-including a demo run. `reverse` is one `/api/reverse` job (the synchronous call and
-the queued variant both count once). Only a successful call writes a `usage_events`
+including a demo run. `chat` is one `/api/chat` call; it shares the counter with
+any MCP surface that exposes chat. `reverse` is one `/api/reverse` job (the
+synchronous call and the queued variant both count once). Only a successful call writes a `usage_events`
 row; a failed call still holds its reservation until the 30-second count cache
 expires, so the gate can be briefly stricter than the ledger but never looser.
 

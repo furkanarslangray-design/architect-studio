@@ -17,6 +17,7 @@ import {
   ACTION_FOR_TOOL,
   DEFAULT_QUOTAS,
   periodStart,
+  periodEnd,
   upgradeFor,
   type GateDecision,
   type QuotaTable,
@@ -106,6 +107,7 @@ export function createGate(options: GateOptions): Gate {
           action,
           limit,
           used,
+          resetsAt: periodEnd(now()).toISOString(),
           upgrade: upgradeFor(plan),
           ...(options.checkoutUrl ? { checkoutUrl: options.checkoutUrl } : {}),
         });

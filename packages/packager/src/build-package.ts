@@ -1,5 +1,5 @@
 import type { ArchState } from "@architect-studio/core";
-import { dependencyDepth, validateState } from "@architect-studio/core";
+import { dependencyDepth, redactSecrets as redactSecretText, validateState } from "@architect-studio/core";
 import { eqMetric, estimateTokens, gteMetric, lteMetric, TOKENIZER_ID, type MetricReport } from "@architect-studio/core";
 import { normalizeLocale, type Locale } from "@architect-studio/core";
 import {
@@ -168,7 +168,7 @@ export function redactSecrets(files: Record<string, string>, secrets: string[]):
     for (const secret of secrets) {
       if (secret) redacted = redacted.split(secret).join("[REDACTED]");
     }
-    redacted = redacted.replace(/sk-[A-Za-z0-9_-]{8,}/g, "[REDACTED]");
+    redacted = redactSecretText(redacted);
     result[path] = redacted;
   }
   return result;

@@ -1,16 +1,25 @@
 # Same runtime as .nvmrc (major pinned here, exact patch in .nvmrc/devEngines).
-FROM node:24.22.1-alpine
+FROM node:24.22.1-alpine AS build
 
-# pnpm comes from package.json's `packageManager`, so the image and CI agree.
 RUN corepack enable
-
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json vitest.config.ts ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json tsconfig.base.json vitest.config.ts nx.json ./
 COPY packages ./packages
-COPY examples ./examples
+COPY scripts ./scripts
 
 RUN pnpm install --frozen-lockfile
+# Minified bundle, no source maps (scripts/build-release.mjs).
+RUN pnpm build:release
+
+# Prod-only dependency tree. Workspace manifests are copied without their
+# sources so pnpm can resolve the importers and skip devDependencies.
+RUN mkdir -p /prod \
+ && cp package.json pnpm-lock.yaml pnpm-workspace.yaml /prod/ \
+ && find packages -name package.json -exec sh -c 'mkdir -p /prod/$(dirname "$1") && cp "$1" /prod/"$1"' _ {} \; \
+ && cd /prod && pnpm install --prod --frozen-lockfile --ignore-scripts
+
+FROM node:24.22.1-alpine AS runtime
 
 ENV NODE_ENV=production
 ENV PORT=3000
@@ -19,12 +28,20 @@ ENV PORT=3000
 # workspace instead of the whole container filesystem.
 ENV HOST=0.0.0.0
 ENV REVERSE_ROOTS=/workspace
-RUN mkdir -p /workspace && chown node:node /workspace
-EXPOSE 3000
 
+WORKDIR /app
+COPY --from=build /prod/package.json ./package.json
+COPY --from=build /prod/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+
+RUN mkdir -p /workspace && chown node:node /workspace
+
+EXPOSE 3000
 USER node
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
-CMD ["pnpm", "start"]
+# No tsx, no TypeScript sources, no devDependencies: just the bundle and the
+# production dependency tree.
+CMD ["node", "dist/server.js"]

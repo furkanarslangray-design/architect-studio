@@ -74,6 +74,23 @@ Not: gerçek Polar hesabı ve GitHub OAuth app sırları gerektirir — sırlar 
 - Çıktı güvenliği: araç yanıtlarında sır/sunucu yolu/dosya sistemi detayı sızmıyor; hata maskesi tutarlı; loglarda kimlik doğrulayıcı bilgi yok.
 - Test: fuzz girdileri, sınır aşımı, tenant dışı erişim, zaman aşımı ve iptal senaryoları; hepsi `packages/mcp/tests` altında. `docs/security/threat-model.md` güncellenecek.
 
+## Batch 3.7 — Kod karartma + HWID tabanlı deneme koruması
+- **Kod karartma (yalnız dağıtım artefaktları):** repo açık kalır, kaynak okunabilir kalır. Karartma sadece yayınlanan çıktıda: `dist` build'inde esbuild `minify` + `keepNames: false`, `sourcemap: false`, tanımlayıcı kısaltma, sabit string'lerin (upgrade URL'leri, iç endpoint yolları) tek yerde toplanması. Docker imajına kaynak/yorum sızdırmama (`pnpm deploy --prod`, `.map` yok) ve `NODE_ENV=production`'da stack trace'in istemciye dönmemesi. Tersine mühendisliği *engellemez*, maliyeti artırır — dokümanda böyle yazılacak, "güvenlik" diye sunulmayacak.
+- **HWID tabanlı deneme:** `trial_device_id` (istemciden gelen, makine parmak izi) + sunucu tarafı tuzlanmış hash (HMAC, `API_KEY_PEPPER` türevi). Kurallar: aynı HWID ikinci deneme alamaz, tek HWID'de en fazla N (2) aktif deneme, deneme bitince cihaz serbest kalır, HWID değişimi deneme süresini sıfırlamaz. Cihaz parmak izi **yalnız hash** olarak saklanır, ham değer loglanmaz; gizlilik notu `docs/security/privacy.md`'ye.
+- **Sınırı açıkça yaz:** HWID istemci tarafında üretildiği için taklit edilebilir; caydırıcıdır, kanıt değildir. Asıl koruma e-posta/ödeme tarafındaki tekrar deneme engeli + kota.
+- Testler: aynı HWID ile ikinci deneme reddi, farklı HWID ile kabul, hash'in deterministik ve tuzlu olması, süre bitince serbest kalma.
+
+## Batch 3.8 — CodeQL: 13 yüksek uyarıyı kapat + depoya özel kod tarama yapılandırması
+- **Uyarıları gerçekten düzelt** (dismiss etme): main `63ecd9e` üzerinde 13 açık `high` CodeQL uyarısı var, çoğu `js/incomplete-multi-character-sanitization` ve `js/incomplete-sanitization`. Bilinen noktalar: `scripts/build-docs.mjs` (HTML/script temizleme ~satır 60-67), `scripts/check-links.mjs` (~64), `packages/app/src/web-search.ts` (~143), `packages/generators/src/mermaid.ts` (~24, ters bölü kaçışı), `packages/packager/src/build-package.ts` (~171 sır redaksiyonu), `packages/cloud/src/index.ts` (~52 yol parçası), `packages/validators/src/index.ts` (~480 JSON-pointer). Tam liste için `gh api repos/furkanarslangray-design/architect-studio/code-scanning/alerts?state=open&per_page=50` (token yoksa `security/code-scanning` sayfasındaki dosya:satır listesi esas).
+- **Tek yerde temizleyici:** yeni `packages/core/src/text.ts` — `escapeHtml`, `stripTags`, `redactSecrets`, `slugify`. Regex döngüsü yerine tek geçişli karakter taraması (CodeQL'in kabul ettiği biçim: `<` ve `>` karakterlerini tek tek eleyen, tekrar gerektirmeyen implementasyon). Tüm çağrı yerleri bu modüle bağlanacak; kopyala-yapıştır regex kalmayacak. Sır redaksiyonunda tek geçişli maskeleme (regex'i tekrar tekrar uygulamadan).
+- **Tarama yapılandırması (advanced setup):** `.github/workflows/codeql.yml` + `.github/codeql/codeql-config.yml`:
+  - `languages: javascript-typescript`, `build-mode: none`, `queries: security-extended` (varsayılan yerine daha kapsamlı güvenlik sorguları), `threat-model: remote_and_local`.
+  - `paths-ignore`: `docs/**`, `site/**`, `examples/**`, `evals/**`, `**/*.test.ts`, `scripts/fixtures/**` — üretilen/doküman dosyaları gürültü yapmasın.
+  - Tetik: `main` push, PR (main), haftalık cron. `permissions: security-events: write, contents: read`. `timeout-minutes: 20`, concurrency. Action sürümleri diğer workflow'larla aynı major'da.
+  - YAML'ı parse ederek doğrula. **Varsayılan (default) kurulumu kapatmayı ben yapacağım** — workflow main'e girdikten sonra; sen dokunma.
+- PR bacaklarını da bu batch'te kontrol et: açık PR kalmadıysa raporla.
+- Ek kanıt: düzeltmeler sonrası `pnpm test` + typecheck yeşil; `scripts/build-docs.mjs` davranışı aynı kalsın (docs:build 33 sayfa, check:links temiz).
+
 ## Batch 4 — B1: Task 7 klonlama
 `packages/reverse/src/clone.ts` — üretilen mimariyi mevcut projeye uyarlama. Golden dosya testleri, `docs/reference/` sözleşmesi.
 Kabul: testler yeşil, sözleşme dokümanda.
@@ -98,3 +115,11 @@ Batch 3–4 bittiyse: sürüm dosyaları (package.json, APP_VERSION, MCP_SERVER_
   - İstek yaşam döngüsü uçtan uca: client → app → core → packager → ZIP (`sequenceDiagram`)
 - Kurallar: `docs/architecture.md` tek referans noktası kalsın; diğer sayfalar oraya bağlansın, aynı diyagramı iki yerde tutma. Her diyagramın altına tek cümlelik açıklama. README'lere diyagram yığmak yok.
 - Doğrulama: `readme-diagrams.test.ts` kapsamı tüm Markdown'a genişlediği için yeni bloklar da `mermaid.parse` ile sınanacak — geçmeyen şema bırakma. `pnpm check:links` + typecheck + testler yeşilse `main`'e commit + push.
+
+
+## Batch 6.5 — ADR'ler + gerçek kullanım senaryoları + kullanım kılavuzu
+- **ADR dizini:** `docs/adr/` + `template.md` + indeks. Geçmişe dönük ilk kayıtlar (her biri kısa: bağlam, karar, sonuçlar, alternatifler): MCP-first + HTTP API ikilisi; şema→kod üretiminin deterministik olması (LLM yok, aynı girdi aynı SHA); SQLite/Postgres çift destekli depo ve tek süreç sınırı; OAuth 2.1 + `arch_live_*` API anahtarı ve `API_KEY_PEPPER`; kota/entitlement'ın `packages/billing` içinde tek yerde toplanması; Polar'ın faturalandırma kaynağı olması ve webhook imzası; R2/S3 içerik adresli ZIP depolama.
+- **Gerçek kullanım senaryoları:** `docs/guides/scenarios/` altında uçtan uca, çalıştırılabilir 4–6 senaryo. Her biri: amaç, ön koşul, tam komut, gerçek çıktı, üretilen dosya ağacı, "ne zaman bu senaryo" ve sık hatalar. Konular: (1) sıfırdan CLI ile proje üretimi, (2) MCP üzerinden Claude/Cursor'dan üretim, (3) mevcut koddan reverse ile mimari çıkarımı, (4) üretilen kodu yeniden üretip SHA'nın aynı çıkması (determinizm kanıtı), (5) `doctor` ile sapma tespiti + düzeltme döngüsü, (6) barındırılan modda API anahtarı → kota → `402` görme. Komutlar gerçekten koşturulacak, uydurma çıktı yazılmayacak.
+- **Kullanım kılavuzu:** `docs/guides/handbook.md` — kurulumdan ilk üretime 10 dakikalık yol, günlük iş akışı, takım içi kullanım (paylaşılan şema dosyası, sürümleme), geri alma/rollback, doküman haritası. README'den ve `docs/README.md` indeksinden bağlantı.
+- README (EN+TR): "Neden böyle" bölümü ADR dizinine, "Kullanım" bölümü senaryolara ve handbook'a bağlanacak.
+

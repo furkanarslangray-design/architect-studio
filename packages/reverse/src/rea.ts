@@ -330,7 +330,10 @@ export function parseAsarHeader(buffer: Buffer): { fileCount: number; names: str
   try {
     const headerSize = buffer.readUInt32LE(12);
     if (headerSize === 0 || headerSize > 8 * 1024 * 1024 || 16 + headerSize > buffer.length) return undefined;
-    const raw = buffer.subarray(16, 16 + headerSize).toString("utf8").replace(/\u0000+$/g, "");
+    let raw = buffer.subarray(16, 16 + headerSize).toString("utf8");
+    let rawEnd = raw.length;
+    while (rawEnd > 0 && raw[rawEnd - 1] === "\u0000") rawEnd -= 1;
+    raw = raw.slice(0, rawEnd);
     const parsed = JSON.parse(raw) as { files?: Record<string, unknown> };
     const names: string[] = [];
     const walk = (node: any, prefix: string) => {

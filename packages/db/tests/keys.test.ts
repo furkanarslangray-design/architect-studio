@@ -20,7 +20,7 @@ describe("api keys", () => {
     expect(issued.token).toHaveLength(API_KEY_PREFIX.length + 43);
     expect(issued.prefix).toBe(issued.token.slice(0, 12));
     expect(issued.tokenHash).toBe(hashApiKey(issued.token));
-    expect(issued.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(issued.tokenHash).toMatch(/^scrypt\$8192\$8\$1\$[0-9a-f]{64}\$[0-9a-f]{64}$/);
   });
 
   it("never repeats a token", () => {
@@ -42,6 +42,7 @@ describe("api keys", () => {
     expect(verifyApiKey("not-a-key", issued.tokenHash)).toBe(false);
     expect(verifyApiKey(issued.token, "")).toBe(false);
     expect(verifyApiKey(issued.token, "zzzz")).toBe(false);
+    expect(verifyApiKey(issued.token, "scrypt$8192$8$1$" + "0".repeat(64) + "$" + "0".repeat(64))).toBe(false);
     expect(verifyApiKey(issued.token, issued.tokenHash.slice(0, 32))).toBe(false);
   });
 

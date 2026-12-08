@@ -12,6 +12,7 @@ import {
   type Protocol,
 } from "@architect-studio/core";
 import type { Locale } from "@architect-studio/core";
+import { trimTrailingSlashes } from "@architect-studio/core";
 import { extractJson } from "./llm";
 
 /**
@@ -216,13 +217,45 @@ const TECH_CATALOG: Array<{ match: RegExp; spec: TechSpec; intent: ChatIntent }>
   },
 ];
 
+const isAsciiLowerAt = (value: string, index: number): boolean => {
+  const code = value.charCodeAt(index);
+  return code >= 97 && code <= 122;
+};
+
+const isAsciiUpperAt = (value: string, index: number): boolean => {
+  const code = value.charCodeAt(index);
+  return code >= 65 && code <= 90;
+};
+
+const isAsciiWordAt = (value: string, index: number): boolean => {
+  const code = value.charCodeAt(index);
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || (code >= 48 && code <= 57);
+};
+
+/**
+ * `priorityCount`, `dueDate`: a lower-case run followed by capitalised
+ * segments. Written as a scan because the equivalent pattern,
+ * `[a-z]+(?:[A-Z][A-Za-z0-9]*)+`, backtracks exponentially on "aAAAA…".
+ */
+function isCamelCaseIdentifier(value: string): boolean {
+  let index = 0;
+  while (index < value.length && isAsciiLowerAt(value, index)) index += 1;
+  if (index === 0 || index === value.length) return false;
+  while (index < value.length) {
+    if (!isAsciiUpperAt(value, index)) return false;
+    index += 1;
+    while (index < value.length && isAsciiWordAt(value, index)) index += 1;
+  }
+  return true;
+}
+
 function looksLikeFieldAddition(message: string, entity: Entity): boolean {
   if (!ADD_WORDS.test(message) && !/(ekleyelim|koyal[ıi]m)/i.test(message)) return false;
   // An explicit field word ("alan", "field", "column" …) always reads as a field.
   if (FIELD_WORDS.test(message)) return true;
   // A concrete identifier plus an explicit type also reads as a field even
   // without the word "alan": "Order'a priorityCount int ekle".
-  if (/([A-Za-z_][A-Za-z0-9_]*)\s+(?:int|integer|string|text|decimal|float|boolean|bool|datetime|date|uuid|json|number)\b/i.test(message)) {
+  if (/([A-Za-z_][A-Za-z0-9_]{0,63})\s+(?:int|integer|string|text|decimal|float|boolean|bool|datetime|date|uuid|json|number)\b/i.test(message)) {
     return true;
   }
   const candidate = extractFieldName(message, entity);
@@ -231,7 +264,7 @@ function looksLikeFieldAddition(message: string, entity: Entity): boolean {
   // requests; they are only fields when the sentence names a field explicitly.
   if (TECH_CATALOG.some((entry) => entry.match.test(candidate))) return false;
   // camelCase / snake_case identifiers are unambiguous field names.
-  return /^[a-z]+(?:[A-Z][A-Za-z0-9]*)+$/.test(candidate) || candidate.includes("_");
+  return isCamelCaseIdentifier(candidate) || candidate.includes("_");
 }
 
 /**
@@ -658,7 +691,7 @@ async function applyLlm(
   message: string,
   options: Required<Pick<ChatOptions, "apiKey">> & ChatOptions,
 ): Promise<{ state: ArchState; reply: string }> {
-  const endpoint = `${(options.baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/, "")}/chat/completions`;
+  const endpoint = `${trimTrailingSlashes(options.baseUrl ?? "https://api.openai.com/v1")}/chat/completions`;
   const fetchImpl = options.fetchImpl ?? fetch;
   const model = options.model ?? "gpt-4o-mini";
   const controller = new AbortController();

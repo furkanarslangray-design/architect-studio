@@ -1,4 +1,4 @@
-import { realpathSync, statSync } from "node:fs";
+import { lstatSync, realpathSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
 import { z } from "zod";
@@ -26,6 +26,8 @@ export const LIMITS = {
   previewTimeoutMs: 30_000,
   generateTimeoutMs: 120_000,
   reverseTimeoutMs: 60_000,
+  /** Expensive tools (reverse scans, package builds) run this many at once. */
+  maxConcurrentTools: 2,
 } as const;
 
 /** Directories a reverse scan or a ZIP write may never touch. */
@@ -200,6 +202,7 @@ export function resolveReversePath(input: string): string {
     throw new McpToolError("invalid_input", "path must not contain null bytes.");
   }
   const absolute = resolve(input);
+  assertNoSymlinks(absolute);
   let real: string;
   try {
     real = realpathSync(absolute);
@@ -242,6 +245,52 @@ export function resolveOutputPath(input: string | undefined): string {
     throw new McpToolError("path_not_allowed", "outputPath must not point at an environment file.");
   }
   return target;
+}
+
+/**
+ * FIFO limiter for expensive work: callers wait their turn instead of failing,
+ * and their own timeout still applies while queued.
+ */
+export function createConcurrencyLimiter(max: number): <T>(task: () => Promise<T>) => Promise<T> {
+  const limit = Math.max(1, Math.floor(max));
+  let active = 0;
+  const waiting: Array<() => void> = [];
+
+  const release = (): void => {
+    active -= 1;
+    const next = waiting.shift();
+    if (next) next();
+  };
+
+  return async <T>(task: () => Promise<T>): Promise<T> => {
+    if (active >= limit) await new Promise<void>((resolve) => waiting.push(resolve));
+    active += 1;
+    try {
+      return await task();
+    } finally {
+      release();
+    }
+  };
+}
+
+/**
+ * A symlink is an indirection the caller did not name: refuse it instead of
+ * following it, so a link inside an allowlisted root cannot reach outside.
+ */
+function assertNoSymlinks(absolute: string): void {
+  const parts = resolve(absolute).split(sep).filter(Boolean);
+  let current: string = sep;
+  for (const part of parts) {
+    current = resolve(current, part);
+    try {
+      if (lstatSync(current).isSymbolicLink()) {
+        throw new McpToolError("path_not_allowed", "Symlinked paths are not readable through the MCP server.");
+      }
+    } catch (error) {
+      if (error instanceof McpToolError) throw error;
+      return; // Missing components are reported by the realpath below.
+    }
+  }
 }
 
 export async function withTimeout<T>(work: Promise<T>, ms: number, label: string): Promise<T> {

@@ -36,7 +36,7 @@ flowchart LR
 
 | Threat | Mitigation today | Residual risk |
 |---|---|---|
-| Reading arbitrary host files through `/api/reverse` | `REVERSE_ROOTS` allowlist, `path.resolve` + `realpath`, symlinks resolved, wide bind with empty roots → `403 reverse_disabled` | An allowlisted directory is fully readable |
+| Reading arbitrary host files through `/api/reverse` | `REVERSE_ROOTS` allowlist, `path.resolve` + `realpath`, `..`/absolute/`~` resolved before the check, **symlinks refused** rather than followed, wide bind with empty roots → `403 reverse_disabled` | An allowlisted directory is fully readable |
 | Shell injection in a sandbox run | `spawn(file, args, { shell: false })`, string-validated args, no API keys in the child env | The command itself is chosen by the operator |
 | Host escape through the sandbox | `temp-dir`, `bwrap`, `podman`, `docker`, `firejail`, `systemd-run` are available | Remote mode still allows non-container drivers until the Task 8 work lands |
 | Untrusted LLM or search output steering the generator | Results are capped context blocks, never executed; validators reject structural issues | Prompt injection can still bias architecture choices |
@@ -44,7 +44,10 @@ flowchart LR
 | Token or key theft | SHA-256 hashes only for API keys and OAuth tokens; timing-safe compare; revoked keys rejected | A leaked plaintext key is valid until revoked |
 | Metering abuse or replay | Local `usage_events` is the quota source; `idempotencyKey = userId:requestId`; webhook `billing_events` dedupe | In-process meter buffer can lose events on a crash |
 | Silent in-memory fallback in production | `assertProductionConfig` + store-level guards | Deliberate `ARCHITECT_ALLOW_EPHEMERAL_STATE=1` re-opens it |
-| Oversized payloads or runaway work | 256 KB body cap, per-IP rate limit, reverse queue and timeouts, per-tool MCP timeout | No global request budget yet |
+| Oversized payloads or runaway work | 256 KB body cap, per-IP rate limit, reverse queue and timeouts, per-tool MCP timeout, strict zod schemas with byte/file/path caps, a process-wide limit on expensive MCP tools, partial ZIPs removed when a write fails | No global request budget yet |
+| Trial farming | `users.trial_ends_at` is written once, under `WHERE trial_ends_at IS NULL` (concurrent claims lose), plus an email check; downgrade happens on read | A new email address buys another trial |
+| Quota race (two requests spending one slot) | `authorize` serializes its read-count-reserve window per `userId:action`; the ledger row is the source of truth after a restart | Reservations are per process, so two processes can briefly over-admit |
+| Quota decision leaking another tenant's data | The gate reads only the caller's `usage_events`; refusals carry plan/action/limit/used/reset/upgrade and no identifiers | — |
 
 ## Open items
 

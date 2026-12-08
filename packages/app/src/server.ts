@@ -59,7 +59,7 @@ import { ENDPOINTS } from "./contract";
 import { createApiKeyRegistry } from "./api-keys";
 import { createAuthenticator, postgresTenantId } from "./auth";
 import { createAuthStoreFromEnv } from "./auth-store";
-import { createBillingFromEnv, type BillingSetup } from "./billing";
+import { MAX_DEVICE_ID_LENGTH, TRIAL_DAYS, createBillingFromEnv, type BillingSetup } from "./billing";
 import { gateMessage, paymentRequiredBody, type ToolName } from "./billing";
 import { assertNoEphemeralFallback, assertProductionReady } from "./config";
 import { serveMcpHttp } from "./mcp-http";
@@ -96,7 +96,15 @@ function researchOf(result: BuiltPackage | PipelineResult) {
 }
 
 /** Routes that need an `AuthContext`; everything else stays public. */
-const PROTECTED_PATHS = new Set(["/mcp", "/api/generate", "/api/preview", "/api/chat", "/api/sandbox"]);
+const PROTECTED_PATHS = new Set([
+  "/mcp",
+  "/api/generate",
+  "/api/preview",
+  "/api/chat",
+  "/api/sandbox",
+  "/api/me",
+  "/api/trial",
+]);
 const PROTECTED_PREFIXES = ["/api/reverse", "/api/projects"];
 
 function isProtectedPath(pathname: string): boolean {
@@ -437,7 +445,10 @@ export function createServer(options: ServerOptions = {}) {
        */
       const allowTool = async (tool: ToolName): Promise<boolean> => {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
-        const decision = await billing.authorize({ userId: context.userId, plan: context.plan }, tool);
+        // The plan is read per request so an expired trial is enforced here,
+        // not whenever a token happened to be minted.
+        const plan = await billing.planFor(context.userId, context.plan);
+        const decision = await billing.authorize({ userId: context.userId, plan }, tool);
         if (decision.ok) return true;
         sendJson(response, 402, { error: gateMessage(decision), ...paymentRequiredBody(decision) });
         return false;
@@ -458,16 +469,68 @@ export function createServer(options: ServerOptions = {}) {
         void billing.record(context.userId, tool, { ...meta, requestId }).catch(() => undefined);
       };
 
+      if (pathname === "/api/me" && request.method === "GET") {
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        const plan = await billing.planFor(context.userId, context.plan);
+        const trial = await billing.trial(context.userId);
+        const endsAt = trial?.endsAt ?? null;
+        sendJson(response, 200, {
+          user: { id: context.userId, plan },
+          // `active` is computed from the stored end, so a trial that ran out
+          // while the process kept running still reads as over immediately.
+          trial: { endsAt, active: endsAt ? Date.parse(endsAt) > billing.now() : false },
+          quotas: billing.quotas(plan),
+        });
+        return;
+      }
+
+      if (pathname === "/api/trial" && request.method === "POST") {
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        const body = await readJsonBody(request);
+        const email = typeof body.email === "string" ? body.email.trim() : undefined;
+        // Client-chosen fingerprint: hashed with the pepper-derived salt before
+        // it is stored, and never echoed back or logged.
+        const deviceId = typeof body.deviceId === "string" ? body.deviceId.trim() : "";
+        if (deviceId.length > MAX_DEVICE_ID_LENGTH) {
+          throw new HttpError(400, { message: "Invalid device id", code: "invalid_device" });
+        }
+        const started = await billing.startTrial(context.userId, email, deviceId || null);
+        if (!started.ok) {
+          sendJson(response, started.reason === "unknown_user" ? 404 : 409, {
+            code:
+              started.reason === "unknown_user"
+                ? "not_found"
+                : started.reason === "device_used"
+                  ? "device_used"
+                  : "trial_unavailable",
+            reason: started.reason,
+            message:
+              started.reason === "email_used"
+                ? "This email address has already used its trial."
+                : started.reason === "device_used"
+                  ? "This device has already used its trial."
+                  : started.reason === "already_used"
+                    ? "This account has already used its trial."
+                    : "Unknown account.",
+          });
+          return;
+        }
+        sendJson(response, 201, { plan: "pro", trial: { endsAt: started.endsAt, active: true, days: TRIAL_DAYS } });
+        return;
+      }
+
       if (pathname === "/mcp") {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        const plan = await billing.planFor(context.userId, context.plan);
         // The transport reads the request stream itself; buffering it first hangs.
         await serveMcpHttp(request, response, {
           userId: context.userId,
-          plan: context.plan,
+          plan,
           storage: objectStore,
           presignSeconds,
           billing: {
-            authorize: (tool) => billing.authorize({ userId: context.userId, plan: context.plan }, tool),
+            authorize: (tool) => billing.authorize({ userId: context.userId, plan }, tool),
             record: (tool, meta) => billing.record(context.userId, tool, meta),
           },
         });
@@ -779,6 +842,8 @@ export function createServer(options: ServerOptions = {}) {
 
       if (request.method === "POST" && request.url === "/api/chat") {
         enforceRateLimit(buckets, rateLimit, clientKey(request));
+        // Chat is model-backed like generate: one counter for both surfaces.
+        if (!(await allowTool("architect_chat"))) return;
         const body = await readJsonBody(request);
         locale = normalizeLocale(
           typeof body.locale === "string" ? body.locale : request.headers["accept-language"],
@@ -803,6 +868,7 @@ export function createServer(options: ServerOptions = {}) {
           model: typeof body.model === "string" && body.model.length > 0 ? body.model : undefined,
         });
         const built = await buildFromBody({ state: chat.state }, { ...taskOptions, locale });
+        noteUsage("architect_chat", { source: chat.source, intent: chat.intent });
         sendJson(response, 200, {
           ...previewPayload(built, locale),
           ...withStateWarnings(parsed.warnings),
@@ -954,7 +1020,13 @@ export function startServer(
   });
 }
 
-if (require.main === module) {
+// The production bundle is ESM, where neither `require` nor `module` exists;
+// `packages/app/src/main.ts` calls `startServer()` there instead.
+function isEntryModule(): boolean {
+  return typeof require !== "undefined" && typeof module !== "undefined" && require.main === module;
+}
+
+if (isEntryModule()) {
   startServer();
 }
 

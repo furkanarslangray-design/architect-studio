@@ -15,6 +15,20 @@
       "when": 1796146018006,
       "tag": "0001_magical_starjammers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796150000000,
+      "tag": "0002_trial_ends_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796155000000,
+      "tag": "0003_trial_device_hash",
+      "breakpoints": true
     }
   ]
 }

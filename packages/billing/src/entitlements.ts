@@ -15,12 +15,14 @@ export type ToolName =
   | "architect_preview"
   | "architect_validate"
   | "architect_reverse_engineer"
+  | "architect_chat"
   | "architect_sandbox";
 
-export type QuotaAction = "generate" | "reverse" | "sandbox";
+export type QuotaAction = "generate" | "chat" | "reverse" | "sandbox";
 
 export interface PlanQuotas {
   generate: number;
+  chat: number;
   reverse: number;
   /** 0 disables the tool for the plan (`plan_required`, not `quota_exhausted`). */
   sandbox: number;
@@ -28,18 +30,23 @@ export interface PlanQuotas {
 
 export type QuotaTable = Record<Plan, PlanQuotas>;
 
-export const QUOTA_ACTIONS: readonly QuotaAction[] = ["generate", "reverse", "sandbox"];
+export const QUOTA_ACTIONS: readonly QuotaAction[] = ["generate", "chat", "reverse", "sandbox"];
 
-/** Defaults are generous enough that a demo never hits them by accident. */
+/**
+ * The approved monthly allowances. Free is the demo tier; `chat` is metered
+ * like every other model-backed call, so the HTTP route and the MCP surface
+ * spend one counter. A zero allowance is a plan boundary (`plan_required`).
+ */
 export const DEFAULT_QUOTAS: QuotaTable = {
-  free: { generate: 20, reverse: 10, sandbox: 0 },
-  pro: { generate: 1_000, reverse: 500, sandbox: 200 },
-  team: { generate: 10_000, reverse: 5_000, sandbox: 2_000 },
+  free: { generate: 50, chat: 25, reverse: 5, sandbox: 0 },
+  pro: { generate: 2_000, chat: 1_000, reverse: 200, sandbox: 200 },
+  team: { generate: 10_000, chat: 5_000, reverse: 1_000, sandbox: 1_000 },
 };
 
 /** Only metered tools appear here; a missing entry means "unlimited". */
 export const ACTION_FOR_TOOL: Partial<Record<ToolName, QuotaAction>> = {
   architect_generate: "generate",
+  architect_chat: "chat",
   architect_reverse_engineer: "reverse",
   architect_sandbox: "sandbox",
 };
@@ -85,6 +92,8 @@ export interface GateDenied {
   limit?: number;
   /** Calls already counted this month (plus reservations made by this process). */
   used?: number;
+  /** ISO instant when the monthly counter resets (first of the next UTC month). */
+  resetsAt?: string;
   checkoutUrl?: string;
   upgrade?: Plan;
 }
@@ -105,6 +114,12 @@ export function periodStart(now: number): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 }
 
+/** First instant of the next UTC month: when the counter a refusal reports resets. */
+export function periodEnd(now: number): Date {
+  const date = new Date(now);
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
+}
+
 /** The `402` body both surfaces agree on (`docs/mcp.md` documents the MCP twin). */
 export function paymentRequiredBody(decision: GateDenied): Record<string, unknown> {
   return {
@@ -114,8 +129,9 @@ export function paymentRequiredBody(decision: GateDenied): Record<string, unknow
     ...(decision.action ? { action: decision.action } : {}),
     ...(decision.limit !== undefined ? { limit: decision.limit } : {}),
     ...(decision.used !== undefined ? { used: decision.used } : {}),
+    ...(decision.resetsAt ? { resetsAt: decision.resetsAt } : {}),
     ...(decision.upgrade ? { upgrade: decision.upgrade } : {}),
-    ...(decision.checkoutUrl ? { checkoutUrl: decision.checkoutUrl } : {}),
+    ...(decision.checkoutUrl ? { checkoutUrl: decision.checkoutUrl, upgradeUrl: decision.checkoutUrl } : {}),
   };
 }
 

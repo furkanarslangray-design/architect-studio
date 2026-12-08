@@ -13,6 +13,8 @@ export type { PlanState, ProductMap, SubscriptionEvent } from "./plans";
 export { createPolarWebhookHandler } from "./webhooks";
 export type { PolarWebhookHandler, PolarWebhookOptions, WebhookResponse } from "./webhooks";
 
+export { MAX_DEVICE_ID_LENGTH, deviceSalt, hashDeviceId } from "./device";
+
 export { createMemoryBillingStore } from "./memory-store";
 export type { MemoryBillingStore } from "./memory-store";
 
