@@ -217,6 +217,38 @@ const TECH_CATALOG: Array<{ match: RegExp; spec: TechSpec; intent: ChatIntent }>
   },
 ];
 
+const isAsciiLowerAt = (value: string, index: number): boolean => {
+  const code = value.charCodeAt(index);
+  return code >= 97 && code <= 122;
+};
+
+const isAsciiUpperAt = (value: string, index: number): boolean => {
+  const code = value.charCodeAt(index);
+  return code >= 65 && code <= 90;
+};
+
+const isAsciiWordAt = (value: string, index: number): boolean => {
+  const code = value.charCodeAt(index);
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || (code >= 48 && code <= 57);
+};
+
+/**
+ * `priorityCount`, `dueDate`: a lower-case run followed by capitalised
+ * segments. Written as a scan because the equivalent pattern,
+ * `[a-z]+(?:[A-Z][A-Za-z0-9]*)+`, backtracks exponentially on "aAAAA…".
+ */
+function isCamelCaseIdentifier(value: string): boolean {
+  let index = 0;
+  while (index < value.length && isAsciiLowerAt(value, index)) index += 1;
+  if (index === 0 || index === value.length) return false;
+  while (index < value.length) {
+    if (!isAsciiUpperAt(value, index)) return false;
+    index += 1;
+    while (index < value.length && isAsciiWordAt(value, index)) index += 1;
+  }
+  return true;
+}
+
 function looksLikeFieldAddition(message: string, entity: Entity): boolean {
   if (!ADD_WORDS.test(message) && !/(ekleyelim|koyal[ıi]m)/i.test(message)) return false;
   // An explicit field word ("alan", "field", "column" …) always reads as a field.
@@ -232,7 +264,7 @@ function looksLikeFieldAddition(message: string, entity: Entity): boolean {
   // requests; they are only fields when the sentence names a field explicitly.
   if (TECH_CATALOG.some((entry) => entry.match.test(candidate))) return false;
   // camelCase / snake_case identifiers are unambiguous field names.
-  return /^[a-z]+(?:[A-Z][A-Za-z0-9]*)+$/.test(candidate) || candidate.includes("_");
+  return isCamelCaseIdentifier(candidate) || candidate.includes("_");
 }
 
 /**

@@ -4,11 +4,13 @@
  * The plaintext token exists exactly once, in the response that issues it. Only
  * a scrypt digest and a 12-character prefix reach storage, so a database dump
  * gives an attacker nothing usable and an operator can still tell two keys
- * apart. The digest is deterministic: its salt is derived from the prefix, so
- * verification needs no extra column.
+ * apart. The digest is deterministic: its salt is derived from the prefix with
+ * HKDF, so keys can be looked up by digest and verification needs no extra
+ * column. HKDF (not a plain hash) keeps the derivation a KDF even though the
+ * salt material is public.
  */
 
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { hkdfSync, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 export const API_KEY_PREFIX = "arch_live_";
 export const API_KEY_BYTES = 32;
@@ -36,7 +38,8 @@ const SALT_LABEL = "architect-studio/api-key/v1";
 
 /** Deterministic per-key salt: the public 12-character prefix, domain-separated. */
 function keySalt(token: string): Buffer {
-  return createHash("sha256").update(`${SALT_LABEL}:${token.slice(0, API_KEY_PREFIX_LENGTH)}`).digest();
+  const prefix = token.slice(0, API_KEY_PREFIX_LENGTH);
+  return Buffer.from(hkdfSync("sha256", prefix, Buffer.from(SALT_LABEL), Buffer.alloc(0), HASH_KEY_BYTES));
 }
 
 /**
