@@ -5,7 +5,7 @@ What shipped, in order. Commits are on `main`.
 ## 2026-12-05
 
 - Read the repository end to end and wrote the first progress report.
-- Added the 26-task commercial roadmap (now `roadmap-all.md` in this folder).
+- Added the 26-task commercial roadmap (now [`release-checklist.md`](release-checklist.md) in this folder).
 
 ## 2026-12-06
 
