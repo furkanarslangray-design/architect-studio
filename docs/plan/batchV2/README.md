@@ -6,7 +6,9 @@ The single queue for the commercial launch and the work after it. It merges:
 - the owner's master roadmap (phases 1 to 4 of the SaaS plan),
 - the open items from the earlier batches,
 - the commercial gaps the owner named: terms of service, privacy policy, and the support and
-  onboarding path (Phase 2).
+  onboarding path (Phase 2),
+- the owner's cadence rules: a maintenance pass (pull requests, scanner findings) after every third
+  task, and a release with a tag and a documentation check after every sixth.
 
 Duplicates are merged into one row. Conflicts with the rules are named, not hidden.
 
@@ -20,6 +22,62 @@ Duplicates are merged into one row. Conflicts with the rules are named, not hidd
 - Minimum CPU and network: only the affected Nx targets, no extra installs.
 - Every batch ends with: what changed, the commit hash, the commands that passed, and what the owner
   must do.
+
+## Cadence: every task, every third task, every sixth task
+
+These are standing rules. They apply to every task in the queue above, in queue order.
+
+### Every task
+
+- One task, one chat, one commit to `main`, pushed without force.
+- Minimum internet and minimum CPU: only the affected Nx targets, no extra installs, no full CI
+  re-runs by hand.
+- The commit lands only when typecheck, the tests, `docs:build` and `check:links` are green.
+- The task ends with: what changed, the commit hash, what passed, and what the owner must do.
+
+### Every third task - maintenance (M)
+
+Count the tasks in queue order, P0.1 is task 1. After tasks 3, 6, 9 and so on, run one maintenance
+step. If the task before it was light, fold the step into the same chat; if it was heavy, give the
+step its own short chat.
+
+The step:
+
+1. Read the open pull requests: Dependabot and human. Open the diff and judge it. Merge it when it is
+   green, small and safe. Close it when it is stale, a duplicate, or the branch is behind in a way that
+   would need a force-push. Say what you did with each one.
+2. Re-read the scanner results: CodeQL, Semgrep and secret scanning. Fix every new finding in code.
+   Nothing is dismissed or silenced.
+3. If a merge or a fix touched dependencies, run the affected tests only, not the whole suite.
+4. No new release here. One commit, `chore: maintenance pass` with the merged items in the body.
+
+### Every sixth task - release (R)
+
+After tasks 6, 12, 18 and so on, and always after a maintenance step in the same chat if the load is
+light.
+
+The step:
+
+1. Bump the version in every package, following the change since the last tag: patch for fixes, minor
+   for a batch of work, major only when a public contract changes.
+2. Write the `CHANGELOG.md` entry from the commits since the last tag.
+3. Read the documentation: every page that states a version, a command, a limit or a price must match
+   the code. Fix stale statements. Fix broken or odd phrasing. Check for errors in examples.
+4. Run `docs:build` and `check:links`, then tag `vX.Y.Z` and push the tag. Let `release.yml` build and
+   publish the image. Confirm the run is green and the release notes match the tag.
+5. Record the tag, the date and the one-line scope in the tracking table.
+
+### How it lands in the queue
+
+The counting moves with the queue, not the calendar. If a task is added or dropped, the next
+maintenance step is still "the next one after every third finished task", and the next release is
+"the next one after every sixth finished task". A release never replaces a maintenance step; when
+both land on the same task, do the maintenance first, then the release, in that order, in one chat.
+
+### What is recorded
+
+The tracking table gets one extra column: `Last cadence step`. Values are `-`, `M` or `M+R`, so anyone
+can see how far the count has gone without reading the commits.
 
 ## Where the master roadmap lands
 
@@ -243,30 +301,30 @@ Done when the page is published and one real drill note exists.
 
 ## Tracking
 
-| Batch | Phase | Status |
-| --- | --- | --- |
-| P0.1 4.6 one-line install and FRONTEND.md | 0 | doing |
-| P0.2 5a documentation depth | 0 | todo |
-| P0.3 5b release 2.5.0 | 0 | todo |
-| P0.4 3.5 paid path against stubs | 0 | blocked on the owner |
-| P0.5 8 quotas over HTTP and CLI | 0 | todo |
-| P0.6 9 quotas over MCP | 0 | todo |
-| P0.7 10 hosted MCP, keys, credits | 0 | todo |
-| P0.8 11 secret gate and contract tests | 0 | todo |
-| P0.9 12 ops baseline | 0 | todo |
-| P0.10 13 the interface | 0 | todo |
-| P1.1 studio extras | 1 | todo |
-| P1.2 cost estimator | 1 | todo |
-| P1.3 time machine and migration risk | 1 | todo |
-| P1.4 task orchestrator | 1 | todo |
-| P1.5 health score | 1 | todo |
-| P1.6 GitHub, Docker, Terraform | 1 | todo |
-| P1.7 log diagnosis and PDF | 1 | todo |
-| P2.1 terms and privacy | 2 | todo |
-| P2.2 data export and deletion | 2 | todo |
-| P2.3 onboarding path | 2 | todo |
-| P2.4 support path | 2 | todo |
-| P2.5 status page | 2 | todo |
+| Batch | Phase | Status | Last cadence step |
+| --- | --- | --- | --- |
+| P0.1 4.6 one-line install and FRONTEND.md | 0 | doing | - |
+| P0.2 5a documentation depth | 0 | todo | - |
+| P0.3 5b release 2.5.0 | 0 | todo | - |
+| P0.4 3.5 paid path against stubs | 0 | blocked on the owner | - |
+| P0.5 8 quotas over HTTP and CLI | 0 | todo | - |
+| P0.6 9 quotas over MCP | 0 | todo | - |
+| P0.7 10 hosted MCP, keys, credits | 0 | todo | - |
+| P0.8 11 secret gate and contract tests | 0 | todo | - |
+| P0.9 12 ops baseline | 0 | todo | - |
+| P0.10 13 the interface | 0 | todo | - |
+| P1.1 studio extras | 1 | todo | - |
+| P1.2 cost estimator | 1 | todo | - |
+| P1.3 time machine and migration risk | 1 | todo | - |
+| P1.4 task orchestrator | 1 | todo | - |
+| P1.5 health score | 1 | todo | - |
+| P1.6 GitHub, Docker, Terraform | 1 | todo | - |
+| P1.7 log diagnosis and PDF | 1 | todo | - |
+| P2.1 terms and privacy | 2 | todo | - |
+| P2.2 data export and deletion | 2 | todo | - |
+| P2.3 onboarding path | 2 | todo | - |
+| P2.4 support path | 2 | todo | - |
+| P2.5 status page | 2 | todo | - |
 
 ## Steps from the owner
 
