@@ -5,7 +5,7 @@ Everything about the delivery plan and how far it got. Start with
 
 | Document | What it is |
 |---|---|
-| [`batchV2/README.md`](batchV2/README.md) | the v2 queue and the steps from the owner |
+| [`batchV2/README.md`](batchV2/README.md) | the v2 queue: launch phase P0.1-P0.10, then phase 1 |
 | [`batches.md`](batches.md) | the batch queue: what is done, what is next, and what to add before launch |
 | [`progress.md`](progress.md) | dated log of what shipped, with commits |
 | [`roadmap.md`](roadmap.md) | the short public roadmap: direction, not commitments |
