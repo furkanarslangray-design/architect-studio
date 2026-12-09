@@ -8,7 +8,9 @@ The single queue for the commercial launch and the work after it. It merges:
 - the commercial gaps the owner named: terms of service, privacy policy, and the support and
   onboarding path (Phase 2),
 - the owner's cadence rules: a maintenance pass (pull requests, scanner findings) after every third
-  task, and a release with a tag and a documentation check after every sixth.
+  task, and a release with a tag and a documentation check after every sixth,
+- the owner's closed decisions: four plans with prices, a sole proprietorship under KVKK and GDPR, a
+  three-business-day support promise, the package name `archstudio`, and which services stay stubbed.
 
 Duplicates are merged into one row. Conflicts with the rules are named, not hidden.
 
@@ -22,6 +24,55 @@ Duplicates are merged into one row. Conflicts with the rules are named, not hidd
 - Minimum CPU and network: only the affected Nx targets, no extra installs.
 - Every batch ends with: what changed, the commit hash, the commands that passed, and what the owner
   must do.
+
+## Decisions (closed)
+
+These were open questions. They are settled now. Code, documents and tests follow them.
+
+### Plans and prices
+
+The product has four plans. `pro`, `byok` and `managed` do not exist.
+
+| Plan | Price | Seats | Generate / chat / reverse per month |
+| --- | --- | --- | --- |
+| Free | $0 | 1 | 50 / 25 / 5 |
+| Team | $29 per month, or $290 per year (two months free) | 5, extra seat $5 | 10,000 / 5,000 / 1,000 |
+| Startup | custom, from $249 per month, sold by conversation | 10 included | 50,000 / 25,000 / 5,000, plus an onboarding call |
+| Business | $7 per seat per month, minimum 10 seats ($70) | per seat, $5.50 from 50 seats | 100,000 / 50,000 / 10,000 |
+
+Overage never bills by surprise: a plan at its limit returns `402` with the upgrade path inside the
+body. Yearly billing gives two months free on Team.
+
+### Company and law
+
+The seller is a sole proprietorship (şahıs şirketi). The documents follow KVKK and GDPR together: what
+is stored, why, for how long, who processes it, and how a person asks for a copy or a deletion. The
+company name, address and tax details live in one constant that the documents and the footer read, so
+they cannot disagree.
+
+### Support
+
+Every support request gets an answer within three business days. That promise appears in the support
+document, on the support page and in the FAQ, and a test checks that the three say the same thing.
+
+### Install name
+
+The package is `archstudio`. The command is `npx archstudio`. `arch-studio` stays as the fallback if
+the first name is ever taken. On 2026-12-09 all four candidates were free on the registry.
+
+### What is stubbed
+
+The owner connects the real accounts later. Until then:
+
+- Polar: checkout, `order.paid`, `subscription.updated`, plan change and cancellation run against a
+  local stub.
+- GitHub OAuth: token exchange and repository creation run against a stub with a recorded response.
+- Model provider: recorded fixtures through the eval recorder.
+- Email: a capture transport that writes the message to a file, so tests can read it.
+- Real in every test: our own HTTP API, the MCP server, Postgres and the S3-compatible store.
+
+A stub and a live service sit behind the same interface, so switching later is one environment
+variable and one adapter, not a rewrite.
 
 ## Cadence: every task, every third task, every sixth task
 
@@ -84,7 +135,7 @@ can see how far the count has gone without reading the commits.
 | Roadmap item | Verdict | Place in this plan |
 | --- | --- | --- |
 | 1.1 Remote MCP, multi-tenant, `/api/keys`, rate limit, isolation | Partly a duplicate. `ARCHITECT_REMOTE_MODE` was deferred, keys and quotas already exist. The missing parts are real launch scope. | P0.7 |
-| 1.2 Hybrid pricing, Polar, BYOK, credit reserve and refund, idempotency | Duplicate of the Polar and quota work, plus two new mechanics | P0.4, P0.5, P0.7 |
+| 1.2 Pricing: free, team, startup (by conversation), business (per seat). BYOK and managed tiers do not exist. | Duplicate of the Polar and quota work, plus two new mechanics | P0.7, G1, G5 |
 | 1.3 Web studio, Mermaid, Prisma, OpenAPI, chat, MCP setup guide | The shell is the UI batch. The chat panel and the setup guide are new. | P0.10, then P1.1 |
 | 2.1 Task orchestrator over MCP with live board | New feature, after launch | P1.2 |
 | 2.2 Architecture time machine, migration risk | New, but it reuses the existing diff path | P1.3 |
@@ -159,8 +210,7 @@ This is the launch-critical part of roadmap 1.1 and 1.2 that does not exist yet.
 - Atomic credit reservation before a call and a refund when the provider fails.
 - One `402` shape for an empty balance, with the upgrade link inside it.
 - Webhook idempotency: the same `order.paid` twice must not add credit twice.
-- Plans: Free (deterministic and a limited preview), BYOK Pro (unlimited with the user's key),
-  Managed Pro (monthly credit).
+- Plans: free, team, startup (sold by conversation) and business (per seat). See Decisions.
 Tests: an invalid or revoked key gives `401`; one tenant reading another tenant's `projectId` gives
 `403`; `architect_reverse_engineer` on a remote server refuses local paths with `path_not_allowed`;
 a provider `502` or timeout returns the reserved credit; a user with a zero balance and no key gets
@@ -187,6 +237,73 @@ Done when every screen in `FRONTEND.md` exists and the calls match the document.
 
 **Launch gate:** P0.1 to P0.10 are green on `main`, the tag is cut, the monitor runs, and the runbook
 is written.
+
+## Phase 0.5 - the gaps a review found
+
+These five come from reading the plan against the code. They run after P0.9 and **before P0.10**, because
+the interface is built on top of them.
+
+### G1 - One plan model: free, team, startup, business
+Today `packages/billing/src/entitlements.ts` knows `free`, `pro` and `team`. The product has four other
+plans, so the constants, the env overrides (`ARCHITECT_QUOTA_<PLAN>_<ACTION>`), the API answers and the
+documentation table all move together.
+Tests:
+- The plan list in code equals the plan list in the documentation table, and the test fails if either
+  side changes alone.
+- For each plan: a request at N-1 passes, at N passes, at N+1 returns `402`.
+- A stored plan string that no longer exists (`pro`, `byok`, `managed`) is migrated or refused with a
+  clear error, not read as free.
+- The `402` body names the plan the user is on and the plan above it.
+Done when the four plans work end to end and the tests are green.
+
+### G2 - Accounts and sign-in
+Today there are keys but no accounts. A key needs an owner.
+- A user record, a session cookie (`HttpOnly`, `SameSite=Lax`, short lifetime), sign-up and sign-in
+  with the same scrypt hashing already used for API keys.
+- Every key, project and usage row carries the user id. One user can never read another's project.
+- Sign-in attempts are rate limited per address and per user.
+Tests:
+- Sign up, sign in, sign out, and an expired session gives `401`.
+- A wrong password ten times in a row is refused with `429`.
+- User A asking for user B's `projectId` gets `403`, on the API and on the panel.
+- A state-changing request without the CSRF token is refused.
+Done when an account can own a key and a project, and the tests are green.
+
+### G3 - Transactional email
+Welcome, receipt, plan change, key created, key revoked, password reset, deletion confirmed.
+- One sender interface, one template per message, EN and TR.
+- In tests a capture transport writes the message to a file; the real provider is connected later by the
+  owner.
+Tests:
+- Every template renders in both languages with all placeholders filled.
+- No API key, token or password can appear in a message body; the test plants one and expects a failure.
+- A send failure is retried once and then logged without personal data.
+Done when the seven messages exist, render, and pass the leak test.
+
+### G4 - Load and concurrency
+- One script that drives the real API: sign in, create a key, generate, preview, reverse, until the quota
+  stops it.
+- Twenty clients at the same time on the same account.
+Tests:
+- The quota counter never goes below zero and never overshoots: the number of allowed calls equals the
+  plan limit exactly.
+- Two requests that would cross the limit at the same moment: one passes, one gets `402`.
+- The script runs in one CI job with a small time budget; if it takes longer, the job is split, not
+  loosened.
+Done when the numbers match the plan and the run fits the budget.
+
+### G5 - README and pricing page
+The README is the front door, so it moves with the decisions.
+- `README.md` and `README.tr.md`: the command becomes `npx archstudio`, the four plans and prices are
+  listed, the support promise and the legal links are present, and the quickstart works on a clean
+  machine.
+- A pricing page on the docs site, built from the same numbers as the code.
+Tests:
+- The quickstart command in both READMEs equals the package name, and a test fails if they drift.
+- The pricing page reads its numbers from the entitlements constant, so a price change cannot ship in
+  one place only.
+- `check:links` covers the legal, pricing and support links from the READMEs.
+Done when both READMEs and the pricing page agree with the code.
 
 ## Phase 1 - after launch, smallest work first
 
@@ -285,6 +402,7 @@ Done when a new user reaches a generated result without help.
 
 ### P2.4 - Support path
 - `docs/plan/support.md`: the channels, the response times we promise, and what we do not support.
+  The promise is three business days, as set in Decisions.
 - A support page and a contact address in the app footer.
 - A short FAQ: quota, upgrade, cancellation, data export, deletion, where the keys are stored.
 Tests:
@@ -312,6 +430,11 @@ Done when the page is published and one real drill note exists.
 | P0.7 10 hosted MCP, keys, credits | 0 | todo | - |
 | P0.8 11 secret gate and contract tests | 0 | todo | - |
 | P0.9 12 ops baseline | 0 | todo | - |
+| G1 four-plan model | 0.5 | todo | - |
+| G2 accounts and sign-in | 0.5 | todo | - |
+| G3 transactional email | 0.5 | todo | - |
+| G4 load and concurrency | 0.5 | todo | - |
+| G5 README and pricing page | 0.5 | todo | - |
 | P0.10 13 the interface | 0 | todo | - |
 | P1.1 studio extras | 1 | todo | - |
 | P1.2 cost estimator | 1 | todo | - |
