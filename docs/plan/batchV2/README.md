@@ -4,7 +4,9 @@ The single queue for the commercial launch and the work after it. It merges:
 
 - the v1 queue in [../batches.md](../batches.md),
 - the owner's master roadmap (phases 1 to 4 of the SaaS plan),
-- the open items from the earlier batches.
+- the open items from the earlier batches,
+- the commercial gaps the owner named: terms of service, privacy policy, and the support and
+  onboarding path (Phase 2).
 
 Duplicates are merged into one row. Conflicts with the rules are named, not hidden.
 
@@ -33,6 +35,9 @@ Duplicates are merged into one row. Conflicts with the rules are named, not hidd
 | 3.2 Monthly cloud cost estimator | New, and the cheapest feature of the set | P1.6 |
 | 3.3 Log diagnosis endpoint and white-label PDF proposal | New, needs a PDF library inside the size rule | P1.7 |
 | 4. Semgrep secret rules, golden corpus, contract tests, hourly synthetic monitor | Semgrep exists. The rest splits into a gate batch and the ops batch. | P0.8, P0.9 |
+
+Phase 2 adds what no roadmap phase covered: terms, privacy, data rights, onboarding, support and a
+status page. They have no source item, because the launch plan left them out.
 
 ## Conflicts and calls
 
@@ -167,6 +172,75 @@ a colour. Tests: a valid `%PDF` header, Turkish characters intact, the diagram i
 size above 50 KB.
 Watch the size rule here: the PDF library is the first real dependency candidate in a year.
 
+## Phase 2 - commercial readiness (legal, data rights, support, onboarding)
+
+Nothing in this phase is a product feature. It is what turns a working tool into something a paying
+person can buy without a lawyer or a support ticket. It is written with tests, because a legal page
+that says the wrong thing is worse than no page.
+
+Placement: after Phase 1 by default. If the product takes money before Phase 1 is done, move P2.1 and
+P2.2 to right after P0.3, because a customer cannot pay before the terms exist.
+
+### P2.1 - Terms of service and privacy policy
+Files: `docs/legal/terms.md`, `docs/legal/privacy.md`, one Turkish version of each next to it, and a
+footer link on the docs site and in the app.
+Terms must state: what the service is, the plans and the price, fair use, quota and overage behaviour,
+who owns the generated output, acceptable use, suspension, liability limit, governing law, and how a
+change to the terms is announced.
+Privacy must state: what is stored (account, keys, projects, usage events, logs), where it is stored
+(Postgres, object storage), how long it is kept, who the sub-processors are (payment provider, hosting,
+model provider for BYOK is not stored), what a user can ask for (export, deletion), and the contact
+address.
+Tests:
+- A heading test that fails if a required section is missing from either document, in both languages.
+- A version test: each document carries a version and a date, and the app footer shows the same
+  version, so a stale copy cannot ship.
+- A sub-processor test: the list in `privacy.md` must match one constant in the repository, so a new
+  provider cannot be added without updating the policy.
+- A link test: `check:links` covers the footer and the in-app links; a missing page fails the build.
+Done when the four documents exist, the tests are green, and the footer shows the version.
+
+### P2.2 - Data rights: export and deletion
+- Export: one call returns every row that belongs to the account and a ZIP of the generated projects.
+- Deletion: one action removes the account, the keys, the projects, the usage events and the stored
+  archives, and writes an audit line without personal data.
+Tests:
+- A deletion test that counts rows for the tenant in every table before and after, and fails if any
+  remain.
+- An export test that opens the ZIP and compares the file list with the project list.
+- A test that a deleted key gives `401` on the next call.
+Done when both paths work from the API and from the panel, and the tests are green.
+
+### P2.3 - Onboarding path
+- A first-run checklist in the app: create an account, create a key, connect an MCP client (copyable
+  JSON for Cursor, Claude Code and OpenCode), run one generation, open the result.
+- A sample project that works with no key, so the first screen is never empty.
+- A short guide page with the three commands a new user needs.
+Tests:
+- A Playwright end-to-end test that walks the whole path on a clean account and finishes on a real
+  generated result.
+- A budget test: the path must take no more than five visible steps; the test counts them and fails if
+  a step is added.
+- An empty-state test: with no projects, no key and no credit, the first screen shows the sample and
+  the next step, never an error.
+Done when a new user reaches a generated result without help.
+
+### P2.4 - Support path
+- `docs/plan/support.md`: the channels, the response times we promise, and what we do not support.
+- A support page and a contact address in the app footer.
+- A short FAQ: quota, upgrade, cancellation, data export, deletion, where the keys are stored.
+Tests:
+- A link test for the support page and the contact address.
+- A test that the promised response times in the document match the values shown on the page.
+- A template test: the incident and reply templates exist and contain the required fields.
+Done when the page, the document and the FAQ are published and the tests are green.
+
+### P2.5 - Status page and incident notes
+A public status page and one note per incident, written from the same template.
+Tests: the status page is reachable, and every incident note has a start time, an end time and an
+impact line.
+Done when the page is published and one real drill note exists.
+
 ## Tracking
 
 | Batch | Phase | Status |
@@ -188,6 +262,11 @@ Watch the size rule here: the PDF library is the first real dependency candidate
 | P1.5 health score | 1 | todo |
 | P1.6 GitHub, Docker, Terraform | 1 | todo |
 | P1.7 log diagnosis and PDF | 1 | todo |
+| P2.1 terms and privacy | 2 | todo |
+| P2.2 data export and deletion | 2 | todo |
+| P2.3 onboarding path | 2 | todo |
+| P2.4 support path | 2 | todo |
+| P2.5 status page | 2 | todo |
 
 ## Steps from the owner
 
