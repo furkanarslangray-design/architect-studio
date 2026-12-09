@@ -1,0 +1,38 @@
+name: Semgrep
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly, a different hour and weekday than the CodeQL run.
+    - cron: "43 4 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: semgrep-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Semgrep OSS scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      # Pinned CLI version; no registry token and no Semgrep AppSec Platform upload.
+      image: semgrep/semgrep:1.188.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Scan
+        env:
+          SEMGREP_SEND_METRICS: "off"
+        run: >
+          semgrep scan
+          --config p/default
+          --config p/typescript
+          --config p/owasp-top-ten
+          --error

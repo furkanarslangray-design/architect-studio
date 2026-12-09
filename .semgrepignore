@@ -1,0 +1,19 @@
+# Build output and installed dependencies.
+dist/
+out/
+site/
+.nx/
+node_modules/
+coverage/
+backups/
+.architect/
+
+# Test fixtures, snapshots and recorded data: they contain sample code on purpose.
+**/tests/fixtures/
+**/__snapshots__/
+**/*.test.ts
+**/*.spec.ts
+
+# Documentation examples and sample architectures: data, not shipped code.
+docs/
+examples/

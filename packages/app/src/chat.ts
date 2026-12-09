@@ -108,14 +108,32 @@ const STOPWORDS = new Set([
   "olsun",
 ]);
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 function mentions(message: string, value: string): boolean {
   const first = value.split(/[\s/]+/)[0] ?? value;
   if (first.length < 2) return false;
-  return new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(first)}`, "iu").test(message);
+  const needle = first.toLowerCase();
+  const haystack = message.toLowerCase();
+  let index = haystack.indexOf(needle);
+  while (index !== -1) {
+    const before = index === 0 ? "" : haystack[index - 1]!;
+    if (!/[\p{L}\p{N}]/u.test(before)) return true;
+    index = haystack.indexOf(needle, index + 1);
+  }
+  return false;
+}
+
+function mentionsWholeWord(message: string, value: string): boolean {
+  const needle = value.toLowerCase();
+  if (!needle) return false;
+  const haystack = message.toLowerCase();
+  let index = haystack.indexOf(needle);
+  while (index !== -1) {
+    const before = index === 0 ? "" : haystack[index - 1]!;
+    const after = haystack[index + needle.length] ?? "";
+    if (!/\w/.test(before) && !/\w/.test(after)) return true;
+    index = haystack.indexOf(needle, index + 1);
+  }
+  return false;
 }
 
 function findEntity(message: string, state: ArchState): Entity | undefined {
@@ -652,7 +670,7 @@ function applyDeterministic(state: ArchState, message: string): DeterministicOut
   if (intent === "remove-field") {
     const entity = findEntity(message, state);
     if (!entity) return { state, intent, notes };
-    const field = entity.fields.find((item) => new RegExp(`(^|[^\\w])${escapeRegExp(item.name)}([^\\w]|$)`, "i").test(message));
+    const field = entity.fields.find((item) => mentionsWholeWord(message, item.name));
     if (!field) return { state, intent, notes };
     return { state: removeEntityField(state, entity, field.name), intent, notes };
   }

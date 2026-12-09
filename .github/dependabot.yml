@@ -3,6 +3,10 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: "/"
+    # Wait seven days after a release before proposing it: fresh versions are
+    # the usual target of supply-chain attacks.
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
       day: monday
@@ -31,6 +35,8 @@ updates:
 
   - package-ecosystem: github-actions
     directory: "/"
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
       day: monday

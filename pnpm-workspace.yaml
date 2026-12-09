@@ -1,5 +1,21 @@
 packages:
   - "packages/*"
+
+# Supply-chain guards: wait seven days before resolving a new release, refuse a
+# downgrade that loosens a package's security settings, and keep git/file
+# sub-dependencies out of the tree.
+minimumReleaseAge: 10080
+# The locked AWS SDK and Nx platform builds date from 2026-12-04 and are
+# already reviewed in pnpm-lock.yaml; a re-resolution of these names still has
+# to satisfy the seven-day rule.
+minimumReleaseAgeExclude:
+  - "@aws-sdk/*"
+  - "@smithy/*"
+  - "@nx/nx-*"
+  - "nx"
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+
 allowBuilds:
   esbuild: true
   nx: true

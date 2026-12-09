@@ -500,10 +500,14 @@ function resolvePointer(doc: unknown, ref: string): boolean {
     .map((segment) => segment.replace(/~1/g, "/").replace(/~0/g, "~"));
   let current: unknown = doc;
   for (const segment of segments) {
-    if (!current || typeof current !== "object" || !(segment in (current as Record<string, unknown>))) {
+    if (segment === "__proto__" || segment === "constructor" || segment === "prototype") {
       return false;
     }
-    current = (current as Record<string, unknown>)[segment];
+    if (!current || typeof current !== "object" || !Object.hasOwn(current, segment)) {
+      return false;
+    }
+    const entries = new Map(Object.entries(current as Record<string, unknown>));
+    current = entries.get(segment);
   }
   return current !== undefined;
 }

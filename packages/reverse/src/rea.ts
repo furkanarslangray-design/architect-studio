@@ -222,7 +222,7 @@ export function detectRea(force = false): Promise<ReaDetection> {
             "inspect",
             "decompile",
             "function",
-          ].filter((mode) => new RegExp(mode, "i").test(`${help.stdout}${help.stderr}`));
+          ].filter((mode) => `${help.stdout}${help.stderr}`.toLowerCase().includes(mode));
           return { available: true, engine: candidate.name, binary: candidate.binary, version, modes };
         }
       }

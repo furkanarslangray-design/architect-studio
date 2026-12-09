@@ -789,6 +789,11 @@ flowchart LR
   needed, and the handshake is covered by a test.
 - **No secrets on disk:** BYOK keys live in the request body only; the generated package
   contains no key material, and sandbox children never inherit API keys.
+- **Static analysis:** Semgrep OSS (`.github/workflows/semgrep.yml`) runs `p/default`,
+  `p/typescript` and `p/owasp-top-ten` with `--error` on pull requests, on pushes to
+  `main` and weekly. It uses the pinned `semgrep/semgrep:1.188.0` image in tokenless OSS
+  mode: no Semgrep account, no upload, no secret. `.semgrepignore` skips build output,
+  fixtures and documentation examples. CodeQL stays as the weekly deep scan.
 
 ## Tests
 
