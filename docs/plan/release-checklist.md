@@ -1,6 +1,6 @@
 # Architect Studio — Ticari Sürüm: Görev Listesi ve Hazır Promptlar
 
-**Buffy · 6 Aralık 2026** · Kaynak: `docs/planning/multi-tenant-mission.md` (Task 1–8) + kod taraması (`8ec3ad8`) + ticari sürüm boşlukları
+**Buffy · 6 Aralık 2026** · Kaynak: `docs/plan/multi-tenant-mission.md` (Task 1–8) + kod taraması (`8ec3ad8`) + ticari sürüm boşlukları
 **Kullanım:** Her görev = tek Code sohbeti = tek oturum. Promptu olduğu gibi yapıştır. Sıra bağımlılık sırasıdır.
 **Her promptun sonu aynı:** typecheck + tüm testler yeşilse `main`'e commit + push; kırmızıysa önce hatayı çöz, sonra commit. Ağ yok, düşük CPU.
 

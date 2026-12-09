@@ -22,12 +22,11 @@ links, so the Markdown here stays the single source.
 | [`operations/testing.md`](operations/testing.md) | run the Postgres and object-storage integration suites, locally or in CI |
 | [`security/`](security/README.md) | read the threat model and the secret-handling rules |
 | [`clients/`](clients/README.md) | wire the MCP server into Claude Code, Claude Desktop, Cursor or VS Code |
-| [`planning/`](planning/README.md) | read the mission playbooks, the architecture plan and the commercial release checklist |
-| [`status/`](status/README.md) | read the handover summary and the known-issues ledger |
+| [`plan/`](plan/README.md) | read the plan: batches, progress log, roadmap, mission playbooks, handover summary and known issues |
 
 Repository-level files stay at the root: [`CHANGELOG.md`](../CHANGELOG.md),
 [`CONTRIBUTING.md`](../CONTRIBUTING.md), [`SECURITY.md`](../SECURITY.md),
-[`SUPPORT.md`](../SUPPORT.md), [`ROADMAP.md`](../ROADMAP.md) and
+[`SUPPORT.md`](../SUPPORT.md) and
 [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md).
 
 Historical design notes live under [`superpowers/`](superpowers/) (the original

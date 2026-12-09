@@ -2,8 +2,8 @@
 
 Direction, not commitments: items are ordered by risk and dependency, and dates
 are deliberately omitted. The commercial checklist in
-[`docs/planning/release-checklist.md`](docs/planning/release-checklist.md) has
-the per-task prompts; the shipped history is in [`CHANGELOG.md`](CHANGELOG.md).
+[`release-checklist.md`](release-checklist.md) has
+the per-task prompts; the shipped history is in [`CHANGELOG.md`](../../CHANGELOG.md).
 
 ## 2.5.0 — close the hosted gaps
 

@@ -50,4 +50,4 @@ Content-Type: application/json
 
 <!-- Relevant logs, state snippets, whether `--use-rea`, `--sandbox` or `demo` was used. -->
 
-<!-- Already checked? README → Troubleshooting, docs/status/known-issues.md and `pnpm architect doctor .` -->
+<!-- Already checked? README → Troubleshooting, docs/plan/known-issues.md and `pnpm architect doctor .` -->

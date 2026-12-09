@@ -37,4 +37,4 @@ assignees: ""
 
 <!-- Links, examples, related issues. Note if the change would alter the HTTP/MCP contract. -->
 
-<!-- Is it already on ROADMAP.md or docs/planning/release-checklist.md? Link the item. -->
+<!-- Is it already on docs/plan/roadmap.md or docs/plan/release-checklist.md? Link the item. -->

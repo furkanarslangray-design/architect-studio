@@ -65,9 +65,8 @@ Demo modu API anahtarı istemez. Node 24.22.1 ve pnpm 12.21.0 [`.nvmrc`](.nvmrc)
 | [`docs/operations/`](docs/operations/README.md) | dağıtım, migration, yedekleme, sağlık |
 | [`docs/security/`](docs/security/README.md) | tehdit modeli ve sır yönetimi |
 | [`docs/clients/`](docs/clients/README.md) | Claude Code, Claude Desktop, Cursor, VS Code |
-| [`docs/planning/`](docs/planning/README.md) | görev playbook'ları ve ticari kontrol listesi |
-| [`docs/status/`](docs/status/README.md) | devir özeti ve bilinen konular |
-| [`CHANGELOG.md`](CHANGELOG.md) · [`ROADMAP.md`](ROADMAP.md) | ne çıktı · sırada ne var |
+| [`docs/plan/`](docs/plan/README.md) | partiler, ilerleme günlüğü, yol haritası, görev playbook'ları, devir özeti ve bilinen konular |
+| [`CHANGELOG.md`](CHANGELOG.md) | ne çıktı |
 
 Aşağıdaki bölümler uzun rehberdir: boru hattı, CLI, HTTP API, tersine mühendislik,
 projeler, sandbox, MCP, yapılandırma, testler ve sorun giderme.
@@ -925,7 +924,7 @@ Token sayımı gerçek BPE tokenizer (`gpt-tokenizer`) ile yapılır.
 | [`docs/architecture.md`](docs/architecture.md) | bileşenler, istek yaşam döngüsü, çok kiracılı veri yolu |
 | [`docs/reference/state-versioning.md`](docs/reference/state-versioning.md) | `ArchState` sürüm sözleşmesi ve migrasyon |
 | [`docs/reference/mcp.md`](docs/reference/mcp.md) | MCP araçları, taşımalar ve `payment_required` |
-| [`docs/status/project-summary.md`](docs/status/project-summary.md) | geliştirici devir notu |
+| [`docs/plan/project-summary.md`](docs/plan/project-summary.md) | geliştirici devir notu |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | kurulum, kontroller ve paket ekleme |
 | [`docs/superpowers/specs/2026-11-22-agent-package-design.md`](docs/superpowers/specs/2026-11-22-agent-package-design.md) | özgün tasarım spesifikasyonu |
 | [`docs/superpowers/plans/2026-11-22-usable-mvp.md`](docs/superpowers/plans/2026-11-22-usable-mvp.md) | özgün MVP planı |

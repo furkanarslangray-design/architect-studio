@@ -66,9 +66,8 @@ Demo mode needs no API key. Node 24.22.1 and pnpm 12.21.0 are pinned in
 | [`docs/operations/`](docs/operations/README.md) | deploy, migrations, backup, health |
 | [`docs/security/`](docs/security/README.md) | threat model and secret management |
 | [`docs/clients/`](docs/clients/README.md) | Claude Code, Claude Desktop, Cursor, VS Code |
-| [`docs/planning/`](docs/planning/README.md) | mission playbooks and the commercial checklist |
-| [`docs/status/`](docs/status/README.md) | handover summary and known issues |
-| [`CHANGELOG.md`](CHANGELOG.md) · [`ROADMAP.md`](ROADMAP.md) | what shipped · what comes next |
+| [`docs/plan/`](docs/plan/README.md) | batches, progress log, roadmap, mission playbooks, handover and known issues |
+| [`CHANGELOG.md`](CHANGELOG.md) | what shipped |
 
 The sections below are the long-form guide: pipeline, CLI, HTTP API, reverse engineering,
 projects, sandboxes, MCP, configuration, tests and troubleshooting.
@@ -1012,7 +1011,7 @@ Token counts use a real BPE tokenizer (`gpt-tokenizer`).
 | [`docs/architecture.md`](docs/architecture.md) | components, request lifecycle, multi-tenant data path |
 | [`docs/reference/state-versioning.md`](docs/reference/state-versioning.md) | `ArchState` version contract and migration |
 | [`docs/reference/mcp.md`](docs/reference/mcp.md) | MCP tools, transports and `payment_required` |
-| [`docs/status/project-summary.md`](docs/status/project-summary.md) | developer handover notes |
+| [`docs/plan/project-summary.md`](docs/plan/project-summary.md) | developer handover notes |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | setup, checks and adding packages |
 | [`docs/superpowers/specs/2026-11-22-agent-package-design.md`](docs/superpowers/specs/2026-11-22-agent-package-design.md) | original design spec |
 | [`docs/superpowers/plans/2026-11-22-usable-mvp.md`](docs/superpowers/plans/2026-11-22-usable-mvp.md) | original MVP plan |

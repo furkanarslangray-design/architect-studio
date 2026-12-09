@@ -36,8 +36,7 @@ const SECTIONS = [
   { dir: "operations", label: "Operations" },
   { dir: "security", label: "Security" },
   { dir: "clients", label: "Clients" },
-  { dir: "planning", label: "Planning" },
-  { dir: "status", label: "Status" },
+  { dir: "plan", label: "Plan and progress" },
   { dir: "superpowers", label: "Historical design" },
 ];
 
@@ -46,7 +45,6 @@ const REPO_LINKS = [
   ["CHANGELOG.md", "Changelog"],
   ["CONTRIBUTING.md", "Contributing"],
   ["SECURITY.md", "Security policy"],
-  ["ROADMAP.md", "Roadmap"],
   ["SUPPORT.md", "Support"],
 ];
 

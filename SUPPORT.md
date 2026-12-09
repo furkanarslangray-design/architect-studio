@@ -8,7 +8,7 @@
 | How does a specific flag or endpoint work? | [README](README.md), [`docs/reference/`](docs/reference/README.md) |
 | How do I connect Claude Code, Cursor or VS Code? | [`docs/clients/`](docs/clients/README.md) |
 | How do I deploy it? | [`docs/operations/`](docs/operations/README.md) |
-| Why did this error happen? | [README → Troubleshooting](README.md#troubleshooting) and [`docs/status/known-issues.md`](docs/status/known-issues.md) |
+| Why did this error happen? | [README → Troubleshooting](README.md#troubleshooting) and [`docs/plan/known-issues.md`](docs/plan/known-issues.md) |
 
 Run `pnpm architect doctor .` in a wired repository and `pnpm check:links` after
 editing docs; both are offline.

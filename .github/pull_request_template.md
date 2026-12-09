@@ -14,7 +14,7 @@
 - [ ] `packages/app/src/contract.ts` schemas and tests are updated with any HTTP change
 - [ ] `packages/app/src/contract.ts` still matches the shipped endpoints and response shapes
   (`pnpm nx run app:test --contract-drift` also fails on drift)
-- [ ] `README.md` / `README.tr.md` / `docs/status/project-summary.md` reflect user-visible changes and test counts
+- [ ] `README.md` / `README.tr.md` / `docs/plan/project-summary.md` reflect user-visible changes and test counts
 - [ ] `pnpm check:links` exits `0` after any doc move or rename
 - [ ] No secrets, `.architect/cache/` or `.nx/` output committed
 

@@ -6,7 +6,7 @@
 
 **Durum:** §1–§12 arasındaki maddelerin **tamamı uygulandı** (2026-11-28 itibarıyla);
 ayrıca CPU/RAM optimizasyonu yapıldı ve CI (verify + docker) yeşile alındı. Bu dosya plan
-ve uygulama notlarıdır; bilinen eksikler `docs/status/known-issues.md` içinde tutulur.
+ve uygulama notlarıdır; bilinen eksikler `docs/plan/known-issues.md` içinde tutulur.
 **Tarih:** 2026-11-24 · **Sürüm:** v2.1.0 üzerine
 **Kapsam:** 12 madde, değere göre sıralı; her maddede amaç, tasarım, dokunulacak dosyalar,
 adımlar, testler, kabul kriteri, risk ve efor var.
@@ -18,7 +18,7 @@ adımlar, testler, kabul kriteri, risk ve efor var.
 - **Nx disiplini:** iş, ilgili `packages/<proje>` içinde yapılır; `project.json` hedefleri
   korunur. Bitirmeden `pnpm typecheck` (9 proje) ve `pnpm test` (8 proje) yeşil olmalı.
 - **Geri uyum:** mevcut uçlar (`/api/preview|chat|generate|reverse|sandbox`, `GET /api/*`)
-  alan silmeden genişletilir; davranış değişikliği varsa `docs/status/project-summary.md` §8'e yazılır.
+  alan silmeden genişletilir; davranış değişikliği varsa `docs/plan/project-summary.md` §8'e yazılır.
 - **Güvenlik:** sırlar (API anahtarı, GitHub token) koda, loga, test fixture'ına yazılmaz;
   ortam değişkeni veya `gh` oturumu üzerinden kullanılır.
 - **Yeni bağımlılık** eklenirse `pnpm-workspace.yaml` `allowBuilds` ve lockfile aynı commit'te.
@@ -393,7 +393,7 @@ bunu hem düz hem sıkıştırılmış profilde doğrular.
 - `examples/corpus/*.json` (11 state), `packages/packager/tests/corpus.test.ts`,
   `packages/packager/tests/__snapshots__/corpus.json`
 - `README.md` (testler bölümü + sayılar), `README.tr.md`, `CONTRIBUTING.md`,
-  `docs/status/project-summary.md` (test dağılımı)
+  `docs/plan/project-summary.md` (test dağılımı)
 
 **Uygulama notları**
 
@@ -437,7 +437,7 @@ stabil.
   `UnsupportedStateVersionError`, `archState@1` JSON Schema), `packages/core/src/state.ts`
   (`version` refine + `parseState`/`safeParseState` migrasyon kancası)
 - `packages/core/tests/state-migration.test.ts` (yeni, 9 test), `docs/reference/state-versioning.md`
-  (yeni), `docs/status/project-summary.md`, `README.md` (testler bölümü)
+  (yeni), `docs/plan/project-summary.md`, `README.md` (testler bölümü)
 - `examples/corpus/version-{2,3}.json` → `examples/corpus/legacy-versionless.json`;
   `packages/packager/tests/__snapshots__/corpus.json` yenilendi
 
@@ -500,7 +500,7 @@ stabil.
 - Çok süreçli yazma: `PRAGMA journal_mode = WAL`, `synchronous = NORMAL`,
   `busy_timeout = 5000` ve `SQLITE_BUSY` üzerine 5 denemeli yazma retry'ı. Test, aynı DB
   dosyasına onar revizyon yazan iki ayrı süreç başlatıp 20 revizyonu doğrular.
-- `FRONTEND_SPEC.md` §4.2/§5, `README.md`, `README.tr.md`, `docs/status/project-summary.md` güncellendi.
+- `FRONTEND_SPEC.md` §4.2/§5, `README.md`, `README.tr.md`, `docs/plan/project-summary.md` güncellendi.
 
 **Kabul kriteri:** Bir proje oluşturup iki revizyon eklenir, ilkine dönülür ve state
 birebir aynı döner; DB dosyası silinince davranış in-memory'ye düşer. ✔ (store 7 test,
@@ -538,7 +538,7 @@ göreli çapraz import, uygulama→`type:tooling` bağımlılığı). `pnpm type
 
 - `tsconfig.base.json`, `packages/*/package.json` (yeni isimler), `packages/*/src/*.ts` import'ları
 - `packages/*/project.json` (`implicitDependencies` silinir), `eslint.config.js` (yeni)
-- `README.md`/`docs/status/project-summary.md` Nx bölümleri
+- `README.md`/`docs/plan/project-summary.md` Nx bölümleri
 
 **Kabul kriteri:** `nx graph --print` 9 düğüm ve aynı kenarları verir; derin import
 (`@architect-studio/core/src/diff`) lint hatası; `pnpm typecheck`/`pnpm test` yeşil.
@@ -619,7 +619,7 @@ atlanmaz, açık hata verir.
   koyu/açık tema; `web-ui.test.ts` + tarayıcı doğrulaması.
 - Playwright E2E, OpenAPI/AsyncAPI meta-şema doğrulaması (ajv + spec şemaları), sandbox
   içinde `install + test` profilleri, REA'dan OpenAPI/SQL entity çıkarımı, `nx-plugin`'e
-  ek şablonlar (`artifact`, `executor`) — `docs/status/project-summary.md` §9.
+  ek şablonlar (`artifact`, `executor`) — `docs/plan/project-summary.md` §9.
 
 ## Yol haritası ve bağımlılıklar
 
@@ -645,4 +645,4 @@ atlanmaz, açık hata verir.
 
 1. Kod + test yeşil (`pnpm test`, `pnpm typecheck`), 2. `FRONTEND_SPEC.md` ve gerekiyorsa
 `.env.example`/`README.md` güncel, 3. ölçüm veya kabul senaryosu PR açıklamasında,
-4. tek commit + PR, 5. `docs/status/project-summary.md` doğrulanmış sonuçlar tablosuna satır.
+4. tek commit + PR, 5. `docs/plan/project-summary.md` doğrulanmış sonuçlar tablosuna satır.
