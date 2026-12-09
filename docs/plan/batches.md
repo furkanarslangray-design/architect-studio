@@ -1,5 +1,7 @@
 # Batch plan and queue
 
+The v2 plan is in [`batchV2/README.md`](batchV2/README.md).
+
 Status of the delivery batches, newest first. Each batch ships as one commit to `main` only when
 typecheck, the tests, `docs:build` and `check:links` are green. No force-push, no dismissed findings.
 
