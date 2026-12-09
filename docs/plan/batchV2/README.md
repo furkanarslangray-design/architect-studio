@@ -9,7 +9,7 @@ The single queue for the commercial launch and the work after it. It merges:
   onboarding path (Phase 2),
 - the owner's cadence rules: a maintenance pass (pull requests, scanner findings) after every third
   task, and a release with a tag and a documentation check after every sixth,
-- the owner's closed decisions: four plans with prices, a sole proprietorship under KVKK and GDPR, a
+- the owner's closed decisions: five plans with prices, a sole proprietorship under KVKK and GDPR, a
   three-business-day support promise, the package name `archstudio`, and which services stay stubbed.
 
 Duplicates are merged into one row. Conflicts with the rules are named, not hidden.
@@ -31,17 +31,22 @@ These were open questions. They are settled now. Code, documents and tests follo
 
 ### Plans and prices
 
-The product has four plans. `pro`, `byok` and `managed` do not exist.
+The product has five plans. `byok` and `managed` do not exist.
 
 | Plan | Price | Seats | Generate / chat / reverse per month |
 | --- | --- | --- | --- |
 | Free | $0 | 1 | 50 / 25 / 5 |
-| Team | $29 per month, or $290 per year (two months free) | 5, extra seat $5 | 10,000 / 5,000 / 1,000 |
-| Startup | custom, from $249 per month, sold by conversation | 10 included | 50,000 / 25,000 / 5,000, plus an onboarding call |
-| Business | $7 per seat per month, minimum 10 seats ($70) | per seat, $5.50 from 50 seats | 100,000 / 50,000 / 10,000 |
+| Pro | $19 per month, or $190 per year (two months free) | 2 | 2,000 / 1,000 / 200 |
+| Team | $39 per month, or $390 per year (two months free) | 5, extra seat $7 | 15,000 / 8,000 / 1,500 |
+| Startup | custom, from $349 per month, sold by conversation | 10 included | 70,000 / 35,000 / 7,000, plus an onboarding call |
+| Business | $9 per seat per month, minimum 10 seats ($90) | per seat, $7 from 50 seats | 150,000 / 75,000 / 15,000 |
+
+Pro is for one person who works every day and wants more room than the free plan, without a team.
+Team is the small agency or startup. Startup is sold by conversation and starts at $349. Business is
+per seat, so a growing company pays for the seats it uses.
 
 Overage never bills by surprise: a plan at its limit returns `402` with the upgrade path inside the
-body. Yearly billing gives two months free on Team.
+body. Yearly billing gives two months free on Pro and Team.
 
 ### Company and law
 
@@ -135,7 +140,7 @@ can see how far the count has gone without reading the commits.
 | Roadmap item | Verdict | Place in this plan |
 | --- | --- | --- |
 | 1.1 Remote MCP, multi-tenant, `/api/keys`, rate limit, isolation | Partly a duplicate. `ARCHITECT_REMOTE_MODE` was deferred, keys and quotas already exist. The missing parts are real launch scope. | P0.7 |
-| 1.2 Pricing: free, team, startup (by conversation), business (per seat). BYOK and managed tiers do not exist. | Duplicate of the Polar and quota work, plus two new mechanics | P0.7, G1, G5 |
+| 1.2 Pricing: free, pro, team, startup (by conversation), business (per seat). BYOK and managed tiers do not exist. | Duplicate of the Polar and quota work, plus two new mechanics | P0.7, G1, G5 |
 | 1.3 Web studio, Mermaid, Prisma, OpenAPI, chat, MCP setup guide | The shell is the UI batch. The chat panel and the setup guide are new. | P0.10, then P1.1 |
 | 2.1 Task orchestrator over MCP with live board | New feature, after launch | P1.2 |
 | 2.2 Architecture time machine, migration risk | New, but it reuses the existing diff path | P1.3 |
@@ -210,7 +215,7 @@ This is the launch-critical part of roadmap 1.1 and 1.2 that does not exist yet.
 - Atomic credit reservation before a call and a refund when the provider fails.
 - One `402` shape for an empty balance, with the upgrade link inside it.
 - Webhook idempotency: the same `order.paid` twice must not add credit twice.
-- Plans: free, team, startup (sold by conversation) and business (per seat). See Decisions.
+- Plans: free, pro, team, startup (sold by conversation) and business (per seat). See Decisions.
 Tests: an invalid or revoked key gives `401`; one tenant reading another tenant's `projectId` gives
 `403`; `architect_reverse_engineer` on a remote server refuses local paths with `path_not_allowed`;
 a provider `502` or timeout returns the reserved credit; a user with a zero balance and no key gets
@@ -243,9 +248,8 @@ is written.
 These five come from reading the plan against the code. They run after P0.9 and **before P0.10**, because
 the interface is built on top of them.
 
-### G1 - One plan model: free, team, startup, business
-Today `packages/billing/src/entitlements.ts` knows `free`, `pro` and `team`. The product has four other
-plans, so the constants, the env overrides (`ARCHITECT_QUOTA_<PLAN>_<ACTION>`), the API answers and the
+### G1 - One plan model: free, pro, team, startup, business
+Today `packages/billing/src/entitlements.ts` knows `free`, `pro` and `team`. The product has five plans in total,, the env overrides (`ARCHITECT_QUOTA_<PLAN>_<ACTION>`), the API answers and the
 documentation table all move together.
 Tests:
 - The plan list in code equals the plan list in the documentation table, and the test fails if either
@@ -254,7 +258,7 @@ Tests:
 - A stored plan string that no longer exists (`pro`, `byok`, `managed`) is migrated or refused with a
   clear error, not read as free.
 - The `402` body names the plan the user is on and the plan above it.
-Done when the four plans work end to end and the tests are green.
+Done when all five plans work end to end and the tests are green.
 
 ### G2 - Accounts and sign-in
 Today there are keys but no accounts. A key needs an owner.
@@ -294,7 +298,7 @@ Done when the numbers match the plan and the run fits the budget.
 
 ### G5 - README and pricing page
 The README is the front door, so it moves with the decisions.
-- `README.md` and `README.tr.md`: the command becomes `npx archstudio`, the four plans and prices are
+- `README.md` and `README.tr.md`: the command becomes `npx archstudio`, the five plans and prices are
   listed, the support promise and the legal links are present, and the quickstart works on a clean
   machine.
 - A pricing page on the docs site, built from the same numbers as the code.
@@ -417,6 +421,44 @@ Tests: the status page is reachable, and every incident note has a start time, a
 impact line.
 Done when the page is published and one real drill note exists.
 
+## Files and tests for every batch
+
+The path is the expected one on `main` today. The first step of each batch is to confirm the real path
+before it writes. A batch that needs a file not on this list says so before it starts.
+
+| Batch | Files it works on | Test files it adds or changes |
+| --- | --- | --- |
+| P0.1 4.6 | `packages/cli/package.json`, `packages/app/src/cli-entry.ts`, `packages/app/src/cli.ts`, `scripts/check-npx.mjs`, `README.md`, `README.tr.md`, `FRONTEND.md` | `packages/app/tests/cli.test.ts`, `scripts/check-npx.mjs` as the smoke check |
+| P0.2 5a | `docs/**/*.md`, `docs/decisions/*.md`, `docs/guides/*.md` | `scripts/check-links.mjs` (runs as `pnpm check:links`) |
+| P0.3 5b | `package.json` in every package, `CHANGELOG.md`, tag | `scripts/check-toolchain.mjs` |
+| P0.4 3.5 | `packages/app/src/billing/*`, `packages/app/src/oauth/*`, `tests/e2e/*` | `packages/app/tests/billing.test.ts`, `packages/app/tests/oauth.test.ts`, `tests/e2e/paid-path.spec.ts` |
+| P0.5 8 | `packages/app/src/server.ts`, `packages/app/src/http.ts`, `packages/billing/src/entitlements.ts` | `packages/app/tests/quota-http.test.ts`, `packages/app/tests/quota-cli.test.ts` |
+| P0.6 9 | `packages/mcp/src/*`, `packages/billing/src/entitlements.ts`, `docs/reference/*` | `packages/mcp/tests/quota.test.ts`, `packages/mcp/tests/docs-table.test.ts` |
+| P0.7 10 | `packages/app/src/server.ts`, `packages/app/src/keys.ts`, `packages/mcp/src/server.ts`, `packages/billing/src/credits.ts` | `packages/app/tests/keys.test.ts`, `packages/mcp/tests/tenancy.test.ts`, `packages/app/tests/credits.test.ts`, `packages/app/tests/webhook-idempotency.test.ts` |
+| P0.8 11 | `.github/workflows/semgrep.yml`, `.semgrep/*.yml`, `docs/contracts/openapi.yaml` | `tests/contract/*.test.ts`, `tests/security/secret-leak.test.ts` |
+| P0.9 12 | `.github/workflows/synthetic.yml`, `docs/plan/runbook.md` | `scripts/check-synthetic.mjs` |
+| G1 plan model | `packages/billing/src/entitlements.ts`, `docs/reference/quotas.md`, migrations | `packages/billing/tests/plans.test.ts`, `packages/billing/tests/docs-table.test.ts` |
+| G2 accounts | `packages/app/src/auth.ts`, `packages/app/src/session.ts`, `packages/app/src/server.ts`, migrations | `packages/app/tests/auth.test.ts`, `packages/app/tests/isolation.test.ts` |
+| G3 email | `packages/app/src/mail/*`, `packages/app/src/mail/templates/*` | `packages/app/tests/mail.test.ts`, `packages/app/tests/mail-leak.test.ts` |
+| G4 load | `scripts/load.mjs`, `.github/workflows/ci.yml` | `tests/load/quota-load.test.ts` |
+| G5 README and pricing | `README.md`, `README.tr.md`, `docs/pricing.md`, `packages/billing/src/entitlements.ts` | `tests/docs/readme.test.ts`, `tests/docs/pricing.test.ts` |
+| P0.10 UI | `packages/web/**` (new), `FRONTEND.md` | `packages/web/tests/*.test.tsx`, `tests/e2e/studio.spec.ts` |
+| P1.1 studio extras | `packages/web/src/chat/*`, `packages/web/src/setup/*`, `packages/app/src/server.ts` | `packages/web/tests/mermaid.test.ts`, `tests/e2e/chat.spec.ts` |
+| P1.2 cost estimator | `packages/core/src/finops.ts`, `packages/web/src/views/cost/*` | `packages/core/tests/finops.test.ts` |
+| P1.3 time machine | `packages/reverse/src/diff.ts`, `packages/validators/src/migration-risk.ts`, `packages/web/src/views/diff/*` | `packages/validators/tests/migration-risk.test.ts`, `packages/reverse/tests/diff.test.ts` |
+| P1.4 task orchestrator | `packages/mcp/src/tasks.ts`, `packages/app/src/tasks.ts`, `packages/web/src/views/board/*` | `packages/app/tests/task-orchestrator.test.ts` |
+| P1.5 health score | `packages/validators/src/health.ts`, `packages/web/src/views/health/*` | `packages/validators/tests/health-score.test.ts` |
+| P1.6 GitHub, Docker, Terraform | `packages/generators/src/*` (new), `packages/app/src/github.ts` | `packages/generators/tests/infra-templates.test.ts`, `packages/app/tests/github-push.test.ts` |
+| P1.7 diagnosis and PDF | `packages/app/src/diagnose.ts`, `packages/packager/src/pdf.ts` (new), `packages/web/src/views/report/*` | `packages/packager/tests/pdf-export.test.ts`, `packages/app/tests/diagnose.test.ts` |
+| P2.1 terms and privacy | `docs/legal/terms.md`, `docs/legal/privacy.md`, `docs/legal/terms.tr.md`, `docs/legal/privacy.tr.md`, `packages/core/src/company.ts` | `tests/legal/headings.test.ts`, `tests/legal/version.test.ts`, `tests/legal/subprocessors.test.ts` |
+| P2.2 export and deletion | `packages/app/src/account.ts`, `packages/app/src/server.ts` | `packages/app/tests/export.test.ts`, `packages/app/tests/deletion.test.ts` |
+| P2.3 onboarding | `packages/web/src/views/onboarding/*`, `packages/web/src/sample/*` | `tests/e2e/onboarding.spec.ts`, `tests/e2e/empty-state.spec.ts` |
+| P2.4 support | `docs/plan/support.md`, `docs/support.md`, `packages/web/src/views/faq/*` | `tests/support/promise.test.ts` |
+| P2.5 status page | `docs/status-page.md`, `docs/incidents/*.md` | `tests/status/incident.test.ts` |
+
+Rules for tests: a test that only checks a string exists is not a test. Each one either calls the real
+endpoint, reads the real file, or drives the real screen. Fixtures live next to the test that uses them.
+
 ## Tracking
 
 | Batch | Phase | Status | Last cadence step |
@@ -430,7 +472,7 @@ Done when the page is published and one real drill note exists.
 | P0.7 10 hosted MCP, keys, credits | 0 | todo | - |
 | P0.8 11 secret gate and contract tests | 0 | todo | - |
 | P0.9 12 ops baseline | 0 | todo | - |
-| G1 four-plan model | 0.5 | todo | - |
+| G1 five-plan model | 0.5 | todo | - |
 | G2 accounts and sign-in | 0.5 | todo | - |
 | G3 transactional email | 0.5 | todo | - |
 | G4 load and concurrency | 0.5 | todo | - |
