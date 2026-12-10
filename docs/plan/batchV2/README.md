@@ -14,6 +14,36 @@ The single queue for the commercial launch and the work after it. It merges:
 
 Duplicates are merged into one row. Conflicts with the rules are named, not hidden.
 
+## Order of work
+
+1. G1 - One plan model: free, pro, team, startup, business
+2. G2 - Accounts and sign-in
+3. G3 - Transactional email
+4. P0.1 - Batch 4.6: one-line install and `FRONTEND.md`
+5. P0.4 - Batch 3.5: paid path end to end against stubs
+6. P0.5 - Batch 8: quotas over HTTP API and CLI
+7. P0.6 - Batch 9: quotas over MCP, code and docs agree
+8. P0.7 - Batch 10: hosted MCP for many tenants, keys and credits
+9. P0.8 - Batch 11: secret gate and contract tests
+10. G4 - Load and concurrency
+11. P0.10 - Batch 13: the interface
+12. P2.3 - Onboarding path
+13. P0.2 - Batch 5a: documentation depth
+14. G5 - README and pricing page
+15. P2.1 - Terms of service and privacy policy
+16. P2.2 - Data rights: export and deletion
+17. P2.4 - Support path
+18. P2.5 - Status page and incident notes
+19. P0.3 - Batch 5b: release 2.5.0
+20. P0.9 - Batch 12: ops baseline
+21. P1.2 - Cost estimator
+22. P1.3 - Time machine and migration risk
+23. P1.5 - Repository health score
+24. P1.4 - Task orchestrator
+25. P1.1 - Studio extras on top of the interface
+26. P1.6 - One-click GitHub repository, Docker and Terraform
+27. P1.7 - Log diagnosis and white-label PDF
+
 ## Rules that every batch obeys
 
 - One batch, one chat, one commit to `main`.
@@ -93,7 +123,7 @@ These are standing rules. They apply to every task in the queue above, in queue 
 
 ### Every third task - maintenance (M)
 
-Count the tasks in queue order, P0.1 is task 1. After tasks 3, 6, 9 and so on, run one maintenance
+Count the tasks in `Order of work`, step 1 first. After steps 3, 6, 9 and so on, run one maintenance
 step. If the task before it was light, fold the step into the same chat; if it was heavy, give the
 step its own short chat.
 
@@ -165,91 +195,11 @@ status page. They have no source item, because the launch plan left them out.
 - The hourly synthetic monitor in Phase 4 is the same job as the uptime check already suggested. One
   batch, not two.
 
-## Phase 0 - launch (in this order)
-
-### P0.1 - Batch 4.6: one-line install and `FRONTEND.md`
-Status: half done.
-Already on disk: CLI `bin`, `files`, `engines`, shebang, `scripts/check-npx.mjs`, `pnpm check:npx`,
-README quickstart.
-Open: `module is not defined` in `cli.ts`, the `drizzle-orm` resolution inside `packages/cli`, and
-`FRONTEND.md`.
-`FRONTEND.md` covers: stack and tokens, light and dark palette, type scale, spacing, components,
-every screen, the real handshakes from `server.ts` and `contract.ts`, error codes, auth header, quota
-headers, EN and TR strings, WCAG AA, breakpoints, motion, and the note that the interface is P0.10.
-Done when `pnpm check:npx`, typecheck, the affected tests, `docs:build` and `check:links` are green and
-one commit is on `main`.
-
-### P0.2 - Batch 5a: documentation depth
-Mermaid diagrams (context, request path with the quota check, MCP boundary, data model, release flow),
-ADRs in `docs/decisions/`, scenarios (first run, quota empty, upgrade, trial expiry, refused MCP call,
-offline, recovery after a failed write), and a short handbook.
-Done when the diagrams render in the built site and the links are clean.
-
-### P0.3 - Batch 5b: release 2.5.0
-Version bump in every package, `CHANGELOG.md` entry, tag `v2.5.0`, release notes, image published by
-`release.yml`. No code change.
-Done when the release workflow is green and the tag matches the changelog.
-
-### P0.4 - Batch 3.5: paid path end to end against stubs
-Polar checkout, `order.paid` and `subscription.updated` webhooks, plan change, cancellation, and
-GitHub OAuth, all against local stubs. Real secrets stay outside the repository and outside CI.
-This is where the OAuth token is first stored encrypted and used once, which P1.4 later needs.
-Blocked on: the owner says which parts are stubbed.
-Done when the end-to-end test runs in CI with the stubs and is green.
-
-### P0.5 - Batch 8: quotas over HTTP API and CLI
-The `402` body, the reset date, a plan change mid-period, the boundary at N-1, N and N+1, and two
-concurrent requests that must not both pass.
-Done when the table of plans and limits is matched by tests.
-
-### P0.6 - Batch 9: quotas over MCP, code and docs agree
-Quota, trial and HWID rules, rate and concurrency limits, and a table test that fails if the code and
-the documentation drift apart.
-Done when that test exists and is green.
-
-### P0.7 - Batch 10: hosted MCP for many tenants, keys and credits
-This is the launch-critical part of roadmap 1.1 and 1.2 that does not exist yet.
-- `/api/keys`: create, list and revoke an `arch_live_*` key.
-- Per-key rate limit and `tenant_id` isolation applied to every MCP tool: `architect_generate`,
-  `architect_preview`, `architect_validate`, `architect_reverse_engineer`.
-- Atomic credit reservation before a call and a refund when the provider fails.
-- One `402` shape for an empty balance, with the upgrade link inside it.
-- Webhook idempotency: the same `order.paid` twice must not add credit twice.
-- Plans: free, pro, team, startup (sold by conversation) and business (per seat). See Decisions.
-Tests: an invalid or revoked key gives `401`; one tenant reading another tenant's `projectId` gives
-`403`; `architect_reverse_engineer` on a remote server refuses local paths with `path_not_allowed`;
-a provider `502` or timeout returns the reserved credit; a user with a zero balance and no key gets
-`402`.
-Done when all of these tests pass and one commit is on `main`.
-
-### P0.8 - Batch 11: secret gate and contract tests
-- Semgrep rules that fail the build if a GitHub token, a Polar key, an `arch_live_*` key or a BYOK key
-  can reach a log line, an error body, a ZIP archive or a PDF.
-- OpenAPI contract tests for every public endpoint, including `/api/keys`.
-- A golden snapshot for the deterministic outputs that exist today.
-Done when the rules fail on a planted secret and pass on `main`.
-
-### P0.9 - Batch 12: ops baseline
-Release and rollback runbook, one hourly synthetic call to the hosted MCP and the web API with an
-alert on failure (this is roadmap 4 and the uptime check, one job), one real Postgres dump and restore
-drill, and Dependabot groups with patch auto-merge.
-
-### P0.10 - Batch 13: the interface
-React, TypeScript and Tailwind, built only from `FRONTEND.md`: generate form, architecture preview
-with Mermaid and the file tree, reverse and clone result, quota and plan panel with the `402` upgrade
-path, trial state, settings and API key, history. EN and TR, WCAG AA, light and dark.
-Done when every screen in `FRONTEND.md` exists and the calls match the document.
-
-**Launch gate:** P0.1 to P0.10 are green on `main`, the tag is cut, the monitor runs, and the runbook
-is written.
-
-## Phase 0.5 - the gaps a review found
-
-These five come from reading the plan against the code. They run after P0.9 and **before P0.10**, because
-the interface is built on top of them.
+## Module 1 - Foundation
 
 ### G1 - One plan model: free, pro, team, startup, business
-Today `packages/billing/src/entitlements.ts` knows `free`, `pro` and `team`. The product has five plans in total,, the env overrides (`ARCHITECT_QUOTA_<PLAN>_<ACTION>`), the API answers and the
+Today `packages/billing/src/entitlements.ts` knows `free`, `pro` and `team`. The product has five plans in
+total, so the constants, the env overrides (`ARCHITECT_QUOTA_<PLAN>_<ACTION>`), the API answers and the
 documentation table all move together.
 Tests:
 - The plan list in code equals the plan list in the documentation table, and the test fails if either
@@ -284,6 +234,63 @@ Tests:
 - A send failure is retried once and then logged without personal data.
 Done when the seven messages exist, render, and pass the leak test.
 
+## Module 2 - Install and contract
+
+### P0.1 - Batch 4.6: one-line install and `FRONTEND.md`
+Status: half done.
+Already on disk: CLI `bin`, `files`, `engines`, shebang, `scripts/check-npx.mjs`, `pnpm check:npx`,
+README quickstart.
+Open: `module is not defined` in `cli.ts`, the `drizzle-orm` resolution inside `packages/cli`, and
+`FRONTEND.md`.
+`FRONTEND.md` covers: stack and tokens, light and dark palette, type scale, spacing, components,
+every screen, the real handshakes from `server.ts` and `contract.ts`, error codes, auth header, quota
+headers, EN and TR strings, WCAG AA, breakpoints, motion, and the note that the interface is P0.10.
+Done when `pnpm check:npx`, typecheck, the affected tests, `docs:build` and `check:links` are green and
+one commit is on `main`.
+
+## Module 3 - Money path
+
+### P0.4 - Batch 3.5: paid path end to end against stubs
+Polar checkout, `order.paid` and `subscription.updated` webhooks, plan change, cancellation, and
+GitHub OAuth, all against local stubs. Real secrets stay outside the repository and outside CI.
+This is where the OAuth token is first stored encrypted and used once, which P1.4 later needs.
+Blocked on: the owner says which parts are stubbed.
+Done when the end-to-end test runs in CI with the stubs and is green.
+
+### P0.5 - Batch 8: quotas over HTTP API and CLI
+The `402` body, the reset date, a plan change mid-period, the boundary at N-1, N and N+1, and two
+concurrent requests that must not both pass.
+Done when the table of plans and limits is matched by tests.
+
+### P0.6 - Batch 9: quotas over MCP, code and docs agree
+Quota, trial and HWID rules, rate and concurrency limits, and a table test that fails if the code and
+the documentation drift apart.
+Done when that test exists and is green.
+
+### P0.7 - Batch 10: hosted MCP for many tenants, keys and credits
+This is the launch-critical part of roadmap 1.1 and 1.2 that does not exist yet.
+- `/api/keys`: create, list and revoke an `arch_live_*` key.
+- Per-key rate limit and `tenant_id` isolation applied to every MCP tool: `architect_generate`,
+  `architect_preview`, `architect_validate`, `architect_reverse_engineer`.
+- Atomic credit reservation before a call and a refund when the provider fails.
+- One `402` shape for an empty balance, with the upgrade link inside it.
+- Webhook idempotency: the same `order.paid` twice must not add credit twice.
+- Plans: free, pro, team, startup (sold by conversation) and business (per seat). See Decisions.
+Tests: an invalid or revoked key gives `401`; one tenant reading another tenant's `projectId` gives
+`403`; `architect_reverse_engineer` on a remote server refuses local paths with `path_not_allowed`;
+a provider `502` or timeout returns the reserved credit; a user with a zero balance and no key gets
+`402`.
+Done when all of these tests pass and one commit is on `main`.
+
+## Module 4 - Hardening
+
+### P0.8 - Batch 11: secret gate and contract tests
+- Semgrep rules that fail the build if a GitHub token, a Polar key, an `arch_live_*` key or a BYOK key
+  can reach a log line, an error body, a ZIP archive or a PDF.
+- OpenAPI contract tests for every public endpoint, including `/api/keys`.
+- A golden snapshot for the deterministic outputs that exist today.
+Done when the rules fail on a planted secret and pass on `main`.
+
 ### G4 - Load and concurrency
 - One script that drives the real API: sign in, create a key, generate, preview, reverse, until the quota
   stops it.
@@ -295,6 +302,36 @@ Tests:
 - The script runs in one CI job with a small time budget; if it takes longer, the job is split, not
   loosened.
 Done when the numbers match the plan and the run fits the budget.
+
+## Module 5 - Interface
+
+### P0.10 - Batch 13: the interface
+React, TypeScript and Tailwind, built only from `FRONTEND.md`: generate form, architecture preview
+with Mermaid and the file tree, reverse and clone result, quota and plan panel with the `402` upgrade
+path, trial state, settings and API key, history. EN and TR, WCAG AA, light and dark.
+Done when every screen in `FRONTEND.md` exists and the calls match the document.
+
+### P2.3 - Onboarding path
+- A first-run checklist in the app: create an account, create a key, connect an MCP client (copyable
+  JSON for Cursor, Claude Code and OpenCode), run one generation, open the result.
+- A sample project that works with no key, so the first screen is never empty.
+- A short guide page with the three commands a new user needs.
+Tests:
+- A Playwright end-to-end test that walks the whole path on a clean account and finishes on a real
+  generated result.
+- A budget test: the path must take no more than five visible steps; the test counts them and fails if
+  a step is added.
+- An empty-state test: with no projects, no key and no credit, the first screen shows the sample and
+  the next step, never an error.
+Done when a new user reaches a generated result without help.
+
+## Module 6 - Words and numbers
+
+### P0.2 - Batch 5a: documentation depth
+Mermaid diagrams (context, request path with the quota check, MCP boundary, data model, release flow),
+ADRs in `docs/decisions/`, scenarios (first run, quota empty, upgrade, trial expiry, refused MCP call,
+offline, recovery after a failed write), and a short handbook.
+Done when the diagrams render in the built site and the links are clean.
 
 ### G5 - README and pricing page
 The README is the front door, so it moves with the decisions.
@@ -309,56 +346,7 @@ Tests:
 - `check:links` covers the legal, pricing and support links from the READMEs.
 Done when both READMEs and the pricing page agree with the code.
 
-## Phase 1 - after launch, smallest work first
-
-Order chosen so each step reuses what the step before it already built.
-
-### P1.1 - Studio extras on top of the interface
-Live chat panel wired to `POST /api/chat`, the one-click MCP setup screen with copyable JSON for
-Cursor, Claude Code and OpenCode, and a test that every generated Mermaid diagram parses.
-Cheapest of the Phase 1 items, because P0.10 already built the shell.
-
-### P1.2 - Cost estimator
-Pure calculation over `ArchState`: providers Railway, Render, Hetzner and AWS, traffic profiles
-starter, growth and high, plus savings hints. No service, no storage, no new UI shell. Boundary tests
-at zero nodes and at a large architecture.
-
-### P1.3 - Time machine and migration risk
-Colour a diagram between two revisions (added, removed, changed) and analyse Prisma schema drift with
-a `BREAKING_CHANGE` flag for a dropped non-nullable column or a type change. Reuses the existing diff
-path; check first whether that path already covers the comparison.
-
-### P1.4 - Task orchestrator
-`architect_complete_task` and `architect_list_tasks` over MCP, task status per revision with the agent
-name and a note, a board that updates without a refresh, and a completion bar. Contains a concurrency
-test: two agents completing two tasks at the same time must not lose data.
-
-### P1.5 - Repository health score
-A deterministic 0 to 100 score from `repoToState`: cycles, single points of failure, missing cache,
-exposed services, missing ADRs. Each weak point produces a fix task file. A public page for free
-users. Tests with one bad fixture below 50 and one good fixture above 85.
-
-### P1.6 - One-click GitHub repository, Docker and Terraform
-Uses the OAuth token from P0.4. Generates a production-shaped `docker-compose.yml` and a minimal
-Terraform set from `ArchState`, creates a private repository, and lands the first commit. Tests with a
-mock GitHub API, `docker compose config --quiet`, `terraform fmt -check`, and a check that the token
-never appears in an error message.
-
-### P1.7 - Log diagnosis and white-label PDF
-`POST /api/diagnose`: paste an error, a slow query or a deadlock log; get a root cause, an ADR and a
-fix task pack, replayable through the eval recorder. The PDF proposal takes a brand name, a logo and
-a colour. Tests: a valid `%PDF` header, Turkish characters intact, the diagram inside the page, and a
-size above 50 KB.
-Watch the size rule here: the PDF library is the first real dependency candidate in a year.
-
-## Phase 2 - commercial readiness (legal, data rights, support, onboarding)
-
-Nothing in this phase is a product feature. It is what turns a working tool into something a paying
-person can buy without a lawyer or a support ticket. It is written with tests, because a legal page
-that says the wrong thing is worse than no page.
-
-Placement: after Phase 1 by default. If the product takes money before Phase 1 is done, move P2.1 and
-P2.2 to right after P0.3, because a customer cannot pay before the terms exist.
+## Module 7 - Legal and support
 
 ### P2.1 - Terms of service and privacy policy
 Files: `docs/legal/terms.md`, `docs/legal/privacy.md`, one Turkish version of each next to it, and a
@@ -390,20 +378,6 @@ Tests:
 - A test that a deleted key gives `401` on the next call.
 Done when both paths work from the API and from the panel, and the tests are green.
 
-### P2.3 - Onboarding path
-- A first-run checklist in the app: create an account, create a key, connect an MCP client (copyable
-  JSON for Cursor, Claude Code and OpenCode), run one generation, open the result.
-- A sample project that works with no key, so the first screen is never empty.
-- A short guide page with the three commands a new user needs.
-Tests:
-- A Playwright end-to-end test that walks the whole path on a clean account and finishes on a real
-  generated result.
-- A budget test: the path must take no more than five visible steps; the test counts them and fails if
-  a step is added.
-- An empty-state test: with no projects, no key and no credit, the first screen shows the sample and
-  the next step, never an error.
-Done when a new user reaches a generated result without help.
-
 ### P2.4 - Support path
 - `docs/plan/support.md`: the channels, the response times we promise, and what we do not support.
   The promise is three business days, as set in Decisions.
@@ -420,6 +394,61 @@ A public status page and one note per incident, written from the same template.
 Tests: the status page is reachable, and every incident note has a start time, an end time and an
 impact line.
 Done when the page is published and one real drill note exists.
+
+## Module 8 - Launch release and ops
+
+### P0.3 - Batch 5b: release 2.5.0
+Version bump in every package, `CHANGELOG.md` entry, tag `v2.5.0`, release notes, image published by
+`release.yml`. No code change.
+Done when the release workflow is green and the tag matches the changelog.
+
+### P0.9 - Batch 12: ops baseline
+Release and rollback runbook, one hourly synthetic call to the hosted MCP and the web API with an
+alert on failure (this is roadmap 4 and the uptime check, one job), one real Postgres dump and restore
+drill, and Dependabot groups with patch auto-merge.
+
+**Launch gate:** P0.1 to P0.10 are green on `main`, the tag is cut, the monitor runs, and the runbook
+is written.
+
+## Module 9 - Post-launch features
+
+### P1.2 - Cost estimator
+Pure calculation over `ArchState`: providers Railway, Render, Hetzner and AWS, traffic profiles
+starter, growth and high, plus savings hints. No service, no storage, no new UI shell. Boundary tests
+at zero nodes and at a large architecture.
+
+### P1.3 - Time machine and migration risk
+Colour a diagram between two revisions (added, removed, changed) and analyse Prisma schema drift with
+a `BREAKING_CHANGE` flag for a dropped non-nullable column or a type change. Reuses the existing diff
+path; check first whether that path already covers the comparison.
+
+### P1.5 - Repository health score
+A deterministic 0 to 100 score from `repoToState`: cycles, single points of failure, missing cache,
+exposed services, missing ADRs. Each weak point produces a fix task file. A public page for free
+users. Tests with one bad fixture below 50 and one good fixture above 85.
+
+### P1.4 - Task orchestrator
+`architect_complete_task` and `architect_list_tasks` over MCP, task status per revision with the agent
+name and a note, a board that updates without a refresh, and a completion bar. Contains a concurrency
+test: two agents completing two tasks at the same time must not lose data.
+
+### P1.1 - Studio extras on top of the interface
+Live chat panel wired to `POST /api/chat`, the one-click MCP setup screen with copyable JSON for
+Cursor, Claude Code and OpenCode, and a test that every generated Mermaid diagram parses.
+Cheapest of the Phase 1 items, because P0.10 already built the shell.
+
+### P1.6 - One-click GitHub repository, Docker and Terraform
+Uses the OAuth token from P0.4. Generates a production-shaped `docker-compose.yml` and a minimal
+Terraform set from `ArchState`, creates a private repository, and lands the first commit. Tests with a
+mock GitHub API, `docker compose config --quiet`, `terraform fmt -check`, and a check that the token
+never appears in an error message.
+
+### P1.7 - Log diagnosis and white-label PDF
+`POST /api/diagnose`: paste an error, a slow query or a deadlock log; get a root cause, an ADR and a
+fix task pack, replayable through the eval recorder. The PDF proposal takes a brand name, a logo and
+a colour. Tests: a valid `%PDF` header, Turkish characters intact, the diagram inside the page, and a
+size above 50 KB.
+Watch the size rule here: the PDF library is the first real dependency candidate in a year.
 
 ## Files and tests for every batch
 
@@ -463,33 +492,33 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 
 | Batch | Phase | Status | Last cadence step |
 | --- | --- | --- | --- |
+| G1 five-plan model | 0.5 | todo | - |
+| G2 accounts and sign-in | 0.5 | todo | - |
+| G3 transactional email | 0.5 | todo | - |
 | P0.1 4.6 one-line install and FRONTEND.md | 0 | doing | - |
-| P0.2 5a documentation depth | 0 | todo | - |
-| P0.3 5b release 2.5.0 | 0 | todo | - |
 | P0.4 3.5 paid path against stubs | 0 | blocked on the owner | - |
 | P0.5 8 quotas over HTTP and CLI | 0 | todo | - |
 | P0.6 9 quotas over MCP | 0 | todo | - |
 | P0.7 10 hosted MCP, keys, credits | 0 | todo | - |
 | P0.8 11 secret gate and contract tests | 0 | todo | - |
-| P0.9 12 ops baseline | 0 | todo | - |
-| G1 five-plan model | 0.5 | todo | - |
-| G2 accounts and sign-in | 0.5 | todo | - |
-| G3 transactional email | 0.5 | todo | - |
 | G4 load and concurrency | 0.5 | todo | - |
-| G5 README and pricing page | 0.5 | todo | - |
 | P0.10 13 the interface | 0 | todo | - |
-| P1.1 studio extras | 1 | todo | - |
-| P1.2 cost estimator | 1 | todo | - |
-| P1.3 time machine and migration risk | 1 | todo | - |
-| P1.4 task orchestrator | 1 | todo | - |
-| P1.5 health score | 1 | todo | - |
-| P1.6 GitHub, Docker, Terraform | 1 | todo | - |
-| P1.7 log diagnosis and PDF | 1 | todo | - |
+| P2.3 onboarding path | 2 | todo | - |
+| P0.2 5a documentation depth | 0 | todo | - |
+| G5 README and pricing page | 0.5 | todo | - |
 | P2.1 terms and privacy | 2 | todo | - |
 | P2.2 data export and deletion | 2 | todo | - |
-| P2.3 onboarding path | 2 | todo | - |
 | P2.4 support path | 2 | todo | - |
 | P2.5 status page | 2 | todo | - |
+| P0.3 5b release 2.5.0 | 0 | todo | - |
+| P0.9 12 ops baseline | 0 | todo | - |
+| P1.2 cost estimator | 1 | todo | - |
+| P1.3 time machine and migration risk | 1 | todo | - |
+| P1.5 health score | 1 | todo | - |
+| P1.4 task orchestrator | 1 | todo | - |
+| P1.1 studio extras | 1 | todo | - |
+| P1.6 GitHub, Docker, Terraform | 1 | todo | - |
+| P1.7 log diagnosis and PDF | 1 | todo | - |
 
 ## Steps from the owner
 
