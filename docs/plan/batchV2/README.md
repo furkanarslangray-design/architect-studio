@@ -172,11 +172,11 @@ can see how far the count has gone without reading the commits.
 | 1.1 Remote MCP, multi-tenant, `/api/keys`, rate limit, isolation | Partly a duplicate. `ARCHITECT_REMOTE_MODE` was deferred, keys and quotas already exist. The missing parts are real launch scope. | P0.7 |
 | 1.2 Pricing: free, pro, team, startup (by conversation), business (per seat). BYOK and managed tiers do not exist. | Duplicate of the Polar and quota work, plus two new mechanics | P0.7, G1, G5 |
 | 1.3 Web studio, Mermaid, Prisma, OpenAPI, chat, MCP setup guide | The shell is the UI batch. The chat panel and the setup guide are new. | P0.10, then P1.1 |
-| 2.1 Task orchestrator over MCP with live board | New feature, after launch | P1.2 |
+| 2.1 Task orchestrator over MCP with live board | New feature, after launch | P1.4 |
 | 2.2 Architecture time machine, migration risk | New, but it reuses the existing diff path | P1.3 |
-| 2.3 One-click GitHub repo, Docker and Terraform | New, needs the OAuth work from P0.4 | P1.4 |
+| 2.3 One-click GitHub repo, Docker and Terraform | New, needs the OAuth work from P0.4 | P1.6 |
 | 3.1 Repository health score and debt score | New, reuses `repoToState` | P1.5 |
-| 3.2 Monthly cloud cost estimator | New, and the cheapest feature of the set | P1.6 |
+| 3.2 Monthly cloud cost estimator | New, and the cheapest feature of the set | P1.2 |
 | 3.3 Log diagnosis endpoint and white-label PDF proposal | New, needs a PDF library inside the size rule | P1.7 |
 | 4. Semgrep secret rules, golden corpus, contract tests, hourly synthetic monitor | Semgrep exists. The rest splits into a gate batch and the ops batch. | P0.8, P0.9 |
 
@@ -253,7 +253,7 @@ one commit is on `main`.
 ### P0.4 - Batch 3.5: paid path end to end against stubs
 Polar checkout, `order.paid` and `subscription.updated` webhooks, plan change, cancellation, and
 GitHub OAuth, all against local stubs. Real secrets stay outside the repository and outside CI.
-This is where the OAuth token is first stored encrypted and used once, which P1.4 later needs.
+This is where the OAuth token is first stored encrypted and used once, which P1.6 later needs.
 Blocked on: the owner says which parts are stubbed.
 Done when the end-to-end test runs in CI with the stubs and is green.
 
@@ -435,7 +435,7 @@ test: two agents completing two tasks at the same time must not lose data.
 ### P1.1 - Studio extras on top of the interface
 Live chat panel wired to `POST /api/chat`, the one-click MCP setup screen with copyable JSON for
 Cursor, Claude Code and OpenCode, and a test that every generated Mermaid diagram parses.
-Cheapest of the Phase 1 items, because P0.10 already built the shell.
+Small, because P0.10 already built the shell.
 
 ### P1.6 - One-click GitHub repository, Docker and Terraform
 Uses the OAuth token from P0.4. Generates a production-shaped `docker-compose.yml` and a minimal
