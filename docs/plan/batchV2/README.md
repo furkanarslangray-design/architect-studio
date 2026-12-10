@@ -457,33 +457,33 @@ before it writes. A batch that needs a file not on this list says so before it s
 
 | Batch | Files it works on | Test files it adds or changes |
 | --- | --- | --- |
+| G1 plan model | `packages/billing/src/entitlements.ts`, `docs/reference/quotas.md`, migrations | `packages/billing/tests/plans.test.ts`, `packages/billing/tests/docs-table.test.ts` |
+| G2 accounts | `packages/app/src/auth.ts`, `packages/app/src/session.ts`, `packages/app/src/server.ts`, migrations | `packages/app/tests/auth.test.ts`, `packages/app/tests/isolation.test.ts` |
+| G3 email | `packages/app/src/mail/*`, `packages/app/src/mail/templates/*` | `packages/app/tests/mail.test.ts`, `packages/app/tests/mail-leak.test.ts` |
 | P0.1 4.6 | `packages/cli/package.json`, `packages/app/src/cli-entry.ts`, `packages/app/src/cli.ts`, `scripts/check-npx.mjs`, `README.md`, `README.tr.md`, `FRONTEND.md` | `packages/app/tests/cli.test.ts`, `scripts/check-npx.mjs` as the smoke check |
-| P0.2 5a | `docs/**/*.md`, `docs/decisions/*.md`, `docs/guides/*.md` | `scripts/check-links.mjs` (runs as `pnpm check:links`) |
-| P0.3 5b | `package.json` in every package, `CHANGELOG.md`, tag | `scripts/check-toolchain.mjs` |
 | P0.4 3.5 | `packages/app/src/billing/*`, `packages/app/src/oauth/*`, `tests/e2e/*` | `packages/app/tests/billing.test.ts`, `packages/app/tests/oauth.test.ts`, `tests/e2e/paid-path.spec.ts` |
 | P0.5 8 | `packages/app/src/server.ts`, `packages/app/src/http.ts`, `packages/billing/src/entitlements.ts` | `packages/app/tests/quota-http.test.ts`, `packages/app/tests/quota-cli.test.ts` |
 | P0.6 9 | `packages/mcp/src/*`, `packages/billing/src/entitlements.ts`, `docs/reference/*` | `packages/mcp/tests/quota.test.ts`, `packages/mcp/tests/docs-table.test.ts` |
 | P0.7 10 | `packages/app/src/server.ts`, `packages/app/src/keys.ts`, `packages/mcp/src/server.ts`, `packages/billing/src/credits.ts` | `packages/app/tests/keys.test.ts`, `packages/mcp/tests/tenancy.test.ts`, `packages/app/tests/credits.test.ts`, `packages/app/tests/webhook-idempotency.test.ts` |
 | P0.8 11 | `.github/workflows/semgrep.yml`, `.semgrep/*.yml`, `docs/contracts/openapi.yaml` | `tests/contract/*.test.ts`, `tests/security/secret-leak.test.ts` |
-| P0.9 12 | `.github/workflows/synthetic.yml`, `docs/plan/runbook.md` | `scripts/check-synthetic.mjs` |
-| G1 plan model | `packages/billing/src/entitlements.ts`, `docs/reference/quotas.md`, migrations | `packages/billing/tests/plans.test.ts`, `packages/billing/tests/docs-table.test.ts` |
-| G2 accounts | `packages/app/src/auth.ts`, `packages/app/src/session.ts`, `packages/app/src/server.ts`, migrations | `packages/app/tests/auth.test.ts`, `packages/app/tests/isolation.test.ts` |
-| G3 email | `packages/app/src/mail/*`, `packages/app/src/mail/templates/*` | `packages/app/tests/mail.test.ts`, `packages/app/tests/mail-leak.test.ts` |
 | G4 load | `scripts/load.mjs`, `.github/workflows/ci.yml` | `tests/load/quota-load.test.ts` |
-| G5 README and pricing | `README.md`, `README.tr.md`, `docs/pricing.md`, `packages/billing/src/entitlements.ts` | `tests/docs/readme.test.ts`, `tests/docs/pricing.test.ts` |
 | P0.10 UI | `packages/web/**` (new), `FRONTEND.md` | `packages/web/tests/*.test.tsx`, `tests/e2e/studio.spec.ts` |
-| P1.1 studio extras | `packages/web/src/chat/*`, `packages/web/src/setup/*`, `packages/app/src/server.ts` | `packages/web/tests/mermaid.test.ts`, `tests/e2e/chat.spec.ts` |
-| P1.2 cost estimator | `packages/core/src/finops.ts`, `packages/web/src/views/cost/*` | `packages/core/tests/finops.test.ts` |
-| P1.3 time machine | `packages/reverse/src/diff.ts`, `packages/validators/src/migration-risk.ts`, `packages/web/src/views/diff/*` | `packages/validators/tests/migration-risk.test.ts`, `packages/reverse/tests/diff.test.ts` |
-| P1.4 task orchestrator | `packages/mcp/src/tasks.ts`, `packages/app/src/tasks.ts`, `packages/web/src/views/board/*` | `packages/app/tests/task-orchestrator.test.ts` |
-| P1.5 health score | `packages/validators/src/health.ts`, `packages/web/src/views/health/*` | `packages/validators/tests/health-score.test.ts` |
-| P1.6 GitHub, Docker, Terraform | `packages/generators/src/*` (new), `packages/app/src/github.ts` | `packages/generators/tests/infra-templates.test.ts`, `packages/app/tests/github-push.test.ts` |
-| P1.7 diagnosis and PDF | `packages/app/src/diagnose.ts`, `packages/packager/src/pdf.ts` (new), `packages/web/src/views/report/*` | `packages/packager/tests/pdf-export.test.ts`, `packages/app/tests/diagnose.test.ts` |
+| P2.3 onboarding | `packages/web/src/views/onboarding/*`, `packages/web/src/sample/*` | `tests/e2e/onboarding.spec.ts`, `tests/e2e/empty-state.spec.ts` |
+| P0.2 5a | `docs/**/*.md`, `docs/decisions/*.md`, `docs/guides/*.md` | `scripts/check-links.mjs` (runs as `pnpm check:links`) |
+| G5 README and pricing | `README.md`, `README.tr.md`, `docs/pricing.md`, `packages/billing/src/entitlements.ts` | `tests/docs/readme.test.ts`, `tests/docs/pricing.test.ts` |
 | P2.1 terms and privacy | `docs/legal/terms.md`, `docs/legal/privacy.md`, `docs/legal/terms.tr.md`, `docs/legal/privacy.tr.md`, `packages/core/src/company.ts` | `tests/legal/headings.test.ts`, `tests/legal/version.test.ts`, `tests/legal/subprocessors.test.ts` |
 | P2.2 export and deletion | `packages/app/src/account.ts`, `packages/app/src/server.ts` | `packages/app/tests/export.test.ts`, `packages/app/tests/deletion.test.ts` |
-| P2.3 onboarding | `packages/web/src/views/onboarding/*`, `packages/web/src/sample/*` | `tests/e2e/onboarding.spec.ts`, `tests/e2e/empty-state.spec.ts` |
 | P2.4 support | `docs/plan/support.md`, `docs/support.md`, `packages/web/src/views/faq/*` | `tests/support/promise.test.ts` |
 | P2.5 status page | `docs/status-page.md`, `docs/incidents/*.md` | `tests/status/incident.test.ts` |
+| P0.3 5b | `package.json` in every package, `CHANGELOG.md`, tag | `scripts/check-toolchain.mjs` |
+| P0.9 12 | `.github/workflows/synthetic.yml`, `docs/plan/runbook.md` | `scripts/check-synthetic.mjs` |
+| P1.2 cost estimator | `packages/core/src/finops.ts`, `packages/web/src/views/cost/*` | `packages/core/tests/finops.test.ts` |
+| P1.3 time machine | `packages/reverse/src/diff.ts`, `packages/validators/src/migration-risk.ts`, `packages/web/src/views/diff/*` | `packages/validators/tests/migration-risk.test.ts`, `packages/reverse/tests/diff.test.ts` |
+| P1.5 health score | `packages/validators/src/health.ts`, `packages/web/src/views/health/*` | `packages/validators/tests/health-score.test.ts` |
+| P1.4 task orchestrator | `packages/mcp/src/tasks.ts`, `packages/app/src/tasks.ts`, `packages/web/src/views/board/*` | `packages/app/tests/task-orchestrator.test.ts` |
+| P1.1 studio extras | `packages/web/src/chat/*`, `packages/web/src/setup/*`, `packages/app/src/server.ts` | `packages/web/tests/mermaid.test.ts`, `tests/e2e/chat.spec.ts` |
+| P1.6 GitHub, Docker, Terraform | `packages/generators/src/*` (new), `packages/app/src/github.ts` | `packages/generators/tests/infra-templates.test.ts`, `packages/app/tests/github-push.test.ts` |
+| P1.7 diagnosis and PDF | `packages/app/src/diagnose.ts`, `packages/packager/src/pdf.ts` (new), `packages/web/src/views/report/*` | `packages/packager/tests/pdf-export.test.ts`, `packages/app/tests/diagnose.test.ts` |
 
 Rules for tests: a test that only checks a string exists is not a test. Each one either calls the real
 endpoint, reads the real file, or drives the real screen. Fixtures live next to the test that uses them.
