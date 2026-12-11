@@ -29,6 +29,13 @@
       "when": 1796155000000,
       "tag": "0003_trial_device_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796160000000,
+      "tag": "0004_accounts_and_sessions",
+      "breakpoints": true
     }
   ]
 }

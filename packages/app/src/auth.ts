@@ -19,6 +19,7 @@ import type { Plan as DbPlan } from "@architect-studio/db";
 import type { ApiKeyRegistry } from "./api-keys";
 import { HttpError } from "./http";
 import type { OAuthServer } from "./oauth";
+import { parseCookies, type SessionService } from "./sessions";
 
 /** Plans come from `db`, so auth, billing and the webhook table cannot drift. */
 export type Plan = DbPlan;
@@ -54,11 +55,13 @@ const MAX_TOKEN_LENGTH = 4_096;
 
 export interface AuthContext {
   userId: string;
-  kind: "oauth" | "api_key";
+  kind: "oauth" | "api_key" | "session";
   plan: Plan;
   scopes: string[];
   /** Present only when the user granted repository scope (Task 7 clones). */
   githubToken?: string;
+  /** Set for a browser session: the value the client echoes in `X-CSRF-Token`. */
+  csrfToken?: string;
 }
 
 export interface Authenticator {
@@ -72,6 +75,8 @@ export interface AuthenticatorOptions {
   issuerUrl?: string;
   apiKeys: ApiKeyRegistry;
   oauth?: OAuthServer;
+  /** Browser sessions; absent only for an embedding that does not use them. */
+  sessions?: SessionService;
   localUserId?: string;
   localPlan?: Plan;
 }
@@ -95,6 +100,63 @@ export function createAuthenticator(options: AuthenticatorOptions): Authenticato
     challenge,
 
     async resolve(request) {
+      const header = request.headers.authorization;
+      // In local mode there is no remote identity to authenticate against, so a
+      // header is ignored rather than trusted: that keeps `pnpm dev` and the
+      // offline suite byte-for-byte the same, junk token included.
+      if (issuerUrl && header) {
+        const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
+        if (!match) throw unauthorized();
+
+        const token = match[1];
+        if (token.length > MAX_TOKEN_LENGTH) throw unauthorized();
+
+        if (token.startsWith("arch_live_")) {
+          const verified = await options.apiKeys.verify(token);
+          if (!verified) throw unauthorized();
+          return {
+            userId: verified.userId,
+            kind: "api_key",
+            plan: verified.plan,
+            scopes: ["architect:read", "architect:write"],
+          };
+        }
+
+        const info = await options.oauth?.verifyAccessToken(token);
+        if (!info) throw unauthorized();
+        const { userId, plan } = info.extra;
+        return { userId, kind: "oauth", plan, scopes: info.scopes };
+      }
+
+      // A browser session is the second credential, and only when no bearer
+      // token was sent. A cookie that is present but expired is a 401: falling
+      // back to the local user would silently turn a signed-out visitor into
+      // the owner of every local row.
+      const sessions = options.sessions;
+      const cookieHeader = request.headers.cookie;
+      const hasSessionCookie = Boolean(
+        sessions && parseCookies(Array.isArray(cookieHeader) ? cookieHeader[0] : cookieHeader)[sessions.cookieName],
+      );
+      if (sessions && hasSessionCookie) {
+        const session = await sessions.resolve(request);
+        if (!session) {
+          throw new HttpError(401, {
+            message: "Session expired",
+            code: "session_expired",
+            headers: challenge ? { "WWW-Authenticate": challenge } : {},
+          });
+        }
+        return {
+          userId: session.userId,
+          kind: "session",
+          // The plan is resolved per request by `billing.planFor`; the fallback
+          // here is the plan of an account that never bought anything.
+          plan: "free",
+          scopes: ["*"],
+          csrfToken: session.csrfToken,
+        };
+      }
+
       if (!issuerUrl) {
         return {
           userId: localUserId,
@@ -104,29 +166,7 @@ export function createAuthenticator(options: AuthenticatorOptions): Authenticato
         };
       }
 
-      const header = request.headers.authorization;
-      if (!header) throw unauthorized();
-      const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
-      if (!match) throw unauthorized();
-
-      const token = match[1];
-      if (token.length > MAX_TOKEN_LENGTH) throw unauthorized();
-
-      if (token.startsWith("arch_live_")) {
-        const verified = await options.apiKeys.verify(token);
-        if (!verified) throw unauthorized();
-        return {
-          userId: verified.userId,
-          kind: "api_key",
-          plan: verified.plan,
-          scopes: ["architect:read", "architect:write"],
-        };
-      }
-
-      const info = await options.oauth?.verifyAccessToken(token);
-      if (!info) throw unauthorized();
-      const { userId, plan } = info.extra;
-      return { userId, kind: "oauth", plan, scopes: info.scopes };
+      throw unauthorized();
     },
   };
 }

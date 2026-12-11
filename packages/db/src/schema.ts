@@ -22,7 +22,10 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     githubId: text("github_id"),
     githubLogin: text("github_login"),
+    /** Unique when set: one account per address, and a null row is a GitHub-only account. */
     email: text("email"),
+    /** `scrypt$N$r$p$salt$digest`; null for an account that never set a password. */
+    passwordHash: text("password_hash"),
     /** Denormalized cache of billing state; `billing` is the only writer. */
     plan: text("plan").notNull().default("free"),
     planPeriodEnd: timestamp("plan_period_end", { withTimezone: true }),
@@ -44,7 +47,7 @@ export const users = pgTable(
   },
   (table) => [
     uniqueIndex("users_github_id_key").on(table.githubId),
-    index("users_email_idx").on(table.email),
+    uniqueIndex("users_email_key").on(table.email),
     index("users_trial_device_hash_idx").on(table.trialDeviceHash),
   ],
 );
@@ -117,6 +120,28 @@ export const packages = pgTable(
   (table) => [index("packages_by_project").on(table.projectId, table.createdAt)],
 );
 
+/**
+ * One browser session per row. Only the SHA-256 of the cookie token is stored, so
+ * a dump cannot be replayed, and `revoked_at` is what a sign-out writes.
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: createdAt(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("sessions_token_hash_key").on(table.tokenHash),
+    index("sessions_by_user").on(table.userId, table.expiresAt),
+  ],
+);
+
 /** Registered dynamic clients (RFC 7591). Count and field length are capped by the route. */
 export const oauthClients = pgTable("oauth_clients", {
   clientId: text("client_id").primaryKey(),
@@ -169,6 +194,7 @@ export const usageEvents = pgTable(
 export const schema = {
   users,
   apiKeys,
+  sessions,
   projects,
   revisions,
   packages,

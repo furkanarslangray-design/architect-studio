@@ -27,6 +27,9 @@ export const ENDPOINTS = [
   { method: "POST", path: "/api/sandbox" },
   { method: "GET", path: "/api/me" },
   { method: "POST", path: "/api/trial" },
+  { method: "POST", path: "/api/auth/register" },
+  { method: "POST", path: "/api/auth/login" },
+  { method: "POST", path: "/api/auth/logout" },
 ] as const;
 
 export const ERROR_CODES = [

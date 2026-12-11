@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   apiKeys,
   billingEvents,
+  sessions,
   oauthClients,
   oauthTokens,
   packages,
@@ -30,6 +31,7 @@ describe("postgres schema", () => {
       "packages",
       "projects",
       "revisions",
+      "sessions",
       "usageEvents",
       "users",
     ]);

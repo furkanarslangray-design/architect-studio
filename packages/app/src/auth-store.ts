@@ -11,10 +11,12 @@
 import { randomUUID } from "node:crypto";
 import {
   createPostgresAuthStore,
+  type AccountRecord,
   type AuthApiKeyRecord,
   type AuthClientRecord,
   type AuthStore,
   type AuthTokenRecord,
+  type SessionRecord,
 } from "@architect-studio/db";
 
 import { assertNoEphemeralFallback } from "./config";
@@ -34,10 +36,70 @@ export function createMemoryAuthStore(): AuthStore {
   const tokens = new Map<string, AuthTokenRecord>();
   const apiKeys = new Map<string, AuthApiKeyRecord>();
   const userIdsByGithubId = new Map<string, string>();
+  const accounts = new Map<string, AccountRecord>();
+  const accountsByEmail = new Map<string, AccountRecord>();
+  const sessions = new Map<string, SessionRecord>();
 
   return {
     async ensureUser(userId) {
       requireSubject(userId);
+    },
+
+    async createAccount(input) {
+      const email = input.email?.trim().toLowerCase() ?? "";
+      if (!email) throw new Error("createAccount needs an email.");
+      if (accountsByEmail.has(email)) return { ok: false, reason: "email_taken" };
+      const account: AccountRecord = {
+        id: input.id ?? randomUUID(),
+        email,
+        passwordHash: input.passwordHash,
+        plan: input.plan ?? "free",
+        createdAt: new Date().toISOString(),
+      };
+      accounts.set(account.id, account);
+      accountsByEmail.set(email, account);
+      return { ok: true, account: { ...account } };
+    },
+
+    async getAccountByEmail(email) {
+      const account = accountsByEmail.get(email?.trim().toLowerCase() ?? "");
+      return account ? { ...account } : undefined;
+    },
+
+    async getAccount(userId) {
+      const account = accounts.get(userId?.trim() ?? "");
+      return account ? { ...account } : undefined;
+    },
+
+    async saveSession(session) {
+      sessions.set(session.tokenHash, { ...session });
+    },
+
+    async getSessionByHash(tokenHash) {
+      const session = sessions.get(tokenHash);
+      return session ? { ...session } : undefined;
+    },
+
+    async revokeSession(sessionId, at) {
+      for (const session of sessions.values()) {
+        if (session.id !== sessionId) continue;
+        if (session.revokedAt) return false;
+        session.revokedAt = at;
+        return true;
+      }
+      return false;
+    },
+
+    async pruneSessions(now) {
+      const at = Date.parse(now);
+      let removed = 0;
+      for (const [hash, session] of sessions) {
+        if (Date.parse(session.expiresAt) <= at) {
+          sessions.delete(hash);
+          removed += 1;
+        }
+      }
+      return removed;
     },
 
     async resolveGithubUser(input) {
@@ -132,7 +194,9 @@ export function createMemoryAuthStore(): AuthStore {
     },
 
     async close() {
-      // Nothing to release.
+      accounts.clear();
+      accountsByEmail.clear();
+      sessions.clear();
     },
   };
 }

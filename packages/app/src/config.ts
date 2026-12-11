@@ -25,6 +25,9 @@ export const PRODUCTION_REQUIRED_ENV = [
   "S3_ACCESS_KEY_ID",
   "S3_SECRET_ACCESS_KEY",
   "POLAR_ACCESS_TOKEN",
+  // Session cookies are signed with their own secret; without one every restart
+  // signs every browser out.
+  "SESSION_SECRET",
 ] as const;
 
 /**
@@ -38,6 +41,7 @@ const EPHEMERAL_STATE_ENV: ReadonlySet<string> = new Set([
   "S3_BUCKET",
   "S3_ACCESS_KEY_ID",
   "S3_SECRET_ACCESS_KEY",
+  "SESSION_SECRET",
 ]);
 
 export function isProduction(env: NodeJS.ProcessEnv = process.env): boolean {

@@ -17,8 +17,28 @@ import { and, count, desc, eq, isNull, lte } from "drizzle-orm";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import * as schema from "./schema";
+import { parsePlan } from "./types";
+import type { Plan } from "./types";
 
 type Database = PostgresJsDatabase<typeof schema>;
+
+function toAccount(row: {
+  id: string;
+  email: string | null;
+  passwordHash: string | null;
+  plan: string;
+  createdAt: Date | string;
+}): AccountRecord | undefined {
+  // An account without both fields cannot sign in; the row is a GitHub-only one.
+  if (!row.email || !row.passwordHash) return undefined;
+  return {
+    id: row.id,
+    email: row.email,
+    passwordHash: row.passwordHash,
+    plan: parsePlan(row.plan),
+    createdAt: toIso(row.createdAt),
+  };
+}
 
 export interface AuthClientRecord {
   clientId: string;
@@ -36,6 +56,31 @@ export interface AuthTokenRecord {
   scopes: string[];
   expiresAt: string;
   revokedAt: string | null;
+}
+
+/** One account that can sign in with an email and a password. */
+export interface AccountRecord {
+  id: string;
+  email: string;
+  passwordHash: string;
+  plan: Plan;
+  createdAt: string;
+}
+
+/** One browser session; only the token hash is stored. */
+export interface SessionRecord {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  createdAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+}
+
+export interface CreateAccountResult {
+  ok: boolean;
+  reason?: "email_taken";
+  account?: AccountRecord;
 }
 
 export interface AuthApiKeyRecord {
@@ -57,6 +102,22 @@ export interface AuthApiKeyRecord {
 export interface AuthStore {
   /** Creates the `users` row for a UUID subject if it is missing. */
   ensureUser(userId: string): Promise<void>;
+
+  /** Creates an account row; a taken email is reported, not thrown. */
+  createAccount(input: {
+    id?: string;
+    email: string;
+    passwordHash: string;
+    plan?: Plan;
+  }): Promise<CreateAccountResult>;
+  getAccountByEmail(email: string): Promise<AccountRecord | undefined>;
+  getAccount(userId: string): Promise<AccountRecord | undefined>;
+
+  saveSession(session: SessionRecord): Promise<void>;
+  getSessionByHash(tokenHash: string): Promise<SessionRecord | undefined>;
+  revokeSession(sessionId: string, at: string): Promise<boolean>;
+  /** Drops sessions whose window passed; returns how many were removed. */
+  pruneSessions(now: string): Promise<number>;
   /** Maps a GitHub account to a stable user id, creating it on first sign-in. */
   resolveGithubUser(input: { githubId: string; githubLogin?: string }): Promise<string>;
 
@@ -196,6 +257,121 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
     async ensureUser(userId) {
       const id = asUuid(userId);
       await db.insert(schema.users).values({ id }).onConflictDoNothing({ target: schema.users.id });
+    },
+
+    async createAccount(input) {
+      const email = input.email?.trim().toLowerCase() ?? "";
+      if (!email) throw new Error("createAccount needs an email.");
+      const rows = await db
+        .insert(schema.users)
+        .values({
+          ...(input.id ? { id: asUuid(input.id) } : {}),
+          email,
+          passwordHash: input.passwordHash,
+          plan: input.plan ?? "free",
+        })
+        // The unique index on `email` is the race-free gate: a second insert for
+        // the same address returns no row instead of a driver error.
+        .onConflictDoNothing({ target: schema.users.email })
+        .returning({
+          id: schema.users.id,
+          email: schema.users.email,
+          passwordHash: schema.users.passwordHash,
+          plan: schema.users.plan,
+          createdAt: schema.users.createdAt,
+        });
+      const account = rows[0] ? toAccount(rows[0]) : undefined;
+      if (!account) return { ok: false, reason: "email_taken" };
+      return { ok: true, account };
+    },
+
+    async getAccountByEmail(email) {
+      const address = email?.trim().toLowerCase() ?? "";
+      if (!address) return undefined;
+      const rows = await db
+        .select({
+          id: schema.users.id,
+          email: schema.users.email,
+          passwordHash: schema.users.passwordHash,
+          plan: schema.users.plan,
+          createdAt: schema.users.createdAt,
+        })
+        .from(schema.users)
+        .where(eq(schema.users.email, address))
+        .limit(1);
+      return rows[0] ? toAccount(rows[0]) : undefined;
+    },
+
+    async getAccount(userId) {
+      const id = userId?.trim() ?? "";
+      if (!UUID_PATTERN.test(id)) return undefined;
+      const rows = await db
+        .select({
+          id: schema.users.id,
+          email: schema.users.email,
+          passwordHash: schema.users.passwordHash,
+          plan: schema.users.plan,
+          createdAt: schema.users.createdAt,
+        })
+        .from(schema.users)
+        .where(eq(schema.users.id, id))
+        .limit(1);
+      return rows[0] ? toAccount(rows[0]) : undefined;
+    },
+
+    async saveSession(session) {
+      await db.insert(schema.sessions).values({
+        id: session.id,
+        userId: asUuid(session.userId),
+        tokenHash: session.tokenHash,
+        createdAt: new Date(session.createdAt),
+        expiresAt: new Date(session.expiresAt),
+        revokedAt: session.revokedAt ? new Date(session.revokedAt) : null,
+      });
+    },
+
+    async getSessionByHash(tokenHash) {
+      if (!tokenHash) return undefined;
+      const rows = await db
+        .select({
+          id: schema.sessions.id,
+          userId: schema.sessions.userId,
+          tokenHash: schema.sessions.tokenHash,
+          createdAt: schema.sessions.createdAt,
+          expiresAt: schema.sessions.expiresAt,
+          revokedAt: schema.sessions.revokedAt,
+        })
+        .from(schema.sessions)
+        .where(eq(schema.sessions.tokenHash, tokenHash))
+        .limit(1);
+      const row = rows[0];
+      if (!row) return undefined;
+      return {
+        id: row.id,
+        userId: row.userId,
+        tokenHash: row.tokenHash,
+        createdAt: toIso(row.createdAt),
+        expiresAt: toIso(row.expiresAt),
+        revokedAt: optionalIso(row.revokedAt),
+      };
+    },
+
+    async revokeSession(sessionId, at) {
+      if (!sessionId) return false;
+      const rows = await db
+        .update(schema.sessions)
+        .set({ revokedAt: new Date(at) })
+        .where(and(eq(schema.sessions.id, sessionId), isNull(schema.sessions.revokedAt)))
+        .returning({ id: schema.sessions.id });
+      return rows.length > 0;
+    },
+
+    async pruneSessions(now) {
+      const rows = await db
+        .delete(schema.sessions)
+        .where(lte(schema.sessions.expiresAt, new Date(now)))
+        .returning({ id: schema.sessions.id });
+      return rows.length;
     },
 
     async resolveGithubUser(input) {

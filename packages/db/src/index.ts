@@ -28,12 +28,22 @@ export { createPostgresStore, POSTGRES_SCHEMA_VERSION } from "./store";
 export type { PostgresStoreOptions } from "./store";
 export { createPostgresAuthStore } from "./auth-store";
 export type {
+  AccountRecord,
   AuthApiKeyRecord,
   AuthClientRecord,
   AuthStore,
   AuthTokenRecord,
+  CreateAccountResult,
   PostgresAuthStoreOptions,
+  SessionRecord,
 } from "./auth-store";
+export {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  hashPassword,
+  isAcceptablePassword,
+  verifyPassword,
+} from "./password";
 export { PLANS, UnknownPlanError, isPlan, parsePlan } from "./types";
 export type {
   Project,

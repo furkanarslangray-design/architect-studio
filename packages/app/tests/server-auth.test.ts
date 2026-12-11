@@ -240,22 +240,24 @@ describe("HTTP auth", () => {
     expect(bobList.status).toBe(200);
     expect(((await bobList.json()) as { projects: unknown[] }).projects).toEqual([]);
 
-    // Reading, writing, listing revisions and restoring all stay 404 for him.
-    expect((await fetch(`${baseUrl}/api/projects/${projectId}`, { headers: auth(bob.token) })).status).toBe(404);
+    // Reading, writing, listing revisions and restoring are all 403 for him: the
+    // id exists, it is just not his, and the answer says which of the two it is.
+    expect((await fetch(`${baseUrl}/api/projects/${projectId}`, { headers: auth(bob.token) })).status).toBe(403);
     expect(
       (await fetch(`${baseUrl}/api/projects/${projectId}/revisions`, { headers: auth(bob.token) })).status,
-    ).toBe(404);
+    ).toBe(403);
     const bobRevision = await fetch(`${baseUrl}/api/projects/${projectId}/revisions`, {
       method: "POST",
       headers: { ...auth(bob.token), "content-type": "application/json" },
       body: JSON.stringify({ state, message: "not mine" }),
     });
-    expect(bobRevision.status).toBe(404);
+    expect(bobRevision.status).toBe(403);
     const bobRestore = await fetch(`${baseUrl}/api/projects/${projectId}/restore/whatever`, {
       method: "POST",
       headers: auth(bob.token),
     });
-    expect(bobRestore.status).toBe(404);
+    // Restore names a revision that does not exist; the project check runs first.
+    expect(bobRestore.status).toBe(403);
 
     // Alice is unaffected: the rejected writes left nothing behind.
     const aliceRevision = await fetch(`${baseUrl}/api/projects/${projectId}/revisions`, {

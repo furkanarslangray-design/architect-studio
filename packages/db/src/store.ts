@@ -50,6 +50,9 @@ function toIso(value: unknown): string {
   return value instanceof Date ? value.toISOString() : String(value);
 }
 
+/** `projects.id` is a uuid column; a non-uuid path segment cannot name a row. */
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function createPostgresStore(options: PostgresStoreOptions): TenantedStore {
   const connectionString = options.connectionString?.trim();
   if (!connectionString) {
@@ -313,6 +316,19 @@ export function createPostgresStore(options: PostgresStoreOptions): TenantedStor
     schemaVersion: POSTGRES_SCHEMA_VERSION,
     maxRevisions,
     forUser,
+    /**
+     * Whether any tenant owns this id. Used only to tell "not yours" (403) from
+     * "not there" (404); it returns a boolean and never a row.
+     */
+    async projectExists(projectId) {
+      if (!UUID_PATTERN.test(projectId ?? "")) return false;
+      const rows = await db
+        .select({ id: schema.projects.id })
+        .from(schema.projects)
+        .where(eq(schema.projects.id, projectId))
+        .limit(1);
+      return rows.length > 0;
+    },
     async ready() {
       try {
         await client`select 1`;

@@ -36,7 +36,19 @@ on a loopback server and fails if the router stops serving it
 | POST | `/api/sandbox` | Sandbox verification result |
 | GET | `/api/me` | `{ user, trial, quotas }` for the caller |
 | POST | `/api/trial` | `201 { plan: "pro", trial }`; `409` (`trial_unavailable` / `device_used`) if already claimed |
+| POST | `/api/auth/register` | `201 { user, csrfToken }` + `Set-Cookie`; `409 email_taken` |
+| POST | `/api/auth/login` | `200 { user, csrfToken }` + `Set-Cookie`; `401 invalid_credentials`, `429 rate_limited` |
+| POST | `/api/auth/logout` | `200 { ok: true }`; revokes the session and clears the cookie |
 | POST | `/mcp` | Streamable HTTP MCP transport |
+
+Accounts sign in with an email and a password (`scrypt$8192$8$1$salt$digest`, the same
+shape as an API key). The browser session is a signed `HttpOnly`, `SameSite=Lax` cookie
+(`architect_session`, 8 hours, signed with `SESSION_SECRET`); only a SHA-256 of the token
+is stored, so a dump cannot be replayed, and a sign-out revokes the row. A cookie session
+must send its `csrfToken` (from the sign-in response or `GET /api/me`) in `X-CSRF-Token`
+on every write, or the request is `403 csrf_failed`. A bearer token is unchanged. A
+project owned by another account answers `403 forbidden`, and only an id nobody owns is
+`404`.
 
 `POST /api/trial` takes an optional `email` and an optional client-chosen
 `deviceId`. The server keeps only a salted HMAC of the device id, refuses a
@@ -121,4 +133,5 @@ set is enforced at boot — see
 | `POLAR_PRODUCT_PRO`, `POLAR_PRODUCT_TEAM` | unset | Product → plan mapping |
 | `POLAR_CHECKOUT_URL` | unset | Upgrade link in `402` responses |
 | `ARCHITECT_QUOTA_<PLAN>_<ACTION>` | built-in table | Overrides a monthly quota |
+| `SESSION_SECRET` | per-process random | Signs the session cookie; required in production |
 | `ARCHITECT_ALLOW_EPHEMERAL_STATE` | unset | `1` allows memory-backed state in production |

@@ -1,4 +1,4 @@
-import { createServer as createHttpServer, type ServerResponse } from "node:http";
+import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { safeParseStateReport, type ArchState } from "@architect-studio/core";
@@ -56,14 +56,16 @@ import { isLoopbackHost, resolveListenHost } from "./listen-host";
 import { parseReverseRoots, resolveReversePath, ReversePathError } from "./reverse-guard";
 import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
 import { ENDPOINTS } from "./contract";
+import { PASSWORD_MIN_LENGTH, createAccountService, type AccountService } from "./accounts";
 import { createApiKeyRegistry } from "./api-keys";
-import { createAuthenticator, postgresTenantId } from "./auth";
+import { createAuthenticator, postgresTenantId, type AuthContext } from "./auth";
 import { createAuthStoreFromEnv } from "./auth-store";
 import { MAX_DEVICE_ID_LENGTH, TRIAL_DAYS, createBillingFromEnv, type BillingSetup } from "./billing";
 import { gateMessage, paymentRequiredBody, type ToolName } from "./billing";
-import { assertNoEphemeralFallback, assertProductionReady } from "./config";
+import { assertNoEphemeralFallback, assertProductionReady, isProduction } from "./config";
 import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
+import { createSessionService, tokensEqual, type SessionService } from "./sessions";
 
 export const APP_VERSION = "2.4.0";
 
@@ -191,8 +193,27 @@ export interface ServerAuthOptions {
   /** Enables remote auth; without it every request is the local user. */
   issuerUrl?: string;
   github?: GithubConfig;
-  /** Durable auth state; defaults to the env-selected store when auth is on. */
+  /** Durable auth state; defaults to the env-selected store. */
   store?: AuthStore;
+  /** Cookie signing secret; defaults to `SESSION_SECRET`. */
+  sessionSecret?: string;
+}
+
+/**
+ * Cookie-authenticated writes must echo the session's CSRF token.
+ *
+ * A bearer token is not a cookie, so an API key or OAuth client is unchanged;
+ * only `kind: "session"` is checked, and only for a method that changes state.
+ */
+function assertCsrf(request: IncomingMessage, context: AuthContext): void {
+  if (context.kind !== "session") return;
+  const method = (request.method ?? "GET").toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return;
+  const header = request.headers["x-csrf-token"];
+  const token = (Array.isArray(header) ? header[0] : header)?.trim();
+  if (!token || !context.csrfToken || !tokensEqual(token, context.csrfToken)) {
+    throw new HttpError(403, { message: "Missing or invalid CSRF token.", code: "csrf_failed" });
+  }
 }
 
 export function createServer(options: ServerOptions = {}) {
@@ -240,10 +261,10 @@ export function createServer(options: ServerOptions = {}) {
   // The auth store is also what creates a hosted tenant's `users` row, so a
   // Postgres project store needs it even when sign-in is disabled (local mode
   // still owns its own history).
+  // Accounts and sessions need the store in local mode too, and a Postgres
+  // project store needs it to create a tenant's `users` row.
   const authStore =
-    issuerUrl || connectionString
-      ? (options.auth?.store ?? createAuthStoreFromEnv(process.env, { connectionString }).store)
-      : undefined;
+    options.auth?.store ?? createAuthStoreFromEnv(process.env, { connectionString }).store;
   const github =
     options.auth?.github ??
     (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
@@ -254,7 +275,21 @@ export function createServer(options: ServerOptions = {}) {
       : undefined);
   const apiKeys = createApiKeyRegistry({ store: authStore });
   const oauth = issuerUrl ? createOAuthServer({ issuerUrl, github, store: authStore }) : undefined;
-  const authenticator = createAuthenticator({ issuerUrl: issuerUrl || undefined, apiKeys, oauth });
+  // `SESSION_SECRET` signs the cookie; without one the service generates a
+  // per-process secret, which invalidates every session on restart. Production
+  // requires the variable, so that only affects a dev or test process.
+  const sessions: SessionService = createSessionService({
+    store: authStore,
+    ...(options.auth?.sessionSecret ? { secret: options.auth.sessionSecret } : {}),
+    secure: Boolean(issuerUrl) || isProduction(),
+  });
+  const accounts: AccountService = createAccountService({ store: authStore, sessions });
+  const authenticator = createAuthenticator({
+    issuerUrl: issuerUrl || undefined,
+    apiKeys,
+    oauth,
+    sessions,
+  });
 
   const startReverseJob = (
     job: ReverseJob,
@@ -296,6 +331,93 @@ export function createServer(options: ServerOptions = {}) {
       };
       const authRequired = () =>
         new HttpError(404, { message: "Authentication is not configured", code: "auth_disabled" });
+
+      /** 201 for a new account, 200 for a sign-in; both set the session cookie. */
+      const sendAccount = (
+        status: number,
+        result: {
+          account: { id: string; email: string; plan: string };
+          session: { cookie: string; csrfToken: string; expiresAt: string };
+        },
+      ) => {
+        sendJson(
+          response,
+          status,
+          {
+            user: {
+              id: result.account.id,
+              email: result.account.email,
+              plan: result.account.plan,
+              authenticated: true,
+            },
+            csrfToken: result.session.csrfToken,
+            expiresAt: result.session.expiresAt,
+          },
+          { "Set-Cookie": result.session.cookie },
+        );
+      };
+
+      if (request.method === "POST" && pathname === "/api/auth/register") {
+        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        const body = await readJsonBody(request);
+        const result = await accounts.register({ email: body.email, password: body.password });
+        if (!result.ok) {
+          if (result.reason === "email_taken") {
+            throw new HttpError(409, {
+              message: "This email address already has an account.",
+              code: "email_taken",
+            });
+          }
+          if (result.reason === "invalid_password") {
+            throw new HttpError(400, {
+              message: `The password must be at least ${PASSWORD_MIN_LENGTH} characters.`,
+              code: "invalid_password",
+            });
+          }
+          throw new HttpError(400, { message: "Enter a valid email address.", code: "invalid_email" });
+        }
+        sendAccount(201, result);
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/api/auth/login") {
+        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        const body = await readJsonBody(request);
+        const result = await accounts.login({
+          email: body.email,
+          password: body.password,
+          ip: clientKey(request),
+        });
+        if (!result.ok) {
+          if (result.reason === "rate_limited") {
+            throw new HttpError(429, {
+              message: "Too many sign-in attempts. Try again later.",
+              code: "rate_limited",
+              headers: { "Retry-After": "900" },
+            });
+          }
+          // The same answer for an unknown address and a wrong password.
+          throw new HttpError(401, { message: "Wrong email or password.", code: "invalid_credentials" });
+        }
+        sendAccount(200, result);
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/api/auth/logout") {
+        const session = await sessions.resolve(request);
+        if (session) {
+          assertCsrf(request, {
+            userId: session.userId,
+            kind: "session",
+            plan: "free",
+            scopes: ["*"],
+            csrfToken: session.csrfToken,
+          });
+        }
+        await sessions.revokeRequest(request);
+        sendJson(response, 200, { ok: true }, { "Set-Cookie": sessions.clearCookie() });
+        return;
+      }
 
       // Discovery first: an MCP client must find these before it holds a token.
       if (pathname.startsWith("/.well-known/")) {
@@ -396,6 +518,7 @@ export function createServer(options: ServerOptions = {}) {
 
       if (pathname === "/api/keys" || pathname.startsWith("/api/keys/")) {
         const context = await authenticator.resolve(request);
+        assertCsrf(request, context);
         if (request.method === "GET" && pathname === "/api/keys") {
           sendJson(response, 200, { keys: (await apiKeys.list(context.userId)).map(publicKey) });
           return;
@@ -439,6 +562,28 @@ export function createServer(options: ServerOptions = {}) {
       // here: dropping the context would let one signed-in account see every
       // other account's projects.
       const context = isProtectedPath(pathname) ? await authenticator.resolve(request) : undefined;
+      // A cookie session must echo its CSRF token on every write. Bearer callers
+      // are unaffected: a header cannot be sent by a cross-site form.
+      if (context) assertCsrf(request, context);
+      /**
+       * True when the caller's tenant owns the project. A project that exists for
+       * someone else is 403, never 404: the caller may not read or write it, and
+       * the answer must say which of the two happened.
+       */
+      const projectOwned = async (projects: TenantProjectStore, projectId: string): Promise<boolean> => {
+        if (await projects.getProject(projectId)) return true;
+        const exists =
+          projectStore.kind === "sqlite"
+            ? Boolean(projectStore.store.getProject(projectId))
+            : await projectStore.store.projectExists(projectId);
+        if (exists) {
+          throw new HttpError(403, {
+            message: "This project belongs to another account.",
+            code: "forbidden",
+          });
+        }
+        return false;
+      };
       const tenant = async (): Promise<TenantProjectStore> => {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
         if (projectStore.kind === "sqlite") return tenantView(projectStore.store, context.userId);
@@ -488,9 +633,19 @@ export function createServer(options: ServerOptions = {}) {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
         const plan = await billing.planFor(context.userId, context.plan);
         const trial = await billing.trial(context.userId);
+        const account = await authStore.getAccount(context.userId);
         const endsAt = trial?.endsAt ?? null;
         sendJson(response, 200, {
-          user: { id: context.userId, plan },
+          user: {
+            id: context.userId,
+            plan,
+            // Present only for an account that signed in with an email; the local
+            // single user and an API key have no address of their own.
+            email: account?.email ?? null,
+            authenticated: context.kind === "session",
+          },
+          // The value the browser echoes in `X-CSRF-Token` on writes.
+          ...(context.csrfToken ? { csrfToken: context.csrfToken } : {}),
           // `active` is computed from the stored end, so a trial that ran out
           // while the process kept running still reads as over immediately.
           trial: { endsAt, active: endsAt ? Date.parse(endsAt) > billing.now() : false },
@@ -630,6 +785,10 @@ export function createServer(options: ServerOptions = {}) {
         const projectId = decodeURIComponent(match[1]);
         const section = match[2];
         const revisionId = match[3] ? decodeURIComponent(match[3]) : undefined;
+        // 403 for another account's project, 404 only when nobody owns the id.
+        if (!(await projectOwned(projects, projectId))) {
+          throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+        }
         const project = await projects.getProject(projectId);
         if (!project) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
 

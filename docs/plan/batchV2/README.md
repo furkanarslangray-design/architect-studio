@@ -554,7 +554,7 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 | --- | --- | --- | --- |
 | P0.1 4.6 one-line install and FRONTEND.md | 0 | done | - |
 | G1 five-plan model | 0.5 | done | - |
-| G2 accounts and sign-in | 0.5 | todo | - |
+| G2 accounts and sign-in | 0.5 | done | this commit |
 | G3 transactional email | 0.5 | todo | - |
 | P0.5 8 quotas over HTTP and CLI | 0 | todo | - |
 | P0.6 9 quotas over MCP | 0 | todo | - |

@@ -115,6 +115,8 @@ export interface TenantedStore {
   /** Newest revisions kept per project. */
   readonly maxRevisions: number;
   forUser(userId: string): TenantProjectStore;
+  /** True when any tenant owns the id; never returns the row itself. */
+  projectExists(projectId: string): Promise<boolean>;
   /** Fails fast with the driver's message when the database is unreachable. */
   ready(): Promise<void>;
   close(): Promise<void>;
