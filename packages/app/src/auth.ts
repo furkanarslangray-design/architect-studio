@@ -100,48 +100,19 @@ export function createAuthenticator(options: AuthenticatorOptions): Authenticato
     challenge,
 
     async resolve(request) {
-      const header = request.headers.authorization;
-      // In local mode there is no remote identity to authenticate against, so a
-      // header is ignored rather than trusted: that keeps `pnpm dev` and the
-      // offline suite byte-for-byte the same, junk token included.
-      if (issuerUrl && header) {
-        const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
-        if (!match) throw unauthorized();
-
-        const token = match[1];
-        if (token.length > MAX_TOKEN_LENGTH) throw unauthorized();
-
-        // Both verifiers see the token, and the branch is on a verification
-        // result, never on the token's own text: a header value can never choose
-        // which check runs, so neither path can be skipped. An `arch_live_` key
-        // that does not verify falls through and is refused like any other
-        // unknown token.
-        const verified = await options.apiKeys.verify(token);
-        if (verified) {
-          return {
-            userId: verified.userId,
-            kind: "api_key",
-            plan: verified.plan,
-            scopes: ["architect:read", "architect:write"],
-          };
-        }
-
-        const info = await options.oauth?.verifyAccessToken(token);
-        if (!info) throw unauthorized();
-        const { userId, plan } = info.extra;
-        return { userId, kind: "oauth", plan, scopes: info.scopes };
-      }
-
-      // A browser session is the second credential, and only when no bearer
-      // token was sent. A cookie that is present but expired is a 401: falling
-      // back to the local user would silently turn a signed-out visitor into
-      // the owner of every local row.
       const sessions = options.sessions;
       const cookieHeader = request.headers.cookie;
       const hasSessionCookie = Boolean(
         sessions && parseCookies(Array.isArray(cookieHeader) ? cookieHeader[0] : cookieHeader).has(sessions.cookieName),
       );
-      if (sessions && hasSessionCookie) {
+
+      /**
+       * The browser session, resolved only when its cookie is present. An
+       * expired cookie is a 401: falling back to the local user would silently
+       * turn a signed-out visitor into the owner of every local row.
+       */
+      const resolveSession = async (): Promise<AuthContext | undefined> => {
+        if (!sessions || !hasSessionCookie) return undefined;
         const session = await sessions.resolve(request);
         if (!session) {
           throw new HttpError(401, {
@@ -159,9 +130,13 @@ export function createAuthenticator(options: AuthenticatorOptions): Authenticato
           scopes: ["*"],
           csrfToken: session.csrfToken,
         };
-      }
+      };
 
+      // Local mode is a deployment fact, not a request fact: no issuer means no
+      // remote identity, and a header value cannot change that.
       if (!issuerUrl) {
+        const session = await resolveSession();
+        if (session) return session;
         return {
           userId: localUserId,
           kind: "oauth",
@@ -169,6 +144,40 @@ export function createAuthenticator(options: AuthenticatorOptions): Authenticato
           scopes: ["*"],
         };
       }
+
+      const header = request.headers.authorization;
+      const trimmed = typeof header === "string" ? header.trim() : "";
+      const presented = trimmed.length > 0;
+      const match = /^Bearer\s+(\S+)$/i.exec(trimmed);
+      const token = match?.[1] ?? "";
+      if (token.length > MAX_TOKEN_LENGTH) throw unauthorized();
+
+      // Both verifiers run on every hosted request. An absent or malformed
+      // token is the empty string and never verifies: the request cannot choose
+      // to skip a check by leaving the header out, and a branch here is on the
+      // verification result, never on the header's own text.
+      const verified = await options.apiKeys.verify(token);
+      if (verified) {
+        return {
+          userId: verified.userId,
+          kind: "api_key",
+          plan: verified.plan,
+          scopes: ["architect:read", "architect:write"],
+        };
+      }
+
+      const info = await options.oauth?.verifyAccessToken(token);
+      if (info) {
+        const { userId, plan } = info.extra;
+        return { userId, kind: "oauth", plan, scopes: info.scopes };
+      }
+
+      // A bearer header was sent and nothing accepted it: refuse, and never
+      // downgrade to the session cookie it arrived with.
+      if (presented) throw unauthorized();
+
+      const session = await resolveSession();
+      if (session) return session;
 
       throw unauthorized();
     },

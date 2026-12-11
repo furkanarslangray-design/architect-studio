@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { createApiKeyRegistry } from "../src/api-keys";
+import { createApiKeyRegistry, type ApiKeyRegistry } from "../src/api-keys";
 import { LOCAL_USER_ID, LOCAL_USER_UUID, createAuthenticator, postgresTenantId } from "../src/auth";
 import { HttpError } from "../src/http";
 import { createOAuthServer, pkceChallenge } from "../src/oauth";
+import type { SessionService } from "../src/sessions";
 
 const ISSUER = "https://architect.example.com";
 const VERIFIER = "verifier-".padEnd(60, "x");
@@ -124,6 +125,57 @@ describe("authenticator", () => {
     const token = await oauthToken(oauth);
     clock.now += 60 * 60 * 1000 + 1;
     await expectUnauthorized(authenticator.resolve(request(`Bearer ${token}`)));
+  });
+
+  it("runs the token verifier even when no header is sent", async () => {
+    // The verifier must not depend on the request's Authorization header: a
+    // request cannot skip the check by leaving the header out.
+    let calls = 0;
+    const apiKeys = {
+      issue: async () => {
+        throw new Error("not used");
+      },
+      list: async () => [],
+      revoke: async () => false,
+      verify: async (token: string) => {
+        calls += 1;
+        expect(token).toBe("");
+        return undefined;
+      },
+    } as unknown as ApiKeyRegistry;
+    const authenticator = createAuthenticator({ issuerUrl: ISSUER, apiKeys });
+
+    await expectUnauthorized(authenticator.resolve(request()));
+    expect(calls).toBe(1);
+  });
+
+  it("refuses a rejected bearer instead of downgrading to its session cookie", async () => {
+    const { apiKeys } = setup();
+    const authenticator = createAuthenticator({
+      issuerUrl: ISSUER,
+      apiKeys,
+      sessions: {
+        cookieName: "architect_session",
+        resolve: async () => ({
+          sessionId: "session-1",
+          userId: "cookie-user",
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+          csrfToken: "csrf",
+        }),
+      } as unknown as SessionService,
+    });
+    const cookie = "architect_session=abc.def";
+
+    // The header was sent and did not verify; the cookie next to it must not win.
+    await expectUnauthorized(
+      authenticator.resolve({ headers: { authorization: "Bearer unknown-token", cookie } }),
+    );
+
+    // The same cookie alone is a valid session.
+    expect(await authenticator.resolve({ headers: { cookie } })).toMatchObject({
+      userId: "cookie-user",
+      kind: "session",
+    });
   });
 
   it("resolves every request to the local user when auth is disabled", async () => {
