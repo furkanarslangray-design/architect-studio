@@ -76,7 +76,7 @@ refuse to run without it.
 | Suite | Invariant |
 |---|---|
 | `packages/app/tests/quota-postgres.test.ts` | twelve parallel `authorize()` calls against a real ledger admit exactly the plan's allowance, and the count a fresh gate reads back matches the rows written |
-| `packages/app/tests/tenancy-isolation.test.ts` | with two accounts on one server: B gets `404` for A's project and revisions, cannot list or revoke A's keys, every generated package lands under its own `packages/<userId>/<sha256>.zip` prefix, A's presigned URL downloads and the same key unsigned, expired or guessed answers `403` |
+| `packages/app/tests/tenancy-isolation.test.ts` | with two accounts on one server: B gets `403 forbidden` for A's project and revisions (an id nobody owns is `404`), cannot list or revoke A's keys, every generated package lands under its own `packages/<userId>/<sha256>.zip` prefix, A's presigned URL downloads and the same key unsigned, expired or guessed answers `403` |
 | `packages/db/tests` | the Postgres stores (auth, billing, tenant isolation, migrations) on a real server |
 | `packages/app/tests/server-postgres.test.ts` | project history survives a restart when `DATABASE_URL` is set |
 

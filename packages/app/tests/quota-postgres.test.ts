@@ -22,14 +22,29 @@ import { createPostgresBillingStore, type BillingStore } from "@architect-studio
 const configuredUrl = process.env.TEST_DATABASE_URL?.trim();
 const HINT =
   "Set TEST_DATABASE_URL to a migrated PostgreSQL before running the suite, e.g. " +
-  "postgres://architect:architect@127.0.0.1:55432/architect (see docs/operations/testing.md). " +
-  "Integration tests never skip: a missing service would hide the failure they exist to catch.";
+  "postgres://architect:architect@127.0.0.1:55432/architect (start it with scripts/dev-services.sh, " +
+  "see docs/operations/testing.md).";
 
-describe("quota gate under parallel load (postgres)", () => {
+/**
+ * CI must run this suite: a missing service there is a red run. Locally a
+ * missing service skips it with a name that says why, so one `pnpm test`
+ * without containers still covers the rest of the package.
+ */
+const unavailable = configuredUrl ? undefined : "TEST_DATABASE_URL is not set";
+if (unavailable && process.env.CI) {
+  throw new Error(`CI needs the Postgres suite, but ${unavailable}. ${HINT}`);
+}
+if (unavailable) {
+  console.warn(`skipped: no service — ${unavailable}. ${HINT}`);
+}
+const suite = unavailable ? describe.skip : describe;
+
+suite(`quota gate under parallel load (postgres)${unavailable ? ` — skipped: no service (${unavailable})` : ""}`, () => {
   let store: BillingStore;
   let admin: ReturnType<typeof postgres>;
 
   beforeAll(async () => {
+    // Never reached when the suite is skipped; it only narrows the type here.
     if (!configuredUrl) throw new Error(`TEST_DATABASE_URL is not set. ${HINT}`);
     const connect = (await import("postgres")).default;
     admin = connect(configuredUrl, { max: 2 });

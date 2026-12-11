@@ -40,9 +40,30 @@ const secretAccessKey = s3Env("SECRET_ACCESS_KEY");
 const region = s3Env("REGION") || "us-east-1";
 
 const HINT =
-  "Start PostgreSQL and an S3-compatible server first (docs/operations/testing.md) and export " +
-  "TEST_DATABASE_URL, TEST_S3_ENDPOINT, TEST_S3_BUCKET, TEST_S3_ACCESS_KEY_ID, TEST_S3_SECRET_ACCESS_KEY. " +
-  "Integration tests never skip: a missing service would hide the isolation they prove.";
+  "Start PostgreSQL and an S3-compatible server first (scripts/dev-services.sh, see " +
+  "docs/operations/testing.md) and export TEST_DATABASE_URL, TEST_S3_ENDPOINT, TEST_S3_BUCKET, " +
+  "TEST_S3_ACCESS_KEY_ID, TEST_S3_SECRET_ACCESS_KEY.";
+
+/**
+ * CI must run this suite: a missing service there is a red run. Locally a
+ * missing service skips it with a name that says why, so one `pnpm test`
+ * without containers still covers the rest of the package.
+ */
+const missing = [
+  !databaseUrl ? "TEST_DATABASE_URL" : undefined,
+  !endpoint ? "TEST_S3_ENDPOINT" : undefined,
+  !bucket ? "TEST_S3_BUCKET" : undefined,
+  !accessKeyId ? "TEST_S3_ACCESS_KEY_ID" : undefined,
+  !secretAccessKey ? "TEST_S3_SECRET_ACCESS_KEY" : undefined,
+].filter((name): name is string => Boolean(name));
+const unavailable = missing.length > 0 ? `${missing.join(", ")} not set` : undefined;
+if (unavailable && process.env.CI) {
+  throw new Error(`CI needs the isolation suite, but ${unavailable}. ${HINT}`);
+}
+if (unavailable) {
+  console.warn(`skipped: no service — ${unavailable}. ${HINT}`);
+}
+const suite = unavailable ? describe.skip : describe;
 
 const ISSUER = "https://auth.example.test";
 const IDEA = "postgres orders api with redis events";
@@ -64,7 +85,7 @@ function objectKeyOf(downloadUrl: string, bucketName: string): string {
   return path.slice(prefix.length);
 }
 
-describe("tenant isolation (postgres + s3)", () => {
+suite(`tenant isolation (postgres + s3)${unavailable ? ` — skipped: no service (${unavailable})` : ""}`, () => {
   let server: Server;
   let baseUrl = "";
   let authStore: AuthStore;
@@ -106,9 +127,10 @@ describe("tenant isolation (postgres + s3)", () => {
   }
 
   beforeAll(async () => {
+    // Never reached when the suite is skipped; these only narrow the types.
     if (!databaseUrl) throw new Error(`TEST_DATABASE_URL is not set. ${HINT}`);
     if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) {
-      throw new Error(`S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are required. ${HINT}`);
+      throw new Error(`${missing.join(", ")} not set. ${HINT}`);
     }
 
     // The bucket is provisioning, not the code under test: create it if absent.
@@ -177,14 +199,16 @@ describe("tenant isolation (postgres + s3)", () => {
     const own = await fetch(`${baseUrl}/api/projects/${projectA}`, { headers: auth(keyA.token) });
     expect(own.status).toBe(200);
 
+    // G2 chose 403 for a project another account owns: the answer says which
+    // of "not there" and "not yours" happened. Only an unowned id is 404.
     const foreign = await fetch(`${baseUrl}/api/projects/${projectA}`, { headers: auth(keyB.token) });
-    expect(foreign.status).toBe(404);
+    expect(foreign.status).toBe(403);
     const body = (await foreign.json()) as Record<string, unknown>;
     expect(JSON.stringify(body)).not.toContain("tenant-a-project");
-    expect(body.code).toBe("not_found");
+    expect(body.code).toBe("forbidden");
 
     const revisions = await fetch(`${baseUrl}/api/projects/${projectA}/revisions`, { headers: auth(keyB.token) });
-    expect(revisions.status).toBe(404);
+    expect(revisions.status).toBe(403);
 
     const list = (await (await fetch(`${baseUrl}/api/projects`, { headers: auth(keyB.token) })).json()) as {
       projects: { id: string }[];

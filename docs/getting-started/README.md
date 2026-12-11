@@ -53,6 +53,14 @@ Per-client pages, with the exact config files:
 [`../clients/`](../clients/README.md). Tool inputs and the
 `payment_required` contract: [`../reference/mcp.md`](../reference/mcp.md).
 
+## Run the integration services
+
+The two Postgres and object-storage suites need real services: run
+`./scripts/dev-services.sh` (rootless podman), export the six lines it prints
+(`TEST_DATABASE_URL` and `TEST_S3_*`), then `pnpm db:migrate && pnpm test`.
+Without the services those two suites show `skipped: no service`; with
+`CI=true` they fail instead. Stop the containers with `--down`.
+
 ## Where next
 
 | You want to… | Go to |

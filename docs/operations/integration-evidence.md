@@ -45,8 +45,8 @@ Test Files  2 passed (2)     Tests  7 passed (7)
 
 The isolation suite (5 tests, all passing):
 
-1. `keeps A's project and revisions out of B's HTTP view` — B gets `404` with
-   `code: "not_found"` and a body that does not contain the project name.
+1. `keeps A's project and revisions out of B's HTTP view` — B gets `403` with
+   `code: "forbidden"` and a body that does not contain the project name.
 2. `does not let B list or revoke A's api keys` — B's key list does not contain
    A's prefix, `DELETE` on A's key id answers `404`, and A's key still works.
 3. `writes each generated package under its own tenant prefix` — two MCP
