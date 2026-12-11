@@ -22,6 +22,7 @@ export {
   ACTION_FOR_TOOL,
   DEFAULT_QUOTAS,
   QUOTA_ACTIONS,
+  evaluateQuota,
   gateMessage,
   paymentRequiredBody,
   periodStart,
@@ -35,6 +36,7 @@ export type {
   GateReason,
   PlanQuotas,
   QuotaAction,
+  QuotaDecisionInput,
   QuotaTable,
   ToolName,
 } from "./entitlements";

@@ -29,8 +29,10 @@ extra usage is billed. The period is the UTC calendar month
 | Plan | Price | Generate / month | Chat / month | Reverse job / month | Sandbox verify / month | Seats |
 |---|---|---|---|---|---|---|
 | free | $0 | 50 | 25 | 5 | 0 (disabled: `plan_required`) | 1 |
-| pro | $9/mo · $90/yr | 2,000 | 1,000 | 200 | 200 | 1 |
-| team | $29/mo · $290/yr | 10,000 | 5,000 | 1,000 | 1,000 | 5, +$5 per seat |
+| pro | $19/mo · $190/yr | 2,000 | 1,000 | 200 | 200 | 2 |
+| team | $39/mo · $390/yr | 15,000 | 8,000 | 1,500 | 1,500 | 5, +$7 per seat |
+| startup | from $349/mo, by conversation | 70,000 | 35,000 | 7,000 | 7,000 | 10 included |
+| business | $9 per seat/mo, minimum 10 | 150,000 | 75,000 | 15,000 | 15,000 | per seat, $7 from 50 |
 
 - **These are the built-in defaults** in `DEFAULT_QUOTAS`; an operator overrides any
   cell with `ARCHITECT_QUOTA_<PLAN>_<ACTION>`, e.g. `ARCHITECT_QUOTA_FREE_GENERATE=5`.
@@ -46,9 +48,11 @@ extra usage is billed. The period is the UTC calendar month
 - Prices and per-seat charging are Polar product settings
   (`POLAR_PRODUCT_PRO`, `POLAR_PRODUCT_TEAM`, `POLAR_CHECKOUT_URL`); this
   repository maps a product to a plan and enforces the quota table, it does not
-  hold prices or count seats.
-- Annual billing is two months free ($90 instead of $108, $290 instead of $348);
+  hold prices or count seats. `startup` is sold by conversation and `business`
+  per seat, so neither has a self-serve product id.
+- Annual billing is two months free ($190 instead of $228, $390 instead of $468);
   cancelling keeps access until the end of the period (`cancelAtPeriodEnd`).
+- The full table, the override names and the `402` body: [`../reference/quotas.md`](../reference/quotas.md).
 
 ## What the numbers mean in practice
 

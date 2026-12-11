@@ -47,6 +47,9 @@ expired, and never resets a running window when the id changes. Without
 the check is a deterrent rather than a boundary:
 [`../security/privacy.md`](../security/privacy.md).
 
+The five plans, their monthly allowance per action, the `ARCHITECT_QUOTA_<PLAN>_<ACTION>`
+overrides and the plan order `upgradeFor` walks: [`quotas.md`](quotas.md).
+
 Status codes, shared body fields and the state-migration warnings:
 [README → HTTP API](../../README.md#http-api). OAuth discovery, `/token`,
 `/register` and the Polar webhook are documented in

@@ -34,6 +34,7 @@ export type {
   AuthTokenRecord,
   PostgresAuthStoreOptions,
 } from "./auth-store";
+export { PLANS, UnknownPlanError, isPlan, parsePlan } from "./types";
 export type {
   Project,
   ProjectPackage,

@@ -11,14 +11,14 @@
  */
 
 import { LruCache } from "@architect-studio/core";
+import { parsePlan } from "@architect-studio/db";
 import type { Plan, UsageStore } from "@architect-studio/db";
 
 import {
   ACTION_FOR_TOOL,
   DEFAULT_QUOTAS,
+  evaluateQuota,
   periodStart,
-  periodEnd,
-  upgradeFor,
   type GateDecision,
   type QuotaTable,
   type ToolName,
@@ -93,36 +93,29 @@ export function createGate(options: GateOptions): Gate {
       const action = metered;
       const userId = who.userId;
 
+      // A retired or mistyped plan string is refused here, not read as `free`.
+      const plan = who.plan === undefined ? "free" : parsePlan(who.plan);
+
       return serialize(`${userId}:${action}`, async () => {
-        const plan = who.plan ?? "free";
-        const limit = quotas[plan][action];
+        const limit = quotas[plan]?.[action];
+        if (limit === undefined) {
+          throw new Error(`Quota table has no ${action} allowance for plan ${JSON.stringify(plan)}.`);
+        }
         const key = `${userId}:${action}`;
         const cached = memo.get(key);
         const used = cached ?? (await options.store.countUsage(userId, tool, periodStart(now())));
-        const deny = (reason: "quota_exhausted" | "plan_required"): GateDecision => ({
-          ok: false,
-          reason,
+        const decision = evaluateQuota({
           tool,
           plan,
           action,
           limit,
           used,
-          resetsAt: periodEnd(now()).toISOString(),
-          upgrade: upgradeFor(plan),
+          now: now(),
           ...(options.checkoutUrl ? { checkoutUrl: options.checkoutUrl } : {}),
         });
-
-        // A zero allowance is a plan boundary, not a used-up quota.
-        if (limit <= 0) {
-          memo.set(key, used);
-          return deny("plan_required");
-        }
-        if (used >= limit) {
-          memo.set(key, used);
-          return deny("quota_exhausted");
-        }
-        memo.set(key, used + 1);
-        return { ok: true };
+        // A refusal keeps the count; an allowed call reserves its own slot.
+        memo.set(key, decision.ok ? used + 1 : used);
+        return decision;
       });
     },
 

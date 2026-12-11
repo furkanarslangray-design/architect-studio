@@ -50,6 +50,8 @@ describe("entitlement gate", () => {
         free: { generate: 20, chat: 10, reverse: 10, sandbox: 0 },
         pro: { generate: 2, chat: 2, reverse: 1, sandbox: 1 },
         team: { generate: 10, chat: 10, reverse: 10, sandbox: 10 },
+        startup: { generate: 20, chat: 20, reverse: 20, sandbox: 20 },
+        business: { generate: 30, chat: 30, reverse: 30, sandbox: 30 },
       },
     });
 

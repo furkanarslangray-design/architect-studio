@@ -14,6 +14,7 @@ import { and, eq, gt, gte, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import * as schema from "./schema";
+import { parsePlan } from "./types";
 import type { Plan, UserBillingState } from "./types";
 
 type Database = PostgresJsDatabase<typeof schema>;
@@ -75,12 +76,15 @@ export interface PostgresBillingStoreOptions {
   max?: number;
 }
 
-const PLANS: readonly Plan[] = ["free", "pro", "team"];
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEFAULT_POOL_SIZE = 5;
 
+/**
+ * A stored plan the product no longer sells (`byok`, `managed`) throws with the
+ * value and the known list, so a bad row is visible instead of becoming `free`.
+ */
 function asPlan(value: unknown): Plan {
-  return PLANS.includes(value as Plan) ? (value as Plan) : "free";
+  return parsePlan(value);
 }
 
 function toIso(value: unknown): string | null {

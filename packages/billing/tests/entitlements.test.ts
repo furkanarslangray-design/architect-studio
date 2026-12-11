@@ -15,7 +15,9 @@ describe("approved quota table", () => {
     expect(DEFAULT_QUOTAS).toEqual({
       free: { generate: 50, chat: 25, reverse: 5, sandbox: 0 },
       pro: { generate: 2_000, chat: 1_000, reverse: 200, sandbox: 200 },
-      team: { generate: 10_000, chat: 5_000, reverse: 1_000, sandbox: 1_000 },
+      team: { generate: 15_000, chat: 8_000, reverse: 1_500, sandbox: 1_500 },
+      startup: { generate: 70_000, chat: 35_000, reverse: 7_000, sandbox: 7_000 },
+      business: { generate: 150_000, chat: 75_000, reverse: 15_000, sandbox: 15_000 },
     });
   });
 
@@ -28,8 +30,10 @@ describe("approved quota table", () => {
     expect(table.free.chat).toBe(7);
     expect(table.team.sandbox).toBe(0);
     expect(table.free.generate).toBe(50);
+    expect(quotasFromEnv({ ARCHITECT_QUOTA_BUSINESS_GENERATE: "9" }).business.generate).toBe(9);
     // Junk keeps the default instead of granting zero.
     expect(quotasFromEnv({ ARCHITECT_QUOTA_PRO_CHAT: "-1" }).pro.chat).toBe(1_000);
+    expect(quotasFromEnv({ ARCHITECT_QUOTA_STARTUP_REVERSE: "nope" }).startup.reverse).toBe(7_000);
   });
 });
 

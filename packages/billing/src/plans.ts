@@ -7,9 +7,11 @@
  * `users.plan`, so the webhook handler stays a dispatcher.
  */
 
+import { PLANS } from "@architect-studio/db";
 import type { Plan } from "@architect-studio/db";
 
-export const PLANS: readonly Plan[] = ["free", "pro", "team"];
+/** Re-exported so a consumer has one plan list, not one per package. */
+export { PLANS };
 
 export interface ProductMap {
   /** Polar product id that grants `pro`. */

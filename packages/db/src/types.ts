@@ -10,8 +10,40 @@
 
 import type { ArchState } from "@architect-studio/core";
 
-/** The three plans auth, billing and the webhook state machine agree on. */
-export type Plan = "free" | "pro" | "team";
+/**
+ * Every plan the product sells, in upgrade order.
+ *
+ * This array is the single source: the `Plan` type is derived from it, the quota
+ * table and `upgradeFor` walk it, and the documentation table is checked against
+ * it. A new plan is one entry here plus its row in `DEFAULT_QUOTAS`.
+ */
+export const PLANS = ["free", "pro", "team", "startup", "business"] as const;
+
+export type Plan = (typeof PLANS)[number];
+
+/** True for a known plan id; a stored `byok`/`managed` row is not one. */
+export function isPlan(value: unknown): value is Plan {
+  return typeof value === "string" && (PLANS as readonly string[]).includes(value);
+}
+
+/** A stored plan string that no longer exists; refused, never read as `free`. */
+export class UnknownPlanError extends Error {
+  constructor(readonly value: unknown) {
+    super(`Unknown plan ${JSON.stringify(value)}. Known plans: ${PLANS.join(", ")}.`);
+    this.name = "UnknownPlanError";
+  }
+}
+
+/**
+ * The only conversion from a stored or caller-supplied string to a `Plan`.
+ *
+ * Retirement is loud on purpose: silently falling back to `free` would hide a
+ * billing row that no plan owns.
+ */
+export function parsePlan(value: unknown): Plan {
+  if (isPlan(value)) return value;
+  throw new UnknownPlanError(value);
+}
 
 /** Cached subscription state of one user; `billing` is the only writer. */
 export interface UserBillingState {

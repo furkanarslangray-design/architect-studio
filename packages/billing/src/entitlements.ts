@@ -8,6 +8,7 @@
  * action map — they are cheap and unlimited on every plan.
  */
 
+import { PLANS, parsePlan } from "@architect-studio/db";
 import type { Plan } from "@architect-studio/db";
 
 export type ToolName =
@@ -33,14 +34,21 @@ export type QuotaTable = Record<Plan, PlanQuotas>;
 export const QUOTA_ACTIONS: readonly QuotaAction[] = ["generate", "chat", "reverse", "sandbox"];
 
 /**
- * The approved monthly allowances. Free is the demo tier; `chat` is metered
- * like every other model-backed call, so the HTTP route and the MCP surface
- * spend one counter. A zero allowance is a plan boundary (`plan_required`).
+ * The approved monthly allowances, one row per plan.
+ *
+ * The numbers are the plan decisions in `docs/plan/batchV2/README.md`; the table
+ * in `docs/reference/quotas.md` is checked against this object by a test, so the
+ * two cannot drift. Free is the demo tier; `chat` is metered like every other
+ * model-backed call, so the HTTP route and the MCP surface spend one counter.
+ * A zero allowance is a plan boundary (`plan_required`), not a used-up quota.
+ * Sandbox follows generate at ten percent on the paid plans.
  */
 export const DEFAULT_QUOTAS: QuotaTable = {
   free: { generate: 50, chat: 25, reverse: 5, sandbox: 0 },
   pro: { generate: 2_000, chat: 1_000, reverse: 200, sandbox: 200 },
-  team: { generate: 10_000, chat: 5_000, reverse: 1_000, sandbox: 1_000 },
+  team: { generate: 15_000, chat: 8_000, reverse: 1_500, sandbox: 1_500 },
+  startup: { generate: 70_000, chat: 35_000, reverse: 7_000, sandbox: 7_000 },
+  business: { generate: 150_000, chat: 75_000, reverse: 15_000, sandbox: 15_000 },
 };
 
 /** Only metered tools appear here; a missing entry means "unlimited". */
@@ -62,12 +70,10 @@ function quantity(value: string | undefined): number | undefined {
  * Unset or malformed values keep the default rather than silently granting zero.
  */
 export function quotasFromEnv(env: NodeJS.ProcessEnv = process.env): QuotaTable {
-  const table: QuotaTable = {
-    free: { ...DEFAULT_QUOTAS.free },
-    pro: { ...DEFAULT_QUOTAS.pro },
-    team: { ...DEFAULT_QUOTAS.team },
-  };
-  for (const plan of Object.keys(table) as Plan[]) {
+  const table = Object.fromEntries(
+    PLANS.map((plan) => [plan, { ...DEFAULT_QUOTAS[plan] }]),
+  ) as QuotaTable;
+  for (const plan of PLANS) {
     for (const action of QUOTA_ACTIONS) {
       const parsed = quantity(env[`ARCHITECT_QUOTA_${plan.toUpperCase()}_${action.toUpperCase()}`]);
       if (parsed !== undefined) table[plan][action] = parsed;
@@ -101,11 +107,52 @@ export interface GateDenied {
 export type GateDecision = GateAllowed | GateDenied;
 
 /**
- * The next plan a client should buy. `team` is the top plan, so it upgrades to
- * itself: a 402 there is a quota problem, not a plan problem.
+ * The quota decision, as a pure function of the numbers the gate already has.
+ *
+ * `createGate` computes `limit` and `used` (and keeps its reservation memo) and
+ * calls this, so the boundary at N-1, N and N+1 has exactly one implementation
+ * and can be tested for every plan without a store.
+ */
+export interface QuotaDecisionInput {
+  tool: ToolName;
+  /** Already validated: an unknown plan is refused before this point. */
+  plan: Plan;
+  action: QuotaAction;
+  limit: number;
+  used: number;
+  now: number;
+  checkoutUrl?: string;
+}
+
+export function evaluateQuota(input: QuotaDecisionInput): GateDecision {
+  const deny = (reason: "quota_exhausted" | "plan_required"): GateDenied => ({
+    ok: false,
+    reason,
+    tool: input.tool,
+    plan: input.plan,
+    action: input.action,
+    limit: input.limit,
+    used: input.used,
+    resetsAt: periodEnd(input.now).toISOString(),
+    upgrade: upgradeFor(input.plan),
+    ...(input.checkoutUrl ? { checkoutUrl: input.checkoutUrl } : {}),
+  });
+
+  // A zero allowance is a plan boundary, not a used-up quota.
+  if (input.limit <= 0) return deny("plan_required");
+  if (input.used >= input.limit) return deny("quota_exhausted");
+  return { ok: true };
+}
+
+/**
+ * The next plan a client should buy, from the plan order.
+ *
+ * `business` is the top plan, so it upgrades to itself: a 402 there is a quota
+ * problem, not a plan problem.
  */
 export function upgradeFor(plan: Plan): Plan {
-  return plan === "free" ? "pro" : "team";
+  const index = PLANS.indexOf(plan);
+  return PLANS[Math.min(index + 1, PLANS.length - 1)];
 }
 
 /** First instant of the current UTC month; quota is calendar-month based. */

@@ -247,11 +247,17 @@ The numbers come from the server on every load. The UI never hardcodes a limit o
   upgrade button uses `checkoutUrl` only when it is present.
 - `sandbox: 0` means the action is not on the plan. That is `plan_required`, not
   `quota_exhausted` — a different message and no reset date.
-- Plan allowances in the code today (`DEFAULT_QUOTAS`): free 50 / 25 / 5 / 0, pro 2,000 / 1,000 /
-  200 / 200, team 10,000 / 5,000 / 1,000 / 1,000 for generate / chat / reverse / sandbox. The
-  plan decisions table in `docs/plan/batchV2/README.md` has larger Team numbers and adds startup
-  and business; batch G1 reconciles the two. Until then the UI reads `/api/me` and G1 keeps
-  `plan` an open string in the type, not a three-value union.
+- Plan allowances are `DEFAULT_QUOTAS`, and `GET /api/me` returns them unchanged. The same five
+  rows are in `docs/reference/quotas.md`; a test keeps the code and both tables equal, so the
+  interface and the API cannot disagree.
+
+| Plan | generate | chat | reverse | sandbox |
+| --- | --- | --- | --- | --- |
+| `free` | 50 | 25 | 5 | 0 |
+| `pro` | 2,000 | 1,000 | 200 | 200 |
+| `team` | 15,000 | 8,000 | 1,500 | 1,500 |
+| `startup` | 70,000 | 35,000 | 7,000 | 7,000 |
+| `business` | 150,000 | 75,000 | 15,000 | 15,000 |
 - Prices shown next to plans come from the same decisions table; a change lands in code first
   (G5).
 
