@@ -128,6 +128,74 @@ flowchart LR
   unreachable unless `ARCHITECT_ALLOW_EPHEMERAL_STATE=1` is set deliberately.
   See [`operations/deployment.md`](operations/deployment.md).
 
+## End-to-end request path
+
+One path serves the CLI, both MCP transports and the HTTP API. Only the entry
+point and the response shape change; the pipeline is the same.
+
+```mermaid
+flowchart LR
+    A["CLI · MCP stdio · POST /mcp · HTTP API"] --> B["auth + body limit + sliding rate limit"]
+    B --> C{"entitlement gate"}
+    C -- denied --> D["402 payment_required"]
+    C -- allowed --> E["runPipeline"]
+    E --> F["reverse queue<br/>concurrency + timeout"]
+    F --> G["sandbox<br/>no network, fixed limits"]
+    G --> H["generators + validators"]
+    H --> I["packager stream ZIP"]
+    I --> J["package row · usage row · meter"]
+    J --> K["ZIP response or presigned URL"]
+```
+
+## Tenant isolation and the withTenant path
+
+Tenant scoping is enforced twice. Today the code path is the
+`TenantedStore.forUser(userId)` facade: a route cannot run a project query
+without a tenant. S2 adds the database half — the `architect_app` role,
+`withTenant`, and row level security — and is queued as its own pass.
+
+```mermaid
+flowchart TB
+    T["Request → AuthContext { userId }"] --> F["TenantedStore.forUser(userId)"]
+    F --> Q["every query filters user_id"]
+    Q --> R[("projects · usage_events · sessions · api_keys · processed_webhooks")]
+
+    subgraph S2["S2: queued"]
+        A["architect_app role<br/>NOSUPERUSER · NOBYPASSRLS"] --> W["withTenant(tenantId)"]
+        W --> S["SET LOCAL app.tenant_id"]
+        S --> P["RLS policy<br/>row tenant = setting"]
+    end
+
+    R -.-> P
+```
+
+## Payment path
+
+Money enters through one route. The signature is checked before the body is
+parsed, and the event row plus the plan change commit together.
+
+```mermaid
+sequenceDiagram
+    participant P as Polar
+    participant W as POST /api/webhooks/polar
+    participant V as Signature check
+    participant D as Postgres transaction
+    P->>W: signed event, raw body
+    W->>V: HMAC + timingSafeEqual
+    alt invalid or stale
+        V-->>W: 401 invalid_signature
+    else valid
+        V->>D: BEGIN
+        D->>D: insert processed_webhooks
+        alt event_id already there
+            D-->>W: 200 duplicate, no change
+        else fresh
+            D->>D: update users.plan
+            D-->>W: COMMIT, 200 applied
+        end
+    end
+```
+
 ## Packages
 
 | Project | Role |
