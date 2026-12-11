@@ -7,9 +7,11 @@ Two layers, both passing before anything merges:
 | unit + offline suites | `pnpm test` (or `pnpm nx affected -t test`) | no |
 | Postgres and object-storage integration suites | same command with the variables below | yes |
 
-The integration suites are part of `pnpm test`; they do not skip. Without the
-variables they fail with a message naming what to export, because a skipped
-isolation or quota test is worse than a red one.
+The integration suites are part of `pnpm test`. Locally, without the variables
+they skip with `skipped: no service` and name what to export, so one run without
+containers still covers the rest. With `CI=true` they fail instead, because a
+skipped isolation or quota test in CI would hide the failure it exists to catch.
+`scripts/dev-services.sh` starts both services and prints the exports.
 
 ## Start the services
 
@@ -68,8 +70,8 @@ the same `TEST_S3_*` names.
 
 `TEST_DATABASE_URL` must point at a database `pnpm db:migrate` has already
 prepared. The older suites (`packages/db/tests`) fall back to a throwaway
-PostgreSQL started from bundled binaries when it is unset; the two new suites
-refuse to run without it.
+PostgreSQL started from bundled binaries when it is unset; the app suites skip
+locally and fail under `CI=true` without it.
 
 ## What the integration suites prove
 
@@ -85,7 +87,7 @@ refuse to run without it.
 The `verify` job in `.github/workflows/ci.yml` starts Postgres as a service and
 the S3 gateway in a step, applies migrations, and exports the same variables for
 `pnpm test`. Nothing in the job is optional: a failed container start fails the
-run before the tests.
+run before the tests, and `CI=true` turns a missing variable into a red suite.
 
 ## Troubleshooting
 
@@ -93,7 +95,8 @@ run before the tests.
   database.
 - `403` from the S3 endpoint on a signed URL — the credentials in `S3_*` do not
   match the server's root credentials, or the clock drifted.
-- `TEST_DATABASE_URL is not set` — expected: the suite fails loudly instead of
-  skipping. Export it (and the `TEST_S3_*` variables for the isolation suite).
+- `TEST_DATABASE_URL is not set` — locally the suite prints `skipped: no
+  service`; under `CI=true` it fails. Export it (and the `TEST_S3_*` variables
+  for the isolation suite), or run `scripts/dev-services.sh`.
 - `ECONNREFUSED` on `127.0.0.1:55432` or `:59000` — the containers are stopped;
   restart them with the commands above.

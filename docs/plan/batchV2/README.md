@@ -634,7 +634,7 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 | P0.1 4.6 one-line install and FRONTEND.md | 0 | done | 012ea17 |
 | G1 five-plan model | 0.5 | done | 2de64f7 |
 | G2 accounts and sign-in | 0.5 | done | 1aa351a |
-| G3 transactional email | 0.5 | done | this commit |
+| G3 transactional email | 0.5 | done | efb52fb |
 | P0.5 8 quotas over HTTP and CLI | 0 | todo | - |
 | P0.6 9 quotas over MCP | 0 | todo | - |
 | P0.4 3.5 paid path against stubs | 0 | todo | - |
@@ -658,7 +658,7 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 | P1.4 task orchestrator | 1 | todo | - |
 | P1.6 GitHub, Docker, Terraform | 1 | todo | - |
 | P1.7 log diagnosis and PDF | 1 | todo | - |
-| S1 webhook security | 0 | todo | - |
+| S1 webhook security | 0 | done | a3c452a |
 | S2 tenant isolation | 0 | todo | - |
 | S3 prompt injection | 0 | todo | - |
 | S4 sandbox limits | 0 | todo | - |
@@ -676,25 +676,27 @@ Read this before a batch starts. It says what only the owner can do, what the te
 
 ### What only the owner can do
 - Publish `archstudio` to npm. `pnpm check:npx` is green and the one-line install is ready (P0.1).
-- Open the five plans as Polar products. Startup and business have no self-serve product id, because they are sold by conversation and per seat.
-- Give the database and bucket settings for the local run (`TEST_DATABASE_URL` and the S3 variables). Without them two tests cannot run.
+- Create the Polar products and give the live keys. Startup is self-serve; business stays per seat.
+- Give the hosted database and bucket settings for production, and an `APP_DATABASE_URL` for the non-superuser `architect_app` role. Local and CI use `scripts/dev-services.sh` and the committed role setup.
 - Upload the social preview picture in the repository settings.
 - Connect the email provider. Until then the capture transport writes each message to a file (G3).
 
 ### What the tests cannot prove today
-- `quota-postgres.test.ts` and `tenancy-isolation.test.ts` need a real database and bucket. On a machine without them they fail, and that says nothing about the code.
+- `quota-postgres.test.ts`, `tenancy-isolation.test.ts` and `webhook-idempotency.test.ts` need real services. CI starts Postgres and an S3 endpoint and runs them (2383e21); on a machine without the containers they skip with `skipped: no service`, and with `CI=true` they fail. Run `scripts/dev-services.sh` to make them local.
 - The paid path runs against the provider's test mode until the Polar products exist (P0.4).
+- S2's database policies cannot be proven until `architect_app` and `APP_DATABASE_URL` are wired through the stores; the role decision is made, the code is queued.
 
 ### Lines that are stale
-- P0.4 is marked "blocked on the owner" in Tracking, but the decisions in this file already close the stubs. It is waiting on the queue, not on a decision.
-- Sandbox follows generate at ten percent, so the five plans read free 5, pro 200, team 1.500, startup 7.000, business 15.000. G1 left free at 0 and this pass moves it to 5.
-- Tracking must show every shipped batch as done with its commit.
+- P0.4 is waiting on the queue, not on a decision.
 
-### Open questions
-| Question | Who answers |
-| --- | --- |
-| Does Startup get a self-serve product, or stay by conversation? | owner |
-| Do the two integration tests run in CI, or only on a machine with a database? | owner |
+### Decisions made
+| Decision | Value | Date |
+| --- | --- | --- |
+| Startup plan | Self-serve, like pro and team; business stays per seat | 2026-12-11 |
+| Integration tests | Run in CI against real Postgres and real object storage; skip locally with a reason | 2026-12-11 |
+| Security gates | S1 to S4 land before launch; S1 is shipped (`a3c452a`) | 2026-12-11 |
+| Database roles | Migrations and tests run as the owner; the app runs as `architect_app` (`NOSUPERUSER`, `NOBYPASSRLS`, no schema rights) through `APP_DATABASE_URL` | 2026-12-11 |
+| S2 status | Queued as its own pass: RLS, policies and `withTenant` in the stores | 2026-12-11 |
 
 ### Where the record is
 The commit list on `main` is the history. Every batch shipped one commit whose message names it, and the decisions above are the only choices that were not made in code. The plan file, the commit messages and the test files together answer "why is this like this".
