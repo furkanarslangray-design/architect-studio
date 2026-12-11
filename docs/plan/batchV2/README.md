@@ -16,37 +16,82 @@ Duplicates are merged into one row. Conflicts with the rules are named, not hidd
 
 ## Order of work
 
-1. G1 - One plan model: free, pro, team, startup, business
-2. G2 - Accounts and sign-in
-3. G3 - Transactional email
-4. P0.1 - Batch 4.6: one-line install and `FRONTEND.md`
-5. P0.4 - Batch 3.5: paid path end to end against stubs
-6. P0.5 - Batch 8: quotas over HTTP API and CLI
-7. P0.6 - Batch 9: quotas over MCP, code and docs agree
+The queue is eight modules. A module owns a set of files, and a module finishes before
+the next one starts, so no task reopens a file that an earlier module closed. The numbers are the
+queue order and the cadence rule counts them. The phase number in the tracking table says which
+release the task belongs to; it is not the queue position.
+
+**Module 1 - Install and front-end contract**
+
+One task. It closes the half-finished install work and writes the document the web package is built from, so the interface module never guesses.
+
+1. P0.1 - Batch 4.6: one-line install and `FRONTEND.md`
+
+**Module 2 - Plans and accounts**
+
+The data model every later module reads: five plans, an owner for every key and project, and the messages those accounts send.
+
+2. G1 - One plan model: free, pro, team, startup, business
+3. G2 - Accounts and sign-in
+4. G3 - Transactional email
+
+**Module 3 - Quotas and the paid path**
+
+One surface: the quota check, the `402` answer, keys, credits and the payment webhooks. They share `entitlements.ts`, `server.ts` and the MCP server, so they run together and the plan table is read once.
+
+5. P0.5 - Batch 8: quotas over HTTP API and CLI
+6. P0.6 - Batch 9: quotas over MCP, code and docs agree
+7. P0.4 - Batch 3.5: paid path end to end against stubs
 8. P0.7 - Batch 10: hosted MCP for many tenants, keys and credits
+
+**Module 4 - Hardening**
+
+The gates that lock the modules above: contracts, the secret rules and the load test. Nothing new is built here.
+
 9. P0.8 - Batch 11: secret gate and contract tests
 10. G4 - Load and concurrency
+
+**Module 5 - Web package**
+
+Every screen, from the shell to onboarding, the account pages and the support page. One stretch of work on one package, so the layout, the tokens and the strings are settled once.
+
 11. P0.10 - Batch 13: the interface
 12. P2.3 - Onboarding path
-13. P0.2 - Batch 5a: documentation depth
-14. G5 - README and pricing page
-15. P2.1 - Terms of service and privacy policy
-16. P2.2 - Data rights: export and deletion
-17. P2.4 - Support path
+13. P2.2 - Data rights: export and deletion
+14. P2.4 - Support path
+
+**Module 6 - Documents and legal**
+
+Every Markdown file in one pass: diagrams and scenarios, the legal pages, the README and the status page. The numbers and the links they quote are already in code, so this pass only reads.
+
+15. P0.2 - Batch 5a: documentation depth
+16. P2.1 - Terms of service and privacy policy
+17. G5 - README and pricing page
 18. P2.5 - Status page and incident notes
+
+**Module 7 - Launch**
+
+The release and the operating baseline. No feature work sits between them and the tag.
+
 19. P0.3 - Batch 5b: release 2.5.0
 20. P0.9 - Batch 12: ops baseline
+
+**Module 8 - After launch**
+
+Cheapest and most contained first, heaviest last: a pure calculation, then the scores and the diff, then the screens on top of the shell, then the two new packages and the first heavy dependency.
+
 21. P1.2 - Cost estimator
-22. P1.3 - Time machine and migration risk
-23. P1.5 - Repository health score
-24. P1.4 - Task orchestrator
-25. P1.1 - Studio extras on top of the interface
+22. P1.5 - Repository health score
+23. P1.3 - Time machine and migration risk
+24. P1.1 - Studio extras on top of the interface
+25. P1.4 - Task orchestrator
 26. P1.6 - One-click GitHub repository, Docker and Terraform
 27. P1.7 - Log diagnosis and white-label PDF
 
 ## Rules that every batch obeys
 
 - One batch, one chat, one commit to `main`.
+- A module finishes before the next one starts. A task may read a file an earlier module wrote; it does not rewrite one.
 - Commit only when typecheck, the tests, `docs:build` and `check:links` are green.
 - No force-push. No scanner finding is dismissed or silenced.
 - **Feature freeze until launch.** Only fixes, security, consistency and onboarding.
@@ -195,7 +240,21 @@ status page. They have no source item, because the launch plan left them out.
 - The hourly synthetic monitor in Phase 4 is the same job as the uptime check already suggested. One
   batch, not two.
 
-## Module 1 - Foundation
+## Module 1 - Install and front-end contract
+
+### P0.1 - Batch 4.6: one-line install and `FRONTEND.md`
+Status: half done.
+Already on disk: CLI `bin`, `files`, `engines`, shebang, `scripts/check-npx.mjs`, `pnpm check:npx`,
+README quickstart.
+Open: `module is not defined` in `cli.ts`, the `drizzle-orm` resolution inside `packages/cli`, and
+`FRONTEND.md`.
+`FRONTEND.md` covers: stack and tokens, light and dark palette, type scale, spacing, components,
+every screen, the real handshakes from `server.ts` and `contract.ts`, error codes, auth header, quota
+headers, EN and TR strings, WCAG AA, breakpoints, motion, and the note that the interface is P0.10.
+Done when `pnpm check:npx`, typecheck, the affected tests, `docs:build` and `check:links` are green and
+one commit is on `main`.
+
+## Module 2 - Plans and accounts
 
 ### G1 - One plan model: free, pro, team, startup, business
 Today `packages/billing/src/entitlements.ts` knows `free`, `pro` and `team`. The product has five plans in
@@ -234,28 +293,7 @@ Tests:
 - A send failure is retried once and then logged without personal data.
 Done when the seven messages exist, render, and pass the leak test.
 
-## Module 2 - Install and contract
-
-### P0.1 - Batch 4.6: one-line install and `FRONTEND.md`
-Status: half done.
-Already on disk: CLI `bin`, `files`, `engines`, shebang, `scripts/check-npx.mjs`, `pnpm check:npx`,
-README quickstart.
-Open: `module is not defined` in `cli.ts`, the `drizzle-orm` resolution inside `packages/cli`, and
-`FRONTEND.md`.
-`FRONTEND.md` covers: stack and tokens, light and dark palette, type scale, spacing, components,
-every screen, the real handshakes from `server.ts` and `contract.ts`, error codes, auth header, quota
-headers, EN and TR strings, WCAG AA, breakpoints, motion, and the note that the interface is P0.10.
-Done when `pnpm check:npx`, typecheck, the affected tests, `docs:build` and `check:links` are green and
-one commit is on `main`.
-
-## Module 3 - Money path
-
-### P0.4 - Batch 3.5: paid path end to end against stubs
-Polar checkout, `order.paid` and `subscription.updated` webhooks, plan change, cancellation, and
-GitHub OAuth, all against local stubs. Real secrets stay outside the repository and outside CI.
-This is where the OAuth token is first stored encrypted and used once, which P1.6 later needs.
-Blocked on: the owner says which parts are stubbed.
-Done when the end-to-end test runs in CI with the stubs and is green.
+## Module 3 - Quotas and the paid path
 
 ### P0.5 - Batch 8: quotas over HTTP API and CLI
 The `402` body, the reset date, a plan change mid-period, the boundary at N-1, N and N+1, and two
@@ -266,6 +304,13 @@ Done when the table of plans and limits is matched by tests.
 Quota, trial and HWID rules, rate and concurrency limits, and a table test that fails if the code and
 the documentation drift apart.
 Done when that test exists and is green.
+
+### P0.4 - Batch 3.5: paid path end to end against stubs
+Polar checkout, `order.paid` and `subscription.updated` webhooks, plan change, cancellation, and
+GitHub OAuth, all against local stubs. Real secrets stay outside the repository and outside CI.
+This is where the OAuth token is first stored encrypted and used once, which P1.6 later needs.
+Blocked on: the owner says which parts are stubbed.
+Done when the end-to-end test runs in CI with the stubs and is green.
 
 ### P0.7 - Batch 10: hosted MCP for many tenants, keys and credits
 This is the launch-critical part of roadmap 1.1 and 1.2 that does not exist yet.
@@ -303,7 +348,7 @@ Tests:
   loosened.
 Done when the numbers match the plan and the run fits the budget.
 
-## Module 5 - Interface
+## Module 5 - Web package
 
 ### P0.10 - Batch 13: the interface
 React, TypeScript and Tailwind, built only from `FRONTEND.md`: generate form, architecture preview
@@ -324,48 +369,6 @@ Tests:
 - An empty-state test: with no projects, no key and no credit, the first screen shows the sample and
   the next step, never an error.
 Done when a new user reaches a generated result without help.
-
-## Module 6 - Words and numbers
-
-### P0.2 - Batch 5a: documentation depth
-Mermaid diagrams (context, request path with the quota check, MCP boundary, data model, release flow),
-ADRs in `docs/decisions/`, scenarios (first run, quota empty, upgrade, trial expiry, refused MCP call,
-offline, recovery after a failed write), and a short handbook.
-Done when the diagrams render in the built site and the links are clean.
-
-### G5 - README and pricing page
-The README is the front door, so it moves with the decisions.
-- `README.md` and `README.tr.md`: the command becomes `npx archstudio`, the five plans and prices are
-  listed, the support promise and the legal links are present, and the quickstart works on a clean
-  machine.
-- A pricing page on the docs site, built from the same numbers as the code.
-Tests:
-- The quickstart command in both READMEs equals the package name, and a test fails if they drift.
-- The pricing page reads its numbers from the entitlements constant, so a price change cannot ship in
-  one place only.
-- `check:links` covers the legal, pricing and support links from the READMEs.
-Done when both READMEs and the pricing page agree with the code.
-
-## Module 7 - Legal and support
-
-### P2.1 - Terms of service and privacy policy
-Files: `docs/legal/terms.md`, `docs/legal/privacy.md`, one Turkish version of each next to it, and a
-footer link on the docs site and in the app.
-Terms must state: what the service is, the plans and the price, fair use, quota and overage behaviour,
-who owns the generated output, acceptable use, suspension, liability limit, governing law, and how a
-change to the terms is announced.
-Privacy must state: what is stored (account, keys, projects, usage events, logs), where it is stored
-(Postgres, object storage), how long it is kept, who the sub-processors are (payment provider, hosting,
-model provider for BYOK is not stored), what a user can ask for (export, deletion), and the contact
-address.
-Tests:
-- A heading test that fails if a required section is missing from either document, in both languages.
-- A version test: each document carries a version and a date, and the app footer shows the same
-  version, so a stale copy cannot ship.
-- A sub-processor test: the list in `privacy.md` must match one constant in the repository, so a new
-  provider cannot be added without updating the policy.
-- A link test: `check:links` covers the footer and the in-app links; a missing page fails the build.
-Done when the four documents exist, the tests are green, and the footer shows the version.
 
 ### P2.2 - Data rights: export and deletion
 - Export: one call returns every row that belongs to the account and a ZIP of the generated projects.
@@ -389,13 +392,53 @@ Tests:
 - A template test: the incident and reply templates exist and contain the required fields.
 Done when the page, the document and the FAQ are published and the tests are green.
 
+## Module 6 - Documents and legal
+
+### P0.2 - Batch 5a: documentation depth
+Mermaid diagrams (context, request path with the quota check, MCP boundary, data model, release flow),
+ADRs in `docs/decisions/`, scenarios (first run, quota empty, upgrade, trial expiry, refused MCP call,
+offline, recovery after a failed write), and a short handbook.
+Done when the diagrams render in the built site and the links are clean.
+
+### P2.1 - Terms of service and privacy policy
+Files: `docs/legal/terms.md`, `docs/legal/privacy.md`, one Turkish version of each next to it, and a
+footer link on the docs site and in the app.
+Terms must state: what the service is, the plans and the price, fair use, quota and overage behaviour,
+who owns the generated output, acceptable use, suspension, liability limit, governing law, and how a
+change to the terms is announced.
+Privacy must state: what is stored (account, keys, projects, usage events, logs), where it is stored
+(Postgres, object storage), how long it is kept, who the sub-processors are (payment provider, hosting,
+model provider for BYOK is not stored), what a user can ask for (export, deletion), and the contact
+address.
+Tests:
+- A heading test that fails if a required section is missing from either document, in both languages.
+- A version test: each document carries a version and a date, and the app footer shows the same
+  version, so a stale copy cannot ship.
+- A sub-processor test: the list in `privacy.md` must match one constant in the repository, so a new
+  provider cannot be added without updating the policy.
+- A link test: `check:links` covers the footer and the in-app links; a missing page fails the build.
+Done when the four documents exist, the tests are green, and the footer shows the version.
+
+### G5 - README and pricing page
+The README is the front door, so it moves with the decisions.
+- `README.md` and `README.tr.md`: the command becomes `npx archstudio`, the five plans and prices are
+  listed, the support promise and the legal links are present, and the quickstart works on a clean
+  machine.
+- A pricing page on the docs site, built from the same numbers as the code.
+Tests:
+- The quickstart command in both READMEs equals the package name, and a test fails if they drift.
+- The pricing page reads its numbers from the entitlements constant, so a price change cannot ship in
+  one place only.
+- `check:links` covers the legal, pricing and support links from the READMEs.
+Done when both READMEs and the pricing page agree with the code.
+
 ### P2.5 - Status page and incident notes
 A public status page and one note per incident, written from the same template.
 Tests: the status page is reachable, and every incident note has a start time, an end time and an
 impact line.
 Done when the page is published and one real drill note exists.
 
-## Module 8 - Launch release and ops
+## Module 7 - Launch
 
 ### P0.3 - Batch 5b: release 2.5.0
 Version bump in every package, `CHANGELOG.md` entry, tag `v2.5.0`, release notes, image published by
@@ -410,32 +453,32 @@ drill, and Dependabot groups with patch auto-merge.
 **Launch gate:** P0.1 to P0.10 are green on `main`, the tag is cut, the monitor runs, and the runbook
 is written.
 
-## Module 9 - Post-launch features
+## Module 8 - After launch
 
 ### P1.2 - Cost estimator
 Pure calculation over `ArchState`: providers Railway, Render, Hetzner and AWS, traffic profiles
 starter, growth and high, plus savings hints. No service, no storage, no new UI shell. Boundary tests
 at zero nodes and at a large architecture.
 
-### P1.3 - Time machine and migration risk
-Colour a diagram between two revisions (added, removed, changed) and analyse Prisma schema drift with
-a `BREAKING_CHANGE` flag for a dropped non-nullable column or a type change. Reuses the existing diff
-path; check first whether that path already covers the comparison.
-
 ### P1.5 - Repository health score
 A deterministic 0 to 100 score from `repoToState`: cycles, single points of failure, missing cache,
 exposed services, missing ADRs. Each weak point produces a fix task file. A public page for free
 users. Tests with one bad fixture below 50 and one good fixture above 85.
 
-### P1.4 - Task orchestrator
-`architect_complete_task` and `architect_list_tasks` over MCP, task status per revision with the agent
-name and a note, a board that updates without a refresh, and a completion bar. Contains a concurrency
-test: two agents completing two tasks at the same time must not lose data.
+### P1.3 - Time machine and migration risk
+Colour a diagram between two revisions (added, removed, changed) and analyse Prisma schema drift with
+a `BREAKING_CHANGE` flag for a dropped non-nullable column or a type change. Reuses the existing diff
+path; check first whether that path already covers the comparison.
 
 ### P1.1 - Studio extras on top of the interface
 Live chat panel wired to `POST /api/chat`, the one-click MCP setup screen with copyable JSON for
 Cursor, Claude Code and OpenCode, and a test that every generated Mermaid diagram parses.
 Small, because P0.10 already built the shell.
+
+### P1.4 - Task orchestrator
+`architect_complete_task` and `architect_list_tasks` over MCP, task status per revision with the agent
+name and a note, a board that updates without a refresh, and a completion bar. Contains a concurrency
+test: two agents completing two tasks at the same time must not lose data.
 
 ### P1.6 - One-click GitHub repository, Docker and Terraform
 Uses the OAuth token from P0.4. Generates a production-shaped `docker-compose.yml` and a minimal
@@ -457,31 +500,31 @@ before it writes. A batch that needs a file not on this list says so before it s
 
 | Batch | Files it works on | Test files it adds or changes |
 | --- | --- | --- |
+| P0.1 4.6 | `packages/cli/package.json`, `packages/app/src/cli-entry.ts`, `packages/app/src/cli.ts`, `scripts/check-npx.mjs`, `README.md`, `README.tr.md`, `FRONTEND.md` | `packages/app/tests/cli.test.ts`, `scripts/check-npx.mjs` as the smoke check |
 | G1 plan model | `packages/billing/src/entitlements.ts`, `docs/reference/quotas.md`, migrations | `packages/billing/tests/plans.test.ts`, `packages/billing/tests/docs-table.test.ts` |
 | G2 accounts | `packages/app/src/auth.ts`, `packages/app/src/session.ts`, `packages/app/src/server.ts`, migrations | `packages/app/tests/auth.test.ts`, `packages/app/tests/isolation.test.ts` |
 | G3 email | `packages/app/src/mail/*`, `packages/app/src/mail/templates/*` | `packages/app/tests/mail.test.ts`, `packages/app/tests/mail-leak.test.ts` |
-| P0.1 4.6 | `packages/cli/package.json`, `packages/app/src/cli-entry.ts`, `packages/app/src/cli.ts`, `scripts/check-npx.mjs`, `README.md`, `README.tr.md`, `FRONTEND.md` | `packages/app/tests/cli.test.ts`, `scripts/check-npx.mjs` as the smoke check |
-| P0.4 3.5 | `packages/app/src/billing/*`, `packages/app/src/oauth/*`, `tests/e2e/*` | `packages/app/tests/billing.test.ts`, `packages/app/tests/oauth.test.ts`, `tests/e2e/paid-path.spec.ts` |
 | P0.5 8 | `packages/app/src/server.ts`, `packages/app/src/http.ts`, `packages/billing/src/entitlements.ts` | `packages/app/tests/quota-http.test.ts`, `packages/app/tests/quota-cli.test.ts` |
 | P0.6 9 | `packages/mcp/src/*`, `packages/billing/src/entitlements.ts`, `docs/reference/*` | `packages/mcp/tests/quota.test.ts`, `packages/mcp/tests/docs-table.test.ts` |
+| P0.4 3.5 | `packages/app/src/billing/*`, `packages/app/src/oauth/*`, `tests/e2e/*` | `packages/app/tests/billing.test.ts`, `packages/app/tests/oauth.test.ts`, `tests/e2e/paid-path.spec.ts` |
 | P0.7 10 | `packages/app/src/server.ts`, `packages/app/src/keys.ts`, `packages/mcp/src/server.ts`, `packages/billing/src/credits.ts` | `packages/app/tests/keys.test.ts`, `packages/mcp/tests/tenancy.test.ts`, `packages/app/tests/credits.test.ts`, `packages/app/tests/webhook-idempotency.test.ts` |
 | P0.8 11 | `.github/workflows/semgrep.yml`, `.semgrep/*.yml`, `docs/contracts/openapi.yaml` | `tests/contract/*.test.ts`, `tests/security/secret-leak.test.ts` |
 | G4 load | `scripts/load.mjs`, `.github/workflows/ci.yml` | `tests/load/quota-load.test.ts` |
 | P0.10 UI | `packages/web/**` (new), `FRONTEND.md` | `packages/web/tests/*.test.tsx`, `tests/e2e/studio.spec.ts` |
 | P2.3 onboarding | `packages/web/src/views/onboarding/*`, `packages/web/src/sample/*` | `tests/e2e/onboarding.spec.ts`, `tests/e2e/empty-state.spec.ts` |
-| P0.2 5a | `docs/**/*.md`, `docs/decisions/*.md`, `docs/guides/*.md` | `scripts/check-links.mjs` (runs as `pnpm check:links`) |
-| G5 README and pricing | `README.md`, `README.tr.md`, `docs/pricing.md`, `packages/billing/src/entitlements.ts` | `tests/docs/readme.test.ts`, `tests/docs/pricing.test.ts` |
-| P2.1 terms and privacy | `docs/legal/terms.md`, `docs/legal/privacy.md`, `docs/legal/terms.tr.md`, `docs/legal/privacy.tr.md`, `packages/core/src/company.ts` | `tests/legal/headings.test.ts`, `tests/legal/version.test.ts`, `tests/legal/subprocessors.test.ts` |
 | P2.2 export and deletion | `packages/app/src/account.ts`, `packages/app/src/server.ts` | `packages/app/tests/export.test.ts`, `packages/app/tests/deletion.test.ts` |
 | P2.4 support | `docs/plan/support.md`, `docs/support.md`, `packages/web/src/views/faq/*` | `tests/support/promise.test.ts` |
+| P0.2 5a | `docs/**/*.md`, `docs/decisions/*.md`, `docs/guides/*.md` | `scripts/check-links.mjs` (runs as `pnpm check:links`) |
+| P2.1 terms and privacy | `docs/legal/terms.md`, `docs/legal/privacy.md`, `docs/legal/terms.tr.md`, `docs/legal/privacy.tr.md`, `packages/core/src/company.ts` | `tests/legal/headings.test.ts`, `tests/legal/version.test.ts`, `tests/legal/subprocessors.test.ts` |
+| G5 README and pricing | `README.md`, `README.tr.md`, `docs/pricing.md`, `packages/billing/src/entitlements.ts` | `tests/docs/readme.test.ts`, `tests/docs/pricing.test.ts` |
 | P2.5 status page | `docs/status-page.md`, `docs/incidents/*.md` | `tests/status/incident.test.ts` |
 | P0.3 5b | `package.json` in every package, `CHANGELOG.md`, tag | `scripts/check-toolchain.mjs` |
 | P0.9 12 | `.github/workflows/synthetic.yml`, `docs/plan/runbook.md` | `scripts/check-synthetic.mjs` |
 | P1.2 cost estimator | `packages/core/src/finops.ts`, `packages/web/src/views/cost/*` | `packages/core/tests/finops.test.ts` |
-| P1.3 time machine | `packages/reverse/src/diff.ts`, `packages/validators/src/migration-risk.ts`, `packages/web/src/views/diff/*` | `packages/validators/tests/migration-risk.test.ts`, `packages/reverse/tests/diff.test.ts` |
 | P1.5 health score | `packages/validators/src/health.ts`, `packages/web/src/views/health/*` | `packages/validators/tests/health-score.test.ts` |
-| P1.4 task orchestrator | `packages/mcp/src/tasks.ts`, `packages/app/src/tasks.ts`, `packages/web/src/views/board/*` | `packages/app/tests/task-orchestrator.test.ts` |
+| P1.3 time machine | `packages/reverse/src/diff.ts`, `packages/validators/src/migration-risk.ts`, `packages/web/src/views/diff/*` | `packages/validators/tests/migration-risk.test.ts`, `packages/reverse/tests/diff.test.ts` |
 | P1.1 studio extras | `packages/web/src/chat/*`, `packages/web/src/setup/*`, `packages/app/src/server.ts` | `packages/web/tests/mermaid.test.ts`, `tests/e2e/chat.spec.ts` |
+| P1.4 task orchestrator | `packages/mcp/src/tasks.ts`, `packages/app/src/tasks.ts`, `packages/web/src/views/board/*` | `packages/app/tests/task-orchestrator.test.ts` |
 | P1.6 GitHub, Docker, Terraform | `packages/generators/src/*` (new), `packages/app/src/github.ts` | `packages/generators/tests/infra-templates.test.ts`, `packages/app/tests/github-push.test.ts` |
 | P1.7 diagnosis and PDF | `packages/app/src/diagnose.ts`, `packages/packager/src/pdf.ts` (new), `packages/web/src/views/report/*` | `packages/packager/tests/pdf-export.test.ts`, `packages/app/tests/diagnose.test.ts` |
 
@@ -492,31 +535,31 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 
 | Batch | Phase | Status | Last cadence step |
 | --- | --- | --- | --- |
+| P0.1 4.6 one-line install and FRONTEND.md | 0 | doing | - |
 | G1 five-plan model | 0.5 | todo | - |
 | G2 accounts and sign-in | 0.5 | todo | - |
 | G3 transactional email | 0.5 | todo | - |
-| P0.1 4.6 one-line install and FRONTEND.md | 0 | doing | - |
-| P0.4 3.5 paid path against stubs | 0 | blocked on the owner | - |
 | P0.5 8 quotas over HTTP and CLI | 0 | todo | - |
 | P0.6 9 quotas over MCP | 0 | todo | - |
+| P0.4 3.5 paid path against stubs | 0 | blocked on the owner | - |
 | P0.7 10 hosted MCP, keys, credits | 0 | todo | - |
 | P0.8 11 secret gate and contract tests | 0 | todo | - |
 | G4 load and concurrency | 0.5 | todo | - |
 | P0.10 13 the interface | 0 | todo | - |
 | P2.3 onboarding path | 2 | todo | - |
-| P0.2 5a documentation depth | 0 | todo | - |
-| G5 README and pricing page | 0.5 | todo | - |
-| P2.1 terms and privacy | 2 | todo | - |
 | P2.2 data export and deletion | 2 | todo | - |
 | P2.4 support path | 2 | todo | - |
+| P0.2 5a documentation depth | 0 | todo | - |
+| P2.1 terms and privacy | 2 | todo | - |
+| G5 README and pricing page | 0.5 | todo | - |
 | P2.5 status page | 2 | todo | - |
 | P0.3 5b release 2.5.0 | 0 | todo | - |
 | P0.9 12 ops baseline | 0 | todo | - |
 | P1.2 cost estimator | 1 | todo | - |
-| P1.3 time machine and migration risk | 1 | todo | - |
 | P1.5 health score | 1 | todo | - |
-| P1.4 task orchestrator | 1 | todo | - |
+| P1.3 time machine and migration risk | 1 | todo | - |
 | P1.1 studio extras | 1 | todo | - |
+| P1.4 task orchestrator | 1 | todo | - |
 | P1.6 GitHub, Docker, Terraform | 1 | todo | - |
 | P1.7 log diagnosis and PDF | 1 | todo | - |
 
