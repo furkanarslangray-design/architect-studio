@@ -40,8 +40,9 @@ HTTP API ve MCP sunucusu olarak sunulur — birlikte gelen bir web arayüzü yok
 - **Deterministik ve doğrulanmış.** Sabit ZIP zaman damgası ve sıralaması, kararlı `sha256`,
   self-heal'li deterministik doğrulama ve opsiyonel sandbox doğrulaması.
 - **Yerel öncelikli, istendiğinde barındırılan.** Varsayılan loopback ve satıcı çağrısı yok;
-  2.4.0 Postgres kiracılığı, OAuth 2.1/API anahtarları, R2/S3 indirmeleri ve Polar
-  faturalandırmasını ekler.
+  barındırılan yol Postgres kiracılığı, hesaplar ve oturumlar, işlem e-postaları,
+  OAuth 2.1/API anahtarları, R2/S3 indirmeleri, Polar faturalandırması ve webhook
+  güvenliğini ekler.
 
 ### Hızlı başlangıç
 
@@ -533,7 +534,7 @@ sequenceDiagram
     participant A as Kodlama ajanı / tarayıcı
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.4.0), capabilities
+    M-->>A: serverInfo (2.5.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -828,9 +829,9 @@ README koddan güncellenir, tersi değil:
 
 | Yer | Değer | Kural |
 |---|---|---|
-| `package.json` → `version` | `2.4.0` | Tek kaynak |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.4.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.4.0` | MCP el sıkışmasında bildirilir |
+| `package.json` → `version` | `2.5.0` | Tek kaynak |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.5.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.5.0` | MCP el sıkışmasında bildirilir |
 | Bu README başlığı, rozetler ve [Testler](#testler) tablosu | kodu izler | Bağımsız sürüm numarası yok |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Özel workspace paketleri; yayınlanmaz, sürüm numarası değildir |
 

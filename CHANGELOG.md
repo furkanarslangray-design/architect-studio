@@ -5,6 +5,73 @@ All notable changes to this project are documented here. The format follows
 semantic versioning. The `## [x.y.z]` section for a tag's version is the body
 the release workflow publishes for that tag, so it must stay self-contained.
 
+## [2.5.0] - 2026-12-11
+
+Accounts, transactional email and the first security gates. The HTTP and MCP
+contracts are unchanged; a checkout with no services still runs the local
+single-user mode.
+
+### Added
+
+- **Five-plan model** (G1): free, pro, team, startup and business, each with its
+  own monthly allowance per action. The free plan gets a five-run sandbox
+  allowance, and `ARCHITECT_QUOTA_<PLAN>_<ACTION>` still overrides any cell.
+- **Accounts and browser sessions** (G2): email and password sign-up, a signed
+  `HttpOnly` session cookie with a CSRF token on every write, and per-account
+  ownership of projects, revisions and API keys. Another account's project is
+  refused with `403 forbidden`; an id nobody owns is `404`.
+- **Transactional email** (G3): seven messages (welcome, receipt, plan change,
+  key created, key revoked, password reset, deletion confirmed), each with
+  English and Turkish text in one file. One sender posts over HTTP, retries
+  once, refuses a credential in a message and logs a failure as template plus
+  code only. Capture mode writes `.mail-out/*.json` for tests and `pnpm dev`.
+- **Webhook security** (S1): the Polar signature is verified in-process with
+  `crypto.timingSafeEqual`; a missing, wrong, tampered or stale signature gets
+  `401` and nothing is written. `processed_webhooks` (`event_id` unique) and the
+  plan change commit in one transaction, so a replay answers `200` and credits
+  once. A refund after a cancellation is idempotent too.
+- **Sliding-window rate limit** on API and webhook routes, counted per address
+  and per bearer key, answering `429` with `Retry-After`.
+- **CI against real services**: the verify job starts Postgres and an
+  S3-compatible gateway, applies migrations, and runs the quota and tenant
+  suites. Locally the same suites skip with `skipped: no service` unless
+  `CI=true`.
+- **`scripts/dev-services.sh`**: rootless podman starts real Postgres and
+  VersityGW on fixed ports, waits for both and prints the exports; `--down`
+  stops them.
+- **Live README badges** for CI, the docs site, release, last commit, commit
+  activity, issues, pull requests, stars, license, Node, CodeQL and Semgrep.
+- **Docs**: three compiled Mermaid diagrams (request path, tenant isolation,
+  payment path), the test-service setup, and the security-gate plan.
+
+### Changed
+
+- The plan list is the five-plan model, not the earlier three. A stored plan the
+  product no longer sells still fails loudly instead of becoming `free`.
+- The integration suites no longer fail a local `pnpm test` when containers are
+  absent; they skip with the missing variable named. CI fails instead.
+
+### Security
+
+- A rendered email may not carry an API key, a session token or a password
+  digest; the sender refuses it before any request.
+- The webhook no longer relies on the vendor SDK for verification, and the raw
+  body is checked before it is parsed.
+
+### Not in this release
+
+- **S2, tenant isolation at the database**: RLS policies, the `architect_app`
+  role and `withTenant` are planned and the role decision is made. S2 is queued
+  as its own pass; the code path today is the `forUser` facade with `user_id`
+  filters.
+
+### Breaking changes
+
+None for HTTP or MCP clients. Operators should note two additions: `MAIL_*` for
+live email, and `APP_DATABASE_URL` will become required when S2 lands. A hosted
+deployment that stored one of the retired plans needs that row moved to a
+current plan before the next boot.
+
 ## [2.4.0] - 2026-12-06
 
 Multi-tenant, hosted release: the same server and MCP tools now run as a

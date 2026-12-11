@@ -41,8 +41,9 @@ is no bundled web UI.
   Cursor, VS Code and OpenCode build from the same package the CLI does.
 - **Deterministic and verified.** Fixed ZIP timestamps and ordering, a stable `sha256`,
   deterministic validation with self-heal, and optional sandbox verification.
-- **Local-first, hosted when you want.** Loopback by default with no vendor calls; 2.4.0 adds
-  Postgres tenancy, OAuth 2.1/API keys, R2/S3 downloads and Polar billing.
+- **Local-first, hosted when you want.** Loopback by default with no vendor calls; the
+  hosted path adds Postgres tenancy, accounts and sessions, transactional email,
+  OAuth 2.1/API keys, R2/S3 downloads, Polar billing and webhook security.
 
 ### Quick start
 
@@ -604,7 +605,7 @@ sequenceDiagram
     participant A as Coding agent / scanner
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.4.0), capabilities
+    M-->>A: serverInfo (2.5.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -915,9 +916,9 @@ projection of it, and the README is updated *from* the code — never the other 
 
 | Location | Value | Rule |
 |---|---|---|
-| `package.json` → `version` | `2.4.0` | Source of truth |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.4.0` | Served by `/`, `/api/health`, `/api/version` |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.4.0` | Reported in the MCP handshake |
+| `package.json` → `version` | `2.5.0` | Source of truth |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.5.0` | Served by `/`, `/api/health`, `/api/version` |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.5.0` | Reported in the MCP handshake |
 | This README title, badge and [Tests](#tests) table | follows the code | No independent number |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Private workspace packages; never published, never the release number |
 

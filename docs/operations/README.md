@@ -59,7 +59,7 @@ quota source of truth; losing them under-counts a tenant until the next month.
 ## Health and upgrades
 
 ```bash
-curl -s http://127.0.0.1:3000/api/health    # {"ok":true,"version":"2.4.0"}
+curl -s http://127.0.0.1:3000/api/health    # {"ok":true,"version":"2.5.0"}
 curl -s http://127.0.0.1:3000/api/version   # tokenizer + languages
 ```
 
@@ -68,7 +68,7 @@ same response, so a rollout can be verified without logs. Upgrade by replacing
 the image tag, applying migrations, and watching `/api/version` flip.
 
 - **Rollback:** re-run the previous image tag. Schema changes are additive in
-  2.4.0; a rollback across a destructive migration needs the database backup.
+  2.5.0; a rollback across a destructive migration needs the database backup.
 - **Logs:** diagnostics go to stderr; the MCP stdio server keeps stdout for
   JSON-RPC only.
 - **Secrets:** never bake them into an image; inject them through the platform's

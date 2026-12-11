@@ -1,6 +1,6 @@
 {
   "name": "archstudio",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "AI Principal Architect: one line to a verified, entity-aware agent package from an idea or an existing repository.",
   "license": "Apache-2.0",
   "type": "module",
