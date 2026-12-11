@@ -65,14 +65,14 @@ describe("POST /api/webhooks/polar", () => {
     expect(store.get(USER)).toMatchObject({ plan: "pro", planPeriodEnd: PERIOD_END });
   });
 
-  it("answers 400 invalid_signature when the headers or the secret are wrong", async () => {
+  it("answers 401 invalid_signature when the headers or the secret are wrong", async () => {
     const raw = payload("subscription.canceled", "evt_http_bad");
     const unsigned = await post(raw, {});
-    expect(unsigned.status).toBe(400);
+    expect(unsigned.status).toBe(401);
     expect(await unsigned.json()).toEqual({ error: "Invalid signature", code: "invalid_signature" });
 
     const tampered = await post(`${raw} `, signPolarWebhook({ secret: WEBHOOK_SECRET, id: "evt_http_bad", body: raw }));
-    expect(tampered.status).toBe(400);
+    expect(tampered.status).toBe(401);
     expect(await tampered.json()).toMatchObject({ code: "invalid_signature" });
     expect(store.get(USER)?.cancelAtPeriodEnd).toBe(false);
   });

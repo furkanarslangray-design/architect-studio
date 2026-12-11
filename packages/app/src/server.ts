@@ -229,7 +229,7 @@ export function createServer(options: ServerOptions = {}) {
   // must name every missing variable in one message.
   assertProductionReady();
   const rateLimit = options.rateLimitPerMinute ?? Number(process.env.RATE_LIMIT_PER_MIN ?? 120);
-  const buckets = new Map<string, { count: number; resetAt: number }>();
+  const buckets = new Map<string, number[]>();
   const reverseRoots = options.reverseRoots ?? parseReverseRoots(process.env.REVERSE_ROOTS);
   const reverseQueue = createReverseQueue({
     concurrency: options.reverseConcurrency ?? numberFromEnv(process.env.REVERSE_CONCURRENCY, 2),
@@ -599,6 +599,10 @@ export function createServer(options: ServerOptions = {}) {
         if (request.method !== "POST") {
           throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
         }
+        // Money enters here: one address cannot hammer the door, even with
+        // garbage signatures. The key names the route so it never shares a
+        // window with ordinary API writes.
+        enforceRateLimit(buckets, rateLimit, `webhook:${clientKey(request)}`);
         const handle = billing.handle;
         if (!handle) {
           throw new HttpError(503, { message: "Billing is not configured", code: "billing_disabled" });

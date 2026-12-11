@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { MessageKey } from "@architect-studio/core";
 
@@ -101,28 +102,45 @@ export function sendJson(
   response.end(body);
 }
 
+/**
+ * The address, plus a short hash of the bearer token when one is present: the
+ * limit applies to one key, not to every key behind the same NAT. The token
+ * itself never enters the map.
+ */
 export function clientKey(request: IncomingMessage): string {
-  return request.socket.remoteAddress ?? "unknown";
+  const address = request.socket.remoteAddress ?? "unknown";
+  const authorization = request.headers.authorization;
+  if (typeof authorization !== "string" || !authorization.trim()) return address;
+  const digest = createHash("sha256").update(authorization).digest("hex").slice(0, 16);
+  return `${address}:${digest}`;
 }
 
+/** One minute of request timestamps per key; see `enforceRateLimit`. */
+export type RateLimitBuckets = Map<string, number[]>;
+const RATE_WINDOW_MS = 60_000;
+
+/**
+ * Sliding window: the eleventh request inside any 60-second window is refused.
+ * A fixed window lets a caller send twice the limit around the boundary, so the
+ * timestamps are kept and pruned instead of reset by a clock tick.
+ */
 export function enforceRateLimit(
-  buckets: Map<string, { count: number; resetAt: number }>,
+  buckets: RateLimitBuckets,
   limit: number,
   key: string,
+  now: number = Date.now(),
 ): void {
   if (!Number.isFinite(limit) || limit <= 0) return;
-  const now = Date.now();
-  const bucket = buckets.get(key);
-  if (!bucket || bucket.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + 60_000 });
-    return;
-  }
-  bucket.count += 1;
-  if (bucket.count > limit) {
+  const recent = (buckets.get(key) ?? []).filter((at) => at > now - RATE_WINDOW_MS);
+  if (recent.length >= limit) {
+    const retryAfter = Math.max(1, Math.ceil((recent[0] + RATE_WINDOW_MS - now) / 1000));
+    buckets.set(key, recent);
     throw new HttpError(429, {
       key: "error.rateLimited",
       code: "rate_limited",
-      headers: { "Retry-After": String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))) },
+      headers: { "Retry-After": String(retryAfter) },
     });
   }
+  recent.push(now);
+  buckets.set(key, recent);
 }

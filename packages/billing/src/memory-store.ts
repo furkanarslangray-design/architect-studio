@@ -37,6 +37,15 @@ export function createMemoryBillingStore(): MemoryBillingStore {
       return true;
     },
 
+    async applyWebhook(input) {
+      // The same order as the Postgres transaction: the replay check comes
+      // first, so a duplicate never touches the plan.
+      if (events.has(input.eventId)) return { fresh: false, applied: false };
+      events.set(input.eventId, input.kind);
+      if (input.nextPlan) plans.set(input.nextPlan.userId, { ...input.nextPlan });
+      return { fresh: true, applied: Boolean(input.nextPlan) };
+    },
+
     async getPlan(userId) {
       const state = plans.get(userId);
       return state ? { ...state } : undefined;

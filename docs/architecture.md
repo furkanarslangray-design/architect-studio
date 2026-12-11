@@ -105,7 +105,7 @@ flowchart LR
     G -- denied --> R["402 payment_required<br/>or MCP payment_required result"]
     G -- allowed --> P["pipeline<br/>state → artifacts → ZIP"]
     P --> S["object store<br/>S3 / R2<br/>presigned download URL"]
-    P --> D[("Postgres<br/>users · projects · revisions<br/>usage_events · billing_events")]
+    P --> D[("Postgres<br/>users · projects · revisions<br/>usage_events · processed_webhooks")]
     P -. "after the response" .-> M["usage meter<br/>buffer 25 / 10s<br/>Polar events.ingest"]
     D --> G
 ```

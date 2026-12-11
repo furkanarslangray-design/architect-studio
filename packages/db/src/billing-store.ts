@@ -4,8 +4,8 @@
  * Two invariants drive this file:
  *
  * 1. **A webhook may be delivered more than once.** Polar retries, so the
- *    `billing_events` primary key is the dedupe: `recordEvent` reports whether
- *    the row is new, and a replay never touches a plan.
+ *    `processed_webhooks` primary key is the dedupe: `recordEvent` reports
+ *    whether the row is new, and a replay never touches a plan.
  * 2. **`users` is the read model.** Every entitlement check reads one row, so a
  *    transition is a single update — no joins, no vendor round-trip.
  */
@@ -31,12 +31,33 @@ export interface UsageStore {
   }): Promise<void>;
 }
 
+export interface WebhookApplyInput {
+  eventId: string;
+  kind: string;
+  /** What the fresh delivery did: `applied`, `ignored` or `refunded`. */
+  outcome: string;
+  /** The paid entitlement to write in the same transaction, when there is one. */
+  nextPlan?: UserBillingState;
+}
+
+export interface WebhookApplyResult {
+  /** `false` when this event id was already processed (a replay). */
+  fresh: boolean;
+  applied: boolean;
+}
+
 export interface BillingStore extends UsageStore {
   /**
    * Records one webhook delivery. Resolves `true` for a new event id and
    * `false` when it was already applied (a replay must be a no-op).
    */
   recordEvent(event: { id: string; type: string }): Promise<boolean>;
+  /**
+   * The webhook path: the event row and the plan change it causes commit or
+   * roll back together, so a replay can never credit twice and a failure can
+   * never leave a credit without its event row.
+   */
+  applyWebhook(input: WebhookApplyInput): Promise<WebhookApplyResult>;
   getPlan(userId: string): Promise<UserBillingState | undefined>;
   setPlan(state: UserBillingState): Promise<void>;
   /** The trial already attached to an account, or `undefined` for no such user. */
@@ -110,11 +131,33 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
   return {
     async recordEvent(event) {
       const rows = await db
-        .insert(schema.billingEvents)
-        .values({ eventId: event.id, type: event.type })
-        .onConflictDoNothing({ target: schema.billingEvents.eventId })
-        .returning({ eventId: schema.billingEvents.eventId });
+        .insert(schema.processedWebhooks)
+        .values({ eventId: event.id, kind: event.type, outcome: "received" })
+        .onConflictDoNothing({ target: schema.processedWebhooks.eventId })
+        .returning({ eventId: schema.processedWebhooks.eventId });
       return rows.length > 0;
+    },
+
+    async applyWebhook(input) {
+      return db.transaction(async (tx) => {
+        const rows = await tx
+          .insert(schema.processedWebhooks)
+          .values({ eventId: input.eventId, kind: input.kind, outcome: input.outcome })
+          .onConflictDoNothing({ target: schema.processedWebhooks.eventId })
+          .returning({ eventId: schema.processedWebhooks.eventId });
+        if (rows.length === 0) return { fresh: false, applied: false };
+        if (input.nextPlan) {
+          await tx
+            .update(schema.users)
+            .set({
+              plan: input.nextPlan.plan,
+              planPeriodEnd: input.nextPlan.planPeriodEnd ? new Date(input.nextPlan.planPeriodEnd) : null,
+              cancelAtPeriodEnd: input.nextPlan.cancelAtPeriodEnd,
+            })
+            .where(eq(schema.users.id, input.nextPlan.userId));
+        }
+        return { fresh: true, applied: Boolean(input.nextPlan) };
+      });
     },
 
     async getPlan(userId) {

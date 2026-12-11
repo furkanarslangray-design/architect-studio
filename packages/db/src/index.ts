@@ -63,6 +63,8 @@ export type {
   StartTrialResult,
   TrialState,
   UsageStore,
+  WebhookApplyInput,
+  WebhookApplyResult,
 } from "./billing-store";
 
 export const PACKAGE_NAME = "db" as const;

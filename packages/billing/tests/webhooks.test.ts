@@ -51,16 +51,16 @@ describe("polar webhook handler", () => {
     const headers = signed(raw);
 
     const tampered = await handler.handle(raw.replace("prod_pro", "prod_team"), headers);
-    expect(tampered).toEqual({ status: 400, body: { error: "Invalid signature", code: "invalid_signature" } });
+    expect(tampered).toEqual({ status: 401, body: { error: "Invalid signature", code: "invalid_signature" } });
 
     const missing = await handler.handle(raw, { "webhook-id": "evt_1" });
-    expect(missing).toEqual({ status: 400, body: { error: "Invalid signature", code: "invalid_signature" } });
+    expect(missing).toEqual({ status: 401, body: { error: "Invalid signature", code: "invalid_signature" } });
 
     const wrongSecret = await handler.handle(
       raw,
       signPolarWebhook({ secret: OTHER_SECRET, id: "evt_1", body: raw }),
     );
-    expect(wrongSecret).toEqual({ status: 400, body: { error: "Invalid signature", code: "invalid_signature" } });
+    expect(wrongSecret).toEqual({ status: 401, body: { error: "Invalid signature", code: "invalid_signature" } });
 
     // Nothing was recorded and nothing changed for any of them.
     expect(store.eventIds).toEqual([]);

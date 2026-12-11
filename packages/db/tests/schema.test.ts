@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   apiKeys,
-  billingEvents,
+  processedWebhooks,
   sessions,
   oauthClients,
   oauthTokens,
@@ -25,10 +25,10 @@ describe("postgres schema", () => {
   it("exports every table the mission needs", () => {
     expect(Object.keys(schema).sort()).toEqual([
       "apiKeys",
-      "billingEvents",
       "oauthClients",
       "oauthTokens",
       "packages",
+      "processedWebhooks",
       "projects",
       "revisions",
       "sessions",
@@ -45,7 +45,7 @@ describe("postgres schema", () => {
     expect(getTableConfig(packages).name).toBe("packages");
     expect(getTableConfig(oauthClients).name).toBe("oauth_clients");
     expect(getTableConfig(oauthTokens).name).toBe("oauth_tokens");
-    expect(getTableConfig(billingEvents).name).toBe("billing_events");
+    expect(getTableConfig(processedWebhooks).name).toBe("processed_webhooks");
     expect(getTableConfig(usageEvents).name).toBe("usage_events");
 
     expect(getTableConfig(apiKeys).columns.map((column) => column.name).sort()).toEqual([
@@ -115,7 +115,7 @@ describe("postgres schema", () => {
   });
 
   it("uses the provider event id as the replay guard primary key", () => {
-    expect(getTableConfig(billingEvents).columns.find((column) => column.name === "event_id")?.primary).toBe(
+    expect(getTableConfig(processedWebhooks).columns.find((column) => column.name === "event_id")?.primary).toBe(
       true,
     );
   });

@@ -168,11 +168,15 @@ export const oauthTokens = pgTable(
   (table) => [index("oauth_tokens_by_user").on(table.userId)],
 );
 
-/** Webhook replay guard: the provider event id is the primary key. */
-export const billingEvents = pgTable("billing_events", {
+/**
+ * Webhook replay guard: the provider event id is the primary key and the row
+ * is written in the same transaction as the plan change it causes.
+ */
+export const processedWebhooks = pgTable("processed_webhooks", {
   eventId: text("event_id").primaryKey(),
-  type: text("type").notNull(),
+  kind: text("kind").notNull(),
   receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  outcome: text("outcome").notNull(),
 });
 
 /** Source of truth for quota counting; every tool call appends one row. */
@@ -200,6 +204,6 @@ export const schema = {
   packages,
   oauthClients,
   oauthTokens,
-  billingEvents,
+  processedWebhooks,
   usageEvents,
 };

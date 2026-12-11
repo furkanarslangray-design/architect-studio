@@ -57,6 +57,7 @@ export interface SubscriptionEvent {
  * | created / active / updated              | plan ← product map, period end ← event  |
  * | canceled                                | keep the plan until `planPeriodEnd`     |
  * | revoked                                 | plan ← free, clear the period end       |
+ * | order.refunded                          | plan ← free, clear the period end       |
  * | anything else                           | no change                               |
  */
 export function nextPlanState(
@@ -81,6 +82,8 @@ export function nextPlanState(
         cancelAtPeriodEnd: true,
       };
     case "subscription.revoked":
+    case "order.refunded":
+      // A refund takes the paid entitlement back, exactly like a revocation.
       return { plan: "free", planPeriodEnd: null, cancelAtPeriodEnd: false };
     default:
       return undefined;

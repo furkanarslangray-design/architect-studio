@@ -69,7 +69,7 @@ describe("postgres billing store", () => {
       expect(await store.recordEvent({ id: eventId, type: "subscription.active" })).toBe(true);
       expect(await store.recordEvent({ id: eventId, type: "subscription.active" })).toBe(false);
       const rows = await admin<{ count: number }[]>`
-        SELECT count(*)::int AS count FROM billing_events WHERE event_id = ${eventId}`;
+        SELECT count(*)::int AS count FROM processed_webhooks WHERE event_id = ${eventId}`;
       expect(rows[0].count).toBe(1);
 
       // setPlan -> getPlan, including the migrated column.
