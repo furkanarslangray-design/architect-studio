@@ -268,6 +268,24 @@ Tests:
 - The `402` body names the plan the user is on and the plan above it.
 Done when all five plans work end to end and the tests are green.
 
+User and canvas stay in sync
+
+A plan is only half of what a screen shows. The other half is what the user changed on the canvas, and the two can never disagree.
+- One snapshot per project: `{version, plan, limits, usage, canvas}`. The server is the only writer of `version`.
+- A write sends `If-Match: <version>`. A stale version gets `409` with the current snapshot, so the client rebases instead of overwriting.
+- The canvas part carries its own revision and a short operation list, so two clients that edit different nodes both keep their work.
+- A client that reconnects asks for the operations after its last version and applies only those.
+- The plan and quota part is read from the entitlements constant, so the canvas shows the same limit the API enforces. A user at the limit gets the upgrade path in the same snapshot, never a second request.
+This is a contract only. The screens that use it come in P0.10.
+Files: `packages/app/src/project-state.ts` (new), `packages/app/src/http.ts`, `packages/app/src/server.ts`, `docs/contracts/canvas-sync.md` (new), migrations.
+Tests:
+- Two sessions open one project: one writes, the other reads the new version and the new canvas.
+- A write with an old version returns `409` and the current snapshot, and nothing is lost.
+- Two sessions edit two different nodes at the same time: both nodes survive.
+- A session that drops and reconnects receives only the operations it missed.
+- A user over the plan limit sees the limit and the upgrade path in the snapshot, and the write is refused with `402`.
+- The limit in the snapshot equals `DEFAULT_QUOTAS` for the user's plan.
+
 ### G2 - Accounts and sign-in
 Today there are keys but no accounts. A key needs an owner.
 - A user record, a session cookie (`HttpOnly`, `SameSite=Lax`, short lifetime), sign-up and sign-in
@@ -353,7 +371,7 @@ Done when the numbers match the plan and the run fits the budget.
 React, TypeScript and Tailwind, built only from `FRONTEND.md`: generate form, architecture preview
 with Mermaid and the file tree, reverse and clone result, quota and plan panel with the `402` upgrade
 path, trial state, settings and API key, history. EN and TR, WCAG AA, light and dark.
-Done when every screen in `FRONTEND.md` exists and the calls match the document.
+Done when every screen in `FRONTEND.md` exists, the calls match the document, and the canvas reads and writes the snapshot contract from G1 instead of keeping its own state.
 
 ### P2.3 - Onboarding path
 - A first-run checklist in the app: create an account, create a key, connect an MCP client (copyable
@@ -500,7 +518,7 @@ before it writes. A batch that needs a file not on this list says so before it s
 | Batch | Files it works on | Test files it adds or changes |
 | --- | --- | --- |
 | P0.1 4.6 | `packages/cli/package.json`, `packages/app/src/cli-entry.ts`, `packages/app/src/cli.ts`, `scripts/check-npx.mjs`, `README.md`, `README.tr.md`, `FRONTEND.md` | `packages/app/tests/cli.test.ts`, `scripts/check-npx.mjs` as the smoke check |
-| G1 plan model | `packages/billing/src/entitlements.ts`, `docs/reference/quotas.md`, migrations | `packages/billing/tests/plans.test.ts`, `packages/billing/tests/docs-table.test.ts` |
+| G1 plan model | `packages/billing/src/entitlements.ts`, `docs/reference/quotas.md`, `packages/app/src/project-state.ts`, `docs/contracts/canvas-sync.md`, migrations | `packages/billing/tests/plans.test.ts`, `packages/billing/tests/docs-table.test.ts`, `packages/app/tests/project-state.test.ts`, `packages/app/tests/canvas-sync.test.ts` |
 | G2 accounts | `packages/app/src/auth.ts`, `packages/app/src/session.ts`, `packages/app/src/server.ts`, migrations | `packages/app/tests/auth.test.ts`, `packages/app/tests/isolation.test.ts` |
 | G3 email | `packages/app/src/mail/*`, `packages/app/src/mail/templates/*` | `packages/app/tests/mail.test.ts`, `packages/app/tests/mail-leak.test.ts` |
 | P0.5 8 | `packages/app/src/server.ts`, `packages/app/src/http.ts`, `packages/billing/src/entitlements.ts` | `packages/app/tests/quota-http.test.ts`, `packages/app/tests/quota-cli.test.ts` |
