@@ -28,7 +28,7 @@ extra usage is billed. The period is the UTC calendar month
 
 | Plan | Price | Generate / month | Chat / month | Reverse job / month | Sandbox verify / month | Seats |
 |---|---|---|---|---|---|---|
-| free | $0 | 50 | 25 | 5 | 0 (disabled: `plan_required`) | 1 |
+| free | $0 | 50 | 25 | 5 | 5 | 1 |
 | pro | $19/mo · $190/yr | 2,000 | 1,000 | 200 | 200 | 2 |
 | team | $39/mo · $390/yr | 15,000 | 8,000 | 1,500 | 1,500 | 5, +$7 per seat |
 | startup | from $349/mo, by conversation | 70,000 | 35,000 | 7,000 | 7,000 | 10 included |

@@ -13,7 +13,7 @@ const CHECKOUT = "https://polar.sh/architect/checkout";
 describe("approved quota table", () => {
   it("matches the published numbers action by action", () => {
     expect(DEFAULT_QUOTAS).toEqual({
-      free: { generate: 50, chat: 25, reverse: 5, sandbox: 0 },
+      free: { generate: 50, chat: 25, reverse: 5, sandbox: 5 },
       pro: { generate: 2_000, chat: 1_000, reverse: 200, sandbox: 200 },
       team: { generate: 15_000, chat: 8_000, reverse: 1_500, sandbox: 1_500 },
       startup: { generate: 70_000, chat: 35_000, reverse: 7_000, sandbox: 7_000 },

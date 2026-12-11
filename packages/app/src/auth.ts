@@ -111,9 +111,13 @@ export function createAuthenticator(options: AuthenticatorOptions): Authenticato
         const token = match[1];
         if (token.length > MAX_TOKEN_LENGTH) throw unauthorized();
 
-        if (token.startsWith("arch_live_")) {
-          const verified = await options.apiKeys.verify(token);
-          if (!verified) throw unauthorized();
+        // Both verifiers see the token, and the branch is on a verification
+        // result, never on the token's own text: a header value can never choose
+        // which check runs, so neither path can be skipped. An `arch_live_` key
+        // that does not verify falls through and is refused like any other
+        // unknown token.
+        const verified = await options.apiKeys.verify(token);
+        if (verified) {
           return {
             userId: verified.userId,
             kind: "api_key",
@@ -135,7 +139,7 @@ export function createAuthenticator(options: AuthenticatorOptions): Authenticato
       const sessions = options.sessions;
       const cookieHeader = request.headers.cookie;
       const hasSessionCookie = Boolean(
-        sessions && parseCookies(Array.isArray(cookieHeader) ? cookieHeader[0] : cookieHeader)[sessions.cookieName],
+        sessions && parseCookies(Array.isArray(cookieHeader) ? cookieHeader[0] : cookieHeader).has(sessions.cookieName),
       );
       if (sessions && hasSessionCookie) {
         const session = await sessions.resolve(request);

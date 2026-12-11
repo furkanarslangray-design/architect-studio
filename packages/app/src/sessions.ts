@@ -55,14 +55,21 @@ export interface SessionServiceOptions {
   now?: () => Date;
 }
 
-export function parseCookies(header: string | undefined): Record<string, string> {
-  const cookies: Record<string, string> = {};
+/**
+ * Parses a `Cookie` header into a Map.
+ *
+ * A Map, not an object: the names come from the request, and writing
+ * `cookies[name]` would let a `__proto__` name write to the prototype chain.
+ * A Map has no property names to pollute.
+ */
+export function parseCookies(header: string | undefined): Map<string, string> {
+  const cookies = new Map<string, string>();
   for (const part of (header ?? "").split(";")) {
     const index = part.indexOf("=");
     if (index <= 0) continue;
     const name = part.slice(0, index).trim();
     const value = part.slice(index + 1).trim();
-    if (name) cookies[name] = decodeURIComponent(value);
+    if (name) cookies.set(name, decodeURIComponent(value));
   }
   return cookies;
 }
@@ -105,7 +112,7 @@ export function createSessionService(options: SessionServiceOptions): SessionSer
     // `headers.cookie` is a string; indexing it would read the first character.
     const header = request.headers.cookie;
     const cookie = parseCookies(Array.isArray(header) ? header[0] : header);
-    const value = cookie[cookieName];
+    const value = cookie.get(cookieName);
     if (!value) return undefined;
     const dot = value.lastIndexOf(".");
     if (dot <= 0) return undefined;

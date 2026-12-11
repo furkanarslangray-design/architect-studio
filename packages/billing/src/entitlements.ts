@@ -41,10 +41,10 @@ export const QUOTA_ACTIONS: readonly QuotaAction[] = ["generate", "chat", "rever
  * two cannot drift. Free is the demo tier; `chat` is metered like every other
  * model-backed call, so the HTTP route and the MCP surface spend one counter.
  * A zero allowance is a plan boundary (`plan_required`), not a used-up quota.
- * Sandbox follows generate at ten percent on the paid plans.
+ * Sandbox is ten percent of generate, rounded down, on every plan.
  */
 export const DEFAULT_QUOTAS: QuotaTable = {
-  free: { generate: 50, chat: 25, reverse: 5, sandbox: 0 },
+  free: { generate: 50, chat: 25, reverse: 5, sandbox: 5 },
   pro: { generate: 2_000, chat: 1_000, reverse: 200, sandbox: 200 },
   team: { generate: 15_000, chat: 8_000, reverse: 1_500, sandbox: 1_500 },
   startup: { generate: 70_000, chat: 35_000, reverse: 7_000, sandbox: 7_000 },

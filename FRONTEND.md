@@ -253,7 +253,7 @@ The numbers come from the server on every load. The UI never hardcodes a limit o
 
 | Plan | generate | chat | reverse | sandbox |
 | --- | --- | --- | --- | --- |
-| `free` | 50 | 25 | 5 | 0 |
+| `free` | 50 | 25 | 5 | 5 |
 | `pro` | 2,000 | 1,000 | 200 | 200 |
 | `team` | 15,000 | 8,000 | 1,500 | 1,500 |
 | `startup` | 70,000 | 35,000 | 7,000 | 7,000 |
