@@ -9,6 +9,7 @@ out/
 coverage/
 site/
 .nx/
+.mail-out/
 backups/
 .architect/cache/
 .architect/*.db

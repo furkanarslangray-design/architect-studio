@@ -62,6 +62,9 @@ the check is a deterrent rather than a boundary:
 The five plans, their monthly allowance per action, the `ARCHITECT_QUOTA_<PLAN>_<ACTION>`
 overrides and the plan order `upgradeFor` walks: [`quotas.md`](quotas.md).
 
+The seven transactional messages, which event sends each one, the `MAIL_*`
+settings and the capture file path: [`mail.md`](mail.md).
+
 Status codes, shared body fields and the state-migration warnings:
 [README → HTTP API](../../README.md#http-api). OAuth discovery, `/token`,
 `/register` and the Polar webhook are documented in

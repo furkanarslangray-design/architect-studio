@@ -63,6 +63,12 @@ import { createAuthStoreFromEnv } from "./auth-store";
 import { MAX_DEVICE_ID_LENGTH, TRIAL_DAYS, createBillingFromEnv, type BillingSetup } from "./billing";
 import { gateMessage, paymentRequiredBody, type ToolName } from "./billing";
 import { assertNoEphemeralFallback, assertProductionReady, isProduction } from "./config";
+import {
+  createMailerFromEnv,
+  type MailMessage,
+  type MailSender,
+  type MailTemplateId,
+} from "./mail";
 import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
 import { createSessionService, tokensEqual, type SessionService } from "./sessions";
@@ -187,6 +193,8 @@ export interface ServerOptions {
   maxRevisions?: number;
   /** Overrides the auth configuration read from the environment (tests, embedding). */
   auth?: ServerAuthOptions;
+  /** Overrides the mail sender (tests use capture mode in a temp directory). */
+  mail?: MailSender;
 }
 
 export interface ServerAuthOptions {
@@ -284,6 +292,7 @@ export function createServer(options: ServerOptions = {}) {
     secure: Boolean(issuerUrl) || isProduction(),
   });
   const accounts: AccountService = createAccountService({ store: authStore, sessions });
+  const mail: MailSender = options.mail ?? createMailerFromEnv(process.env);
   const authenticator = createAuthenticator({
     issuerUrl: issuerUrl || undefined,
     apiKeys,
@@ -332,6 +341,18 @@ export function createServer(options: ServerOptions = {}) {
       const authRequired = () =>
         new HttpError(404, { message: "Authentication is not configured", code: "auth_disabled" });
 
+      /** Mail uses the interface's two languages; every other locale reads English. */
+      const mailLocale = (value: string): "en" | "tr" => (value === "tr" ? "tr" : "en");
+      /**
+       * A message is sent after the work succeeded and never fails the request:
+       * the delivery already retries once and logs without personal data.
+       */
+      const sendMail = (message: Omit<MailMessage, "locale"> & { template: MailTemplateId }) => {
+        void mail
+          .send({ ...message, locale: mailLocale(locale) })
+          .catch(() => undefined);
+      };
+
       /** 201 for a new account, 200 for a sign-in; both set the session cookie. */
       const sendAccount = (
         status: number,
@@ -376,6 +397,15 @@ export function createServer(options: ServerOptions = {}) {
           }
           throw new HttpError(400, { message: "Enter a valid email address.", code: "invalid_email" });
         }
+        // The one message that is tied to an event today: an account was created.
+        sendMail({
+          template: "welcome",
+          to: result.account.email,
+          data: {
+            name: result.account.email.split("@")[0],
+            url: `http://${request.headers.host ?? "localhost:3000"}`,
+          },
+        });
         sendAccount(201, result);
         return;
       }
@@ -527,14 +557,37 @@ export function createServer(options: ServerOptions = {}) {
           enforceRateLimit(buckets, rateLimit, clientKey(request));
           const body = await readJsonBody(request);
           const created = await apiKeys.issue(context.userId, typeof body.name === "string" ? body.name : "");
+          const owner = await authStore.getAccount(context.userId);
+          if (owner) {
+            sendMail({
+              template: "key_created",
+              to: owner.email,
+              data: {
+                name: owner.email.split("@")[0],
+                keyName: created.key.name || "API key",
+                keyPrefix: created.key.prefix,
+              },
+            });
+          }
           // The token is in this response and nowhere else, ever.
           sendJson(response, 201, { token: created.token, key: publicKey(created.key) });
           return;
         }
         const keyMatch = /^\/api\/keys\/([^/]+)$/.exec(pathname);
         if (request.method === "DELETE" && keyMatch) {
-          const revoked = await apiKeys.revoke(context.userId, decodeURIComponent(keyMatch[1]));
+          const keyId = decodeURIComponent(keyMatch[1]);
+          // Read the name before the row changes, so the message can name the key.
+          const keyName = (await apiKeys.list(context.userId)).find((key) => key.id === keyId)?.name;
+          const revoked = await apiKeys.revoke(context.userId, keyId);
           if (!revoked) throw new HttpError(404, { message: "Unknown key", code: "not_found" });
+          const owner = await authStore.getAccount(context.userId);
+          if (owner) {
+            sendMail({
+              template: "key_revoked",
+              to: owner.email,
+              data: { name: owner.email.split("@")[0], keyName: keyName || "API key" },
+            });
+          }
           sendJson(response, 200, { revoked: true });
           return;
         }
