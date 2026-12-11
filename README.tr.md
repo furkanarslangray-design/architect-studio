@@ -6,12 +6,18 @@
 
 ![Architect Studio: bir fikir, katmanlı ve doğrulanmış bir ajan paketine dönüşür — MCP sunucusu ve HTTP API](docs/assets/social-preview.png)
 
-[![CI](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-2.4.0-blue)](CHANGELOG.md)
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-[![Node](https://img.shields.io/badge/node-24.22.1-339933?logo=node.js&logoColor=white)](.nvmrc)
-[![Tests](https://img.shields.io/badge/tests-358%20passed-brightgreen)](README.md#tests)
-[![Nx](https://img.shields.io/badge/Nx-24-143055?logo=nx&logoColor=white)](https://nx.dev)
+[![CI status](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml)
+[![Docs site status](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/docs.yml/badge.svg?branch=main)](https://furkanarslangray-design.github.io/architect-studio/)
+[![Latest release](https://img.shields.io/github/v/release/furkanarslangray-design/architect-studio?sort=semver&display_name=tag)](https://github.com/furkanarslangray-design/architect-studio/releases)
+[![Last commit](https://img.shields.io/github/last-commit/furkanarslangray-design/architect-studio)](https://github.com/furkanarslangray-design/architect-studio/commits/main)
+[![Commit activity](https://img.shields.io/github/commit-activity/total/furkanarslangray-design/architect-studio)](https://github.com/furkanarslangray-design/architect-studio/graphs/commit-activity)
+[![Open issues](https://img.shields.io/github/issues/furkanarslangray-design/architect-studio)](https://github.com/furkanarslangray-design/architect-studio/issues)
+[![Open pull requests](https://img.shields.io/github/issues-pr/furkanarslangray-design/architect-studio)](https://github.com/furkanarslangray-design/architect-studio/pulls)
+[![Stars](https://img.shields.io/github/stars/furkanarslangray-design/architect-studio)](https://github.com/furkanarslangray-design/architect-studio/stargazers)
+[![License](https://img.shields.io/github/license/furkanarslangray-design/architect-studio)](LICENSE)
+[![Node version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffurkanarslangray-design%2Farchitect-studio%2Fmain%2Fpackage.json&query=%24.devEngines.runtime.version&label=node&logo=node.js&logoColor=white&color=339933)](package.json)
+[![CodeQL status](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/codeql.yml)
+[![Semgrep status](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/semgrep.yml/badge.svg?branch=main)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/semgrep.yml)
 
 > **Dil / Language:** [Türkçe](README.tr.md) | [English](README.md)
 
