@@ -552,13 +552,13 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 
 | Batch | Phase | Status | Last cadence step |
 | --- | --- | --- | --- |
-| P0.1 4.6 one-line install and FRONTEND.md | 0 | done | - |
-| G1 five-plan model | 0.5 | done | - |
-| G2 accounts and sign-in | 0.5 | done | this commit |
+| P0.1 4.6 one-line install and FRONTEND.md | 0 | done | 012ea17 |
+| G1 five-plan model | 0.5 | done | 2de64f7 |
+| G2 accounts and sign-in | 0.5 | done | 1aa351a |
 | G3 transactional email | 0.5 | todo | - |
 | P0.5 8 quotas over HTTP and CLI | 0 | todo | - |
 | P0.6 9 quotas over MCP | 0 | todo | - |
-| P0.4 3.5 paid path against stubs | 0 | blocked on the owner | - |
+| P0.4 3.5 paid path against stubs | 0 | todo | - |
 | P0.7 10 hosted MCP, keys, credits | 0 | todo | - |
 | P0.8 11 secret gate and contract tests | 0 | todo | - |
 | G4 load and concurrency | 0.5 | todo | - |
@@ -586,3 +586,52 @@ Waiting for more steps. Each one is added here with a scope, a done criterion an
 order above.
 
 <!-- new steps go below this line -->
+
+## Where things stand and what is missing
+
+Read this before a batch starts. It says what only the owner can do, what the tests cannot prove today, and which lines above are stale.
+
+### What only the owner can do
+- Publish `archstudio` to npm. `pnpm check:npx` is green and the one-line install is ready (P0.1).
+- Open the five plans as Polar products. Startup and business have no self-serve product id, because they are sold by conversation and per seat.
+- Give the database and bucket settings for the local run (`TEST_DATABASE_URL` and the S3 variables). Without them two tests cannot run.
+- Upload the social preview picture in the repository settings.
+- Connect the email provider. Until then the capture transport writes each message to a file (G3).
+
+### What the tests cannot prove today
+- `quota-postgres.test.ts` and `tenancy-isolation.test.ts` need a real database and bucket. On a machine without them they fail, and that says nothing about the code.
+- The paid path runs against the provider's test mode until the Polar products exist (P0.4).
+
+### Lines that are stale
+- P0.4 is marked "blocked on the owner" in Tracking, but the decisions in this file already close the stubs. It is waiting on the queue, not on a decision.
+- Sandbox follows generate at ten percent, so the five plans read free 5, pro 200, team 1.500, startup 7.000, business 15.000. G1 left free at 0 and this pass moves it to 5.
+- Tracking must show every shipped batch as done with its commit.
+
+### Open questions
+| Question | Who answers |
+| --- | --- |
+| Does Startup get a self-serve product, or stay by conversation? | owner |
+| Do the two integration tests run in CI, or only on a machine with a database? | owner |
+
+### Where the record is
+The commit list on `main` is the history. Every batch shipped one commit whose message names it, and the decisions above are the only choices that were not made in code. The plan file, the commit messages and the test files together answer "why is this like this".
+
+## Real services, test data only
+
+We do not write a fake of any service. Each one is the real thing, reached with test data, so the test answers "does it work" and not "does our stand-in work".
+- Payment (Polar): the provider's own test mode, test products and a test card. Webhooks are signed with the test-mode secret, and the same handler runs in production. P0.4 runs end to end on it.
+- Email (G3): the provider's test mode, or its test address, with a real send. The capture transport stays only for the unit tests that check a template word by word.
+- Database and bucket: the real engines, started locally with podman (`scripts/dev-services.sh`): real Postgres and a real S3 API on fixed ports, with test data. The two integration tests then exercise the same code as production.
+- Model providers: the real client, pointed at a test key when one exists; until then the recorded answers are replayed through the same adapter, and the adapter is not replaced by a stub.
+
+A service with no test mode waits for launch. Its path is then proven against a real server that speaks the same protocol, never against a hand-written fake.
+
+### What is connected at launch
+Only the connection changes; no code path is rewritten.
+- Polar: five products created, keys in the server environment, webhook secret set.
+- npm: the `archstudio` package published once.
+- Email: the provider key set, the capture transport switched off.
+- Bucket and database: the hosted addresses in the environment, migrations applied.
+- Domain and the social preview picture.
+
+A launch checklist in `docs/runbook/launch.md` will carry this list, so the switch is one page and not a search through the code.
