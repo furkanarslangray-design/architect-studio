@@ -24,7 +24,7 @@ const SUBCOMMANDS: Record<string, (argv: string[]) => number> = {
   projects: runProjectsCommand,
 };
 
-async function main(): Promise<void> {
+export async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   if (argv.includes("--help") || argv.includes("-h")) {
     printHelp(argv[0] === "--help" || argv[0] === "-h" ? undefined : argv[0]);
@@ -337,7 +337,18 @@ function printHelp(topic?: string): void {
   console.log(helpText(topic));
 }
 
-if (require.main === module) {
+/**
+ * True only when this file is the CommonJS entry (`tsx packages/app/src/cli.ts`).
+ *
+ * The installed CLI is an ESM bundle with no `require` and no `module`, so both
+ * names must be tested before they are read. An unguarded `require.main ===
+ * module` throws `module is not defined` under `npx archstudio`.
+ */
+function isEntryModule(): boolean {
+  return typeof require !== "undefined" && typeof module !== "undefined" && require.main === module;
+}
+
+if (isEntryModule()) {
   main().catch((error) => {
     console.error(error instanceof Error ? error.message : "Unexpected error");
     process.exit(1);

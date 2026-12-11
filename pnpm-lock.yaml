@@ -295,6 +295,42 @@ importers:
         specifier: workspace:*
         version: link:../db
 
+  packages/cli:
+    dependencies:
+      '@aws-sdk/client-s3':
+        specifier: 3.1184.0
+        version: 3.1184.0
+      '@aws-sdk/s3-request-presigner':
+        specifier: 3.1184.0
+        version: 3.1184.0
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.2
+        version: 1.32.2(supports-color@7.2.0)(zod@4.6.7)
+      '@polar-sh/sdk':
+        specifier: 1.4.0
+        version: 1.4.0
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(pg@8.23.1)(postgres@4.2.0)
+      gpt-tokenizer:
+        specifier: ^4.1.2
+        version: 4.1.2
+      jszip:
+        specifier: ^3.10.1
+        version: 3.10.2
+      mermaid:
+        specifier: ^12.4.1
+        version: 12.4.1
+      postgres:
+        specifier: 4.2.0
+        version: 4.2.0
+      yaml:
+        specifier: ^2.8.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/cloud:
     dependencies:
       '@architect-studio/core':

@@ -40,6 +40,13 @@ HTTP API ve MCP sunucusu olarak sunulur — birlikte gelen bir web arayüzü yok
 ### Hızlı başlangıç
 
 ```bash
+npx archstudio --idea "Postgres, Redis events, React storefront" --demo --extract out/package
+```
+
+`archstudio`, `packages/cli` içindeki pakettir; `pnpm build:cli` yayınlanan paketi derler,
+`pnpm check:npx` gerçek `archstudio` komutunu çalıştırır. Temiz bir kopyada:
+
+```bash
 git clone https://github.com/furkanarslangray-design/architect-studio.git && cd architect-studio && pnpm install
 pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extract out/package
 pnpm mcp                # aynı boru hattı, stdio üzerinden dört MCP aracı
@@ -89,8 +96,9 @@ aynı girdi için bayt-bayt aynı paketi üretir. Çalışma alanı bağımlıl�
 | pnpm | 12.21.0 | `package.json` → `packageManager`, `pnpm-lock.yaml`, CI (`pnpm/action-setup@v6`) |
 | İşletim sistemi | Linux, macOS, Windows | Sandbox sürücüleri isteğe bağlı, otomatik algılanır |
 
-Bu bir **kaynak kopyasıdır**, kayıt defteri paketi değildir: kök `package.json`
-`private: true` ve yayınlanan bir `bin` girdisi yoktur, yani klonlayarak kurulur. İki
+Kök `package.json` `private: true` kalır. Tek satırlık kurulum `packages/cli` içinde
+`archstudio` paketi olarak durur (`bin` → `bin/archstudio.mjs`, `dist/cli.mjs` dosyasını
+`scripts/build-cli.mjs` üretir); kaynak kopyası referans yol olmayı sürdürür. İki
 desteklenen paket yöneticisi yolu vardır.
 
 ### pnpm — referans yol
@@ -871,8 +879,8 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
 - Web araması `auto` modunda anahtarsız DuckDuckGo'ya düşer; kalite sağlayıcıya bağlıdır.
 - `rea` CLI'ı Node `^22.23.4 || ^24.22.1 || >=26.12.1` ister; eski Node'da köprü yerleşik
   analizöre düşer (`rea.engine: "static"`).
-- Paket kaynaktan kurulur; npm kayıt defteri yayını ve dolayısıyla `npx architect-studio`
-  giriş noktası yoktur.
+- Kurulan CLI aynı boru hattının tek bir esbuild paketidir; `pnpm build:cli` derler,
+  `pnpm check:npx` `packages/cli` içindeki gerçek `archstudio` komutunu çalıştırır.
 
 ## Paket içeriği
 

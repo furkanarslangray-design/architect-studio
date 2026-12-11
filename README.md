@@ -41,6 +41,13 @@ is no bundled web UI.
 ### Quick start
 
 ```bash
+npx archstudio --idea "Postgres, Redis events, React storefront" --demo --extract out/package
+```
+
+`archstudio` is the package in `packages/cli`; `pnpm build:cli` builds the bundle it ships and
+`pnpm check:npx` runs the packed bin. From a clean checkout:
+
+```bash
 git clone https://github.com/furkanarslangray-design/architect-studio.git && cd architect-studio && pnpm install
 pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extract out/package
 pnpm mcp                # the same pipeline as four MCP tools over stdio
@@ -89,8 +96,9 @@ byte-identical packages for the same input. The workspace dependency graph is un
 | pnpm | 12.21.0 | `package.json` → `packageManager`, `pnpm-lock.yaml`, CI (`pnpm/action-setup@v6`) |
 | OS | Linux, macOS, Windows | Sandbox drivers are optional and auto-detected |
 
-This is a **source checkout**, not a registry package: the root `package.json` is
-`private: true` and no `bin` entry is published, so install it by cloning. Two supported
+The root `package.json` stays `private: true`. The one-line install lives in
+`packages/cli` as the `archstudio` package (`bin` → `bin/archstudio.mjs`, `dist/cli.mjs` built by
+`scripts/build-cli.mjs`), and the source checkout remains the reference path. Two supported
 package-manager paths:
 
 ### pnpm — the reference path
@@ -957,8 +965,9 @@ the code, the README is wrong — fix the README in the same change.
   provider.
 - The `rea` CLI requires Node `^22.23.4 || ^24.22.1 || >=26.12.1`; on older Node the bridge
   falls back to the built-in analyzer (`rea.engine: "static"`).
-- The package is installed from source; there is no npm registry publication and therefore
-  no `npx architect-studio` entry point.
+- The installed CLI is a single esbuild bundle of the same pipeline; it is built by
+  `pnpm build:cli` and checked by `pnpm check:npx`, which runs the real `archstudio` bin from
+  `packages/cli`.
 
 ## Package contents
 

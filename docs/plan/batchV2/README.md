@@ -243,11 +243,10 @@ status page. They have no source item, because the launch plan left them out.
 ## Module 1 - Install and front-end contract
 
 ### P0.1 - Batch 4.6: one-line install and `FRONTEND.md`
-Status: half done.
-Already on disk: CLI `bin`, `files`, `engines`, shebang, `scripts/check-npx.mjs`, `pnpm check:npx`,
-README quickstart.
-Open: `module is not defined` in `cli.ts`, the `drizzle-orm` resolution inside `packages/cli`, and
-`FRONTEND.md`.
+Status: done.
+On disk: `packages/cli` (`bin`, `files`, `engines`, shebang, the full dependency list), the ESM entry
+`packages/app/src/cli-entry.ts`, the guarded entry check in `cli.ts`, `scripts/build-cli.mjs`,
+`scripts/check-npx.mjs` and `pnpm check:npx`, the README quickstart, and `FRONTEND.md`.
 `FRONTEND.md` covers: stack and tokens, light and dark palette, type scale, spacing, components,
 every screen, the real handshakes from `server.ts` and `contract.ts`, error codes, auth header, quota
 headers, EN and TR strings, WCAG AA, breakpoints, motion, and the note that the interface is P0.10.
@@ -535,7 +534,7 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 
 | Batch | Phase | Status | Last cadence step |
 | --- | --- | --- | --- |
-| P0.1 4.6 one-line install and FRONTEND.md | 0 | doing | - |
+| P0.1 4.6 one-line install and FRONTEND.md | 0 | done | - |
 | G1 five-plan model | 0.5 | todo | - |
 | G2 accounts and sign-in | 0.5 | todo | - |
 | G3 transactional email | 0.5 | todo | - |
