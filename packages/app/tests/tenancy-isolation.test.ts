@@ -163,6 +163,9 @@ suite(`tenant isolation (postgres + s3)${unavailable ? ` — skipped: no service
     server = createServer({
       rateLimitPerMinute: 0,
       databaseUrl,
+      // This suite writes its fixtures as the owner; the role boundary has its
+      // own proof in packages/db/tests/tenant-rls.test.ts.
+      appDatabaseUrl: databaseUrl,
       objects,
       billing: createBillingFromEnv({}, { store: billingStore }),
       auth: { issuerUrl: ISSUER, store: authStore },

@@ -42,6 +42,8 @@ jobs:
       # `TEST_*` names only: the suites read them, while the `S3_*` names that
       # `createServer` reads stay unset so unrelated tests keep the local shape.
       TEST_DATABASE_URL: postgres://architect:architect@127.0.0.1:5432/architect
+      # The role the app uses; migrations keep the owner above.
+      APP_DATABASE_URL: postgres://architect_app:architect@127.0.0.1:5432/architect
       TEST_S3_ENDPOINT: http://127.0.0.1:7070
       TEST_S3_BUCKET: architect-packages
       TEST_S3_ACCESS_KEY_ID: architect
@@ -92,6 +94,13 @@ jobs:
         env:
           DATABASE_URL: postgres://architect:architect@127.0.0.1:5432/architect
         run: pnpm db:migrate
+
+      # The same committed role file local development uses. Migrations ran as
+      # the owner above; the app and the RLS suite connect as this role.
+      - name: Application role
+        env:
+          DATABASE_URL: postgres://architect:architect@127.0.0.1:5432/architect
+        run: pnpm db:app-role
 
       - name: Typecheck
         run: pnpm typecheck

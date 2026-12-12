@@ -40,7 +40,9 @@ describe("server with DATABASE_URL", () => {
   });
 
   async function startServer(): Promise<{ server: Server; baseUrl: string }> {
-    const server = createServer({ databaseUrl, rateLimitPerMinute: 0 });
+    // The owner URL stands in for `APP_DATABASE_URL` here: this suite proves
+    // durability, and the role boundary has its own test in packages/db.
+    const server = createServer({ databaseUrl, appDatabaseUrl: databaseUrl, rateLimitPerMinute: 0 });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
     return { server, baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
   }
@@ -48,6 +50,10 @@ describe("server with DATABASE_URL", () => {
   async function stopServer(server: Server): Promise<void> {
     await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
   }
+
+  it("refuses to start with the owner connection and no app role", () => {
+    expect(() => createServer({ databaseUrl, rateLimitPerMinute: 0 })).toThrow(/APP_DATABASE_URL/);
+  });
 
   it("stores project history in postgres and keeps it across a restart", async () => {
     const first = await startServer();

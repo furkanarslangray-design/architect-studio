@@ -89,6 +89,7 @@ cat <<EOF
 Services are up. Apply the schema once, then export these lines and run the suites:
 
   export DATABASE_URL="postgres://$PG_USER:$PG_PASSWORD@127.0.0.1:$PG_PORT/$PG_DB"
+  export APP_DATABASE_URL="postgres://architect_app:architect@127.0.0.1:$PG_PORT/$PG_DB"
   export TEST_DATABASE_URL="\$DATABASE_URL"
   export TEST_S3_ENDPOINT="http://127.0.0.1:$S3_PORT"
   export TEST_S3_BUCKET="architect-packages"
@@ -97,6 +98,7 @@ Services are up. Apply the schema once, then export these lines and run the suit
   export TEST_S3_REGION="us-east-1"
 
   pnpm db:migrate
+  pnpm db:app-role
   pnpm test
 
 Stop them with: ./scripts/dev-services.sh --down

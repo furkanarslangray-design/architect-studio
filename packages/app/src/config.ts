@@ -18,6 +18,8 @@
 
 export const PRODUCTION_REQUIRED_ENV = [
   "DATABASE_URL",
+  // The app connects as the non-superuser role, never as the migration owner.
+  "APP_DATABASE_URL",
   "OAUTH_ISSUER_URL",
   "GITHUB_CLIENT_ID",
   "GITHUB_CLIENT_SECRET",
@@ -38,6 +40,7 @@ export const PRODUCTION_REQUIRED_ENV = [
  */
 const EPHEMERAL_STATE_ENV: ReadonlySet<string> = new Set([
   "DATABASE_URL",
+  "APP_DATABASE_URL",
   "S3_BUCKET",
   "S3_ACCESS_KEY_ID",
   "S3_SECRET_ACCESS_KEY",

@@ -127,7 +127,7 @@ describe("postgres auth store", () => {
       expect(await store.countActiveApiKeys(bob)).toBe(0);
 
       const touchedAt = "2026-01-02T00:00:00.000Z";
-      await store.touchApiKey(keyId, touchedAt);
+      await store.touchApiKey(keyId, touchedAt, tokenHash);
       expect((await store.getApiKey(alice, keyId))?.lastUsedAt).toBe(touchedAt);
 
       expect(await store.revokeApiKey(alice, keyId, ISO)).toBe(true);

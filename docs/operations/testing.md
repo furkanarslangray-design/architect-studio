@@ -47,6 +47,8 @@ step is needed.
 ```bash
 export DATABASE_URL="postgres://architect:architect@127.0.0.1:55432/architect"
 pnpm db:migrate           # idempotent: re-running it is a no-op
+pnpm db:app-role          # creates architect_app (NOSUPERUSER, NOBYPASSRLS)
+export APP_DATABASE_URL="postgres://architect_app:architect@127.0.0.1:55432/architect"
 
 export TEST_DATABASE_URL="$DATABASE_URL"
 export TEST_S3_ENDPOINT="http://127.0.0.1:59000"
@@ -61,6 +63,7 @@ pnpm test
 | Variable | Used by |
 |---|---|
 | `TEST_DATABASE_URL` | every Postgres suite: auth, billing, tenant, server, quota, isolation |
+| `APP_DATABASE_URL` | the app role; the RLS suite and a server started by hand use it |
 | `TEST_S3_ENDPOINT`, `TEST_S3_BUCKET`, `TEST_S3_ACCESS_KEY_ID`, `TEST_S3_SECRET_ACCESS_KEY`, `TEST_S3_REGION` | `packages/app/tests/tenancy-isolation.test.ts` |
 
 The storage variables use the `TEST_` prefix because the bare `S3_*` names are
@@ -79,6 +82,7 @@ locally and fail under `CI=true` without it.
 |---|---|
 | `packages/app/tests/quota-postgres.test.ts` | twelve parallel `authorize()` calls against a real ledger admit exactly the plan's allowance, and the count a fresh gate reads back matches the rows written |
 | `packages/app/tests/tenancy-isolation.test.ts` | with two accounts on one server: B gets `403 forbidden` for A's project and revisions (an id nobody owns is `404`), cannot list or revoke A's keys, every generated package lands under its own `packages/<userId>/<sha256>.zip` prefix, A's presigned URL downloads and the same key unsigned, expired or guessed answers `403` |
+| `packages/db/tests/tenant-rls.test.ts` | as `architect_app`: no tenant setting returns no row, a query without `WHERE` sees one tenant, and the role cannot `SET ROLE` or bypass RLS |
 | `packages/db/tests` | the Postgres stores (auth, billing, tenant isolation, migrations) on a real server |
 | `packages/app/tests/server-postgres.test.ts` | project history survives a restart when `DATABASE_URL` is set |
 
@@ -98,5 +102,8 @@ run before the tests, and `CI=true` turns a missing variable into a red suite.
 - `TEST_DATABASE_URL is not set` — locally the suite prints `skipped: no
   service`; under `CI=true` it fails. Export it (and the `TEST_S3_*` variables
   for the isolation suite), or run `scripts/dev-services.sh`.
+- `APP_DATABASE_URL is required when DATABASE_URL is set` — run
+  `pnpm db:app-role` once and export the role URL; the server refuses to use the
+  owner connection for requests.
 - `ECONNREFUSED` on `127.0.0.1:55432` or `:59000` — the containers are stopped;
   restart them with the commands above.

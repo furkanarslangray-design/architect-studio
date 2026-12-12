@@ -11,6 +11,7 @@ import { createServer } from "../src/server";
 
 const COMPLETE_ENV: Record<string, string> = {
   DATABASE_URL: "postgres://user:pass@127.0.0.1:5432/architect",
+  APP_DATABASE_URL: "postgres://architect_app:pass@127.0.0.1:5432/architect",
   OAUTH_ISSUER_URL: "https://architect.example.test",
   GITHUB_CLIENT_ID: "gh-client",
   GITHUB_CLIENT_SECRET: "gh-secret",
@@ -85,8 +86,8 @@ describe("production configuration guard", () => {
 
   it("refuses the in-memory auth and billing stores in production", () => {
     stubBareProduction();
-    expect(() => createAuthStoreFromEnv()).toThrow(/DATABASE_URL/);
-    expect(() => createBillingFromEnv()).toThrow(/DATABASE_URL/);
+    expect(() => createAuthStoreFromEnv()).toThrow(/APP_DATABASE_URL/);
+    expect(() => createBillingFromEnv()).toThrow(/APP_DATABASE_URL/);
   });
 
   it("allows the memory stores with ARCHITECT_ALLOW_EPHEMERAL_STATE=1", () => {

@@ -11,13 +11,11 @@
  */
 
 import { and, eq, gt, gte, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import * as schema from "./schema";
+import { createTenantDatabase } from "./tenant";
 import { parsePlan } from "./types";
 import type { Plan, UserBillingState } from "./types";
-
-type Database = PostgresJsDatabase<typeof schema>;
 
 /** What the entitlement gate needs: one count, and one row per successful call. */
 export interface UsageStore {
@@ -91,7 +89,7 @@ export type StartTrialResult =
   | { ok: false; reason: "already_used" | "email_used" | "device_used" | "unknown_user" };
 
 export interface PostgresBillingStoreOptions {
-  /** `postgres://user:pass@host:5432/db`; normally `DATABASE_URL`. */
+  /** `postgres://user:pass@host:5432/db`; normally `APP_DATABASE_URL`. */
   connectionString: string;
   /** Pool size; billing sees one webhook at a time, so a small pool is right. */
   max?: number;
@@ -120,29 +118,32 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
   }
 
   // Loaded here so an sqlite-only deployment never opens a socket.
-  const postgresModule = require("postgres") as typeof import("postgres");
-  const client = postgresModule.default(connectionString, {
-    max: options.max ?? DEFAULT_POOL_SIZE,
-    connect_timeout: 10,
-    idle_timeout: 30,
-  });
-  const db: Database = drizzle(client, { schema });
+  const tenants = createTenantDatabase({ connectionString, max: options.max ?? DEFAULT_POOL_SIZE });
+  const db = tenants.db;
 
   return {
     async recordEvent(event) {
-      const rows = await db
-        .insert(schema.processedWebhooks)
-        .values({ eventId: event.id, kind: event.type, outcome: "received" })
-        .onConflictDoNothing({ target: schema.processedWebhooks.eventId })
-        .returning({ eventId: schema.processedWebhooks.eventId });
+      // The shared replay guard: a signed event that names no account.
+      const rows = await tenants.withPublic((tx) =>
+        tx
+          .insert(schema.processedWebhooks)
+          .values({ eventId: event.id, kind: event.type, outcome: "received" })
+          .onConflictDoNothing({ target: schema.processedWebhooks.eventId })
+          .returning({ eventId: schema.processedWebhooks.eventId }),
+      );
       return rows.length > 0;
     },
 
     async applyWebhook(input) {
-      return db.transaction(async (tx) => {
+      const run = async (tx: Parameters<Parameters<typeof tenants.withPublic>[0]>[0]) => {
         const rows = await tx
           .insert(schema.processedWebhooks)
-          .values({ eventId: input.eventId, kind: input.kind, outcome: input.outcome })
+          .values({
+            eventId: input.eventId,
+            kind: input.kind,
+            outcome: input.outcome,
+            userId: input.nextPlan?.userId ?? null,
+          })
           .onConflictDoNothing({ target: schema.processedWebhooks.eventId })
           .returning({ eventId: schema.processedWebhooks.eventId });
         if (rows.length === 0) return { fresh: false, applied: false };
@@ -157,7 +158,11 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
             .where(eq(schema.users.id, input.nextPlan.userId));
         }
         return { fresh: true, applied: Boolean(input.nextPlan) };
-      });
+      };
+      // A row that carries a tenant id may only be written with that tenant set.
+      return input.nextPlan
+        ? tenants.withTenant(input.nextPlan.userId, run)
+        : tenants.withPublic(run);
     },
 
     async getPlan(userId) {
@@ -273,32 +278,34 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
     async countUsage(userId, tool, since) {
       const id = userId?.trim() ?? "";
       if (!UUID_PATTERN.test(id)) return 0;
-      const rows = await db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(schema.usageEvents)
-        .where(
-          and(
-            eq(schema.usageEvents.userId, id),
-            eq(schema.usageEvents.tool, tool),
-            gte(schema.usageEvents.createdAt, since),
+      const rows = await tenants.withTenant(id, (tx) =>
+        tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(schema.usageEvents)
+          .where(
+            and(
+              eq(schema.usageEvents.userId, id),
+              eq(schema.usageEvents.tool, tool),
+              gte(schema.usageEvents.createdAt, since),
+            ),
           ),
-        );
+      );
       return rows[0]?.count ?? 0;
     },
 
     async recordUsage(event) {
       const id = event.userId?.trim() ?? "";
       if (!UUID_PATTERN.test(id)) return;
-      await db.insert(schema.usageEvents).values({
-        userId: id,
-        tool: event.tool,
-        units: event.units ?? 1,
-        meta: event.meta ?? null,
-      });
+      await tenants.withTenant(id, (tx) =>
+        tx.insert(schema.usageEvents).values({
+          userId: id,
+          tool: event.tool,
+          units: event.units ?? 1,
+          meta: event.meta ?? null,
+        }),
+      );
     },
 
-    async close() {
-      await client.end({ timeout: 5 });
-    },
+    close: () => tenants.close(),
   };
 }

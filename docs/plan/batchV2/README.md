@@ -659,7 +659,7 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 | P1.6 GitHub, Docker, Terraform | 1 | todo | - |
 | P1.7 log diagnosis and PDF | 1 | todo | - |
 | S1 webhook security | 0 | done | a3c452a |
-| S2 tenant isolation | 0 | todo | - |
+| S2 tenant isolation | 0 | done | - |
 | S3 prompt injection | 0 | todo | - |
 | S4 sandbox limits | 0 | todo | - |
 
@@ -684,7 +684,7 @@ Read this before a batch starts. It says what only the owner can do, what the te
 ### What the tests cannot prove today
 - `quota-postgres.test.ts`, `tenancy-isolation.test.ts` and `webhook-idempotency.test.ts` need real services. CI starts Postgres and an S3 endpoint and runs them (2383e21); on a machine without the containers they skip with `skipped: no service`, and with `CI=true` they fail. Run `scripts/dev-services.sh` to make them local.
 - The paid path runs against the provider's test mode until the Polar products exist (P0.4).
-- S2's database policies cannot be proven until `architect_app` and `APP_DATABASE_URL` are wired through the stores; the role decision is made, the code is queued.
+- Nothing here: S2's policies run as `architect_app`, and `packages/db/tests/tenant-rls.test.ts` proves them against the real role.
 
 ### Lines that are stale
 - P0.4 is waiting on the queue, not on a decision.
@@ -696,7 +696,7 @@ Read this before a batch starts. It says what only the owner can do, what the te
 | Integration tests | Run in CI against real Postgres and real object storage; skip locally with a reason | 2026-12-11 |
 | Security gates | S1 to S4 land before launch; S1 is shipped (`a3c452a`) | 2026-12-11 |
 | Database roles | Migrations and tests run as the owner; the app runs as `architect_app` (`NOSUPERUSER`, `NOBYPASSRLS`, no schema rights) through `APP_DATABASE_URL` | 2026-12-11 |
-| S2 status | Queued as its own pass: RLS, policies and `withTenant` in the stores | 2026-12-11 |
+| S2 status | Shipped: RLS on the five tables, `withTenant` in the stores, `architect_app` through `APP_DATABASE_URL` | 2026-12-12 |
 
 ### Where the record is
 The commit list on `main` is the history. Every batch shipped one commit whose message names it, and the decisions above are the only choices that were not made in code. The plan file, the commit messages and the test files together answer "why is this like this".

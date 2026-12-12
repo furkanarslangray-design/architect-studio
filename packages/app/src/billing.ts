@@ -68,6 +68,8 @@ export interface BillingSetup {
 export interface BillingFromEnvOptions {
   /** Overrides the store (tests, embedding); the Postgres store is the default. */
   store?: BillingStore;
+  /** App-role connection; the server passes `APP_DATABASE_URL`. */
+  connectionString?: string;
   /** Overrides the meter, e.g. a test that asserts what was queued. */
   meter?: Meter;
   /** Overrides the quota table; production reads it from the environment. */
@@ -83,7 +85,8 @@ export function createBillingFromEnv(
   env: NodeJS.ProcessEnv = process.env,
   options: BillingFromEnvOptions = {},
 ): BillingSetup {
-  const connectionString = env.DATABASE_URL?.trim();
+  const connectionString =
+    options.connectionString?.trim() || env.APP_DATABASE_URL?.trim() || env.DATABASE_URL?.trim();
   let store: BillingStore;
   if (options.store) {
     store = options.store;
@@ -92,7 +95,7 @@ export function createBillingFromEnv(
   } else {
     // Plans and the usage ledger are money: in production they may not be
     // thrown away on the next restart unless the operator opted in.
-    assertNoEphemeralFallback(env, "billing store", "DATABASE_URL");
+    assertNoEphemeralFallback(env, "billing store", "APP_DATABASE_URL");
     store = createMemoryBillingStore();
   }
 

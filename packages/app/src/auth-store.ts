@@ -184,9 +184,9 @@ export function createMemoryAuthStore(): AuthStore {
       return true;
     },
 
-    async touchApiKey(keyId, at) {
+    async touchApiKey(keyId, at, tokenHash) {
       const key = apiKeys.get(keyId);
-      if (key) key.lastUsedAt = at;
+      if (key && key.tokenHash === tokenHash) key.lastUsedAt = at;
     },
 
     async ready() {
@@ -217,10 +217,11 @@ export function createAuthStoreFromEnv(
 ): AuthStoreFromEnv {
   // The explicit string wins so an embedding (the server's `databaseUrl`) can
   // point at Postgres without touching the environment.
-  const connectionString = options.connectionString?.trim() || env.DATABASE_URL?.trim();
+  const connectionString =
+    options.connectionString?.trim() || env.APP_DATABASE_URL?.trim() || env.DATABASE_URL?.trim();
   if (connectionString) {
     return { kind: "postgres", store: createPostgresAuthStore({ connectionString }) };
   }
-  assertNoEphemeralFallback(env, "auth store", "DATABASE_URL");
+  assertNoEphemeralFallback(env, "auth store", "APP_DATABASE_URL");
   return { kind: "memory", store: createMemoryAuthStore() };
 }

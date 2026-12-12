@@ -9,15 +9,16 @@
  *    Drizzle are plain JavaScript with no I/O and load with the module. Nothing
  *    here connects until a method is called.
  * 2. **Tenancy is not a parameter.** `forUser(userId)` closes over the id and
- *    every statement filters on it, so a caller cannot forget a `where` clause
- *    and leak another tenant's rows.
+ *    every statement runs inside `withTenant`, so Postgres itself refuses a row
+ *    that does not belong to the tenant — a forgotten `where` clause returns no
+ *    row instead of another team's row.
  */
 
 import type { ArchState } from "@architect-studio/core";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import * as schema from "./schema";
+import { createTenantDatabase, type TenantDatabase } from "./tenant";
 import type {
   Project,
   ProjectPackage,
@@ -27,8 +28,6 @@ import type {
   TenantProjectStore,
 } from "./types";
 
-type Database = PostgresJsDatabase<typeof schema>;
-
 const DEFAULT_MAX_REVISIONS = 50;
 const DEFAULT_POOL_SIZE = 10;
 
@@ -36,7 +35,7 @@ const DEFAULT_POOL_SIZE = 10;
 export const POSTGRES_SCHEMA_VERSION = 1;
 
 export interface PostgresStoreOptions {
-  /** `postgres://user:pass@host:5432/db`; normally `DATABASE_URL`. */
+  /** `postgres://user:pass@host:5432/db`; normally `APP_DATABASE_URL`. */
   connectionString: string;
   /** Pool size; keep it small, every process opens its own. */
   max?: number;
@@ -56,20 +55,16 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 export function createPostgresStore(options: PostgresStoreOptions): TenantedStore {
   const connectionString = options.connectionString?.trim();
   if (!connectionString) {
-    throw new Error("createPostgresStore needs a connection string; set DATABASE_URL.");
+    throw new Error("createPostgresStore needs a connection string; set APP_DATABASE_URL.");
   }
 
-  // `postgres` ships ESM only and opens sockets, so it is loaded at the latest
-  // possible moment: a sqlite-only process never touches it.
-  const postgresModule = require("postgres") as typeof import("postgres");
+  const tenants: TenantDatabase = createTenantDatabase({
+    connectionString,
+    max: options.max ?? DEFAULT_POOL_SIZE,
+    connectTimeoutSeconds: options.connectTimeoutSeconds,
+  });
 
   const maxRevisions = Math.max(1, options.maxRevisions ?? DEFAULT_MAX_REVISIONS);
-  const client = postgresModule.default(connectionString, {
-    max: options.max ?? DEFAULT_POOL_SIZE,
-    connect_timeout: options.connectTimeoutSeconds ?? 10,
-    idle_timeout: 30,
-  });
-  const db: Database = drizzle(client, { schema });
 
   const projectColumns = {
     id: schema.projects.id,
@@ -126,69 +121,32 @@ export function createPostgresStore(options: PostgresStoreOptions): TenantedStor
     };
   }
 
-  async function getProjectFor(userId: string, id: string): Promise<Project | undefined> {
-    const rows = await db
-      .select(projectColumns)
-      .from(schema.projects)
-      .leftJoin(schema.revisions, eq(schema.revisions.projectId, schema.projects.id))
-      .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, userId)))
-      .groupBy(schema.projects.id, schema.projects.name, schema.projects.createdAt)
-      .limit(1);
-    return rows[0] ? toProject(rows[0]) : undefined;
-  }
-
-  async function listRevisionsFor(userId: string, projectId: string): Promise<RevisionSummary[]> {
-    const rows = await db
-      .select({
-        id: schema.revisions.id,
-        projectId: schema.revisions.projectId,
-        message: schema.revisions.message,
-        source: schema.revisions.source,
-        createdAt: schema.revisions.createdAt,
-      })
-      .from(schema.revisions)
-      .innerJoin(schema.projects, eq(schema.revisions.projectId, schema.projects.id))
-      .where(and(eq(schema.revisions.projectId, projectId), eq(schema.projects.userId, userId)))
-      .orderBy(desc(schema.revisions.createdAt));
-    return rows.map(toRevisionSummary);
-  }
-
-  async function getRevisionFor(
+  async function getProjectFor(
     userId: string,
-    projectId: string,
-    revisionId: string,
-  ): Promise<Revision | undefined> {
-    const rows = await db
-      .select({
-        id: schema.revisions.id,
-        projectId: schema.revisions.projectId,
-        message: schema.revisions.message,
-        source: schema.revisions.source,
-        createdAt: schema.revisions.createdAt,
-        state: schema.revisions.stateJson,
-      })
-      .from(schema.revisions)
-      .innerJoin(schema.projects, eq(schema.revisions.projectId, schema.projects.id))
-      .where(
-        and(
-          eq(schema.revisions.id, revisionId),
-          eq(schema.revisions.projectId, projectId),
-          eq(schema.projects.userId, userId),
-        ),
-      )
-      .limit(1);
-    const row = rows[0];
-    if (!row) return undefined;
-    return { ...toRevisionSummary(row), state: row.state as ArchState };
+    id: string,
+    tx?: Parameters<Parameters<TenantDatabase["withTenant"]>[1]>[0],
+  ): Promise<Project | undefined> {
+    const run = async (handle: NonNullable<typeof tx>) => {
+      const rows = await handle
+        .select(projectColumns)
+        .from(schema.projects)
+        .leftJoin(schema.revisions, eq(schema.revisions.projectId, schema.projects.id))
+        .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, userId)))
+        .groupBy(schema.projects.id, schema.projects.name, schema.projects.createdAt)
+        .limit(1);
+      return rows[0] ? toProject(rows[0]) : undefined;
+    };
+    return tx ? run(tx) : tenants.withTenant(userId, run);
   }
 
-  async function addRevisionFor(
+  async function addRevisionIn(
+    tx: NonNullable<Parameters<Parameters<TenantDatabase["withTenant"]>[1]>[0]>,
     userId: string,
     projectId: string,
     input: { state: ArchState; message?: string; source?: string },
   ): Promise<Revision | undefined> {
-    if (!(await getProjectFor(userId, projectId))) return undefined;
-    const rows = await db
+    if (!(await getProjectFor(userId, projectId, tx))) return undefined;
+    const rows = await tx
       .insert(schema.revisions)
       .values({
         projectId,
@@ -207,7 +165,7 @@ export function createPostgresStore(options: PostgresStoreOptions): TenantedStor
     const row = rows[0];
     if (!row) return undefined;
     // One statement, so the trim never races another writer into a wrong count.
-    await client`
+    await tx.execute(sql`
       DELETE FROM revisions
        WHERE project_id = ${projectId}
          AND id NOT IN (
@@ -215,7 +173,7 @@ export function createPostgresStore(options: PostgresStoreOptions): TenantedStor
             WHERE project_id = ${projectId}
             ORDER BY created_at DESC
             LIMIT ${maxRevisions}
-         )`;
+         )`);
     return { ...toRevisionSummary(row), state: row.state as ArchState };
   }
 
@@ -227,28 +185,32 @@ export function createPostgresStore(options: PostgresStoreOptions): TenantedStor
       userId: tenantId,
 
       async createProject(name) {
-        const rows = await db
-          .insert(schema.projects)
-          .values({ userId: tenantId, name })
-          .returning({
-            id: schema.projects.id,
-            name: schema.projects.name,
-            createdAt: schema.projects.createdAt,
-          });
+        const rows = await tenants.withTenant(tenantId, (tx) =>
+          tx
+            .insert(schema.projects)
+            .values({ userId: tenantId, name })
+            .returning({
+              id: schema.projects.id,
+              name: schema.projects.name,
+              createdAt: schema.projects.createdAt,
+            }),
+        );
         const row = rows[0];
         if (!row) throw new Error("createProject inserted no row.");
         return { ...toProject({ ...row, revisionCount: 0 }), revisionCount: 0 };
       },
 
-      async listProjects() {
-        const rows = await db
-          .select(projectColumns)
-          .from(schema.projects)
-          .leftJoin(schema.revisions, eq(schema.revisions.projectId, schema.projects.id))
-          .where(eq(schema.projects.userId, tenantId))
-          .groupBy(schema.projects.id, schema.projects.name, schema.projects.createdAt)
-          .orderBy(desc(schema.projects.createdAt));
-        return rows.map(toProject);
+      listProjects() {
+        return tenants.withTenant(tenantId, async (tx) => {
+          const rows = await tx
+            .select(projectColumns)
+            .from(schema.projects)
+            .leftJoin(schema.revisions, eq(schema.revisions.projectId, schema.projects.id))
+            .where(eq(schema.projects.userId, tenantId))
+            .groupBy(schema.projects.id, schema.projects.name, schema.projects.createdAt)
+            .orderBy(desc(schema.projects.createdAt));
+          return rows.map(toProject);
+        });
       },
 
       getProject(id) {
@@ -256,57 +218,117 @@ export function createPostgresStore(options: PostgresStoreOptions): TenantedStor
       },
 
       listRevisions(projectId) {
-        return listRevisionsFor(tenantId, projectId);
-      },
-
-      getRevision(projectId, revisionId) {
-        return getRevisionFor(tenantId, projectId, revisionId);
-      },
-
-      addRevision(projectId, input) {
-        return addRevisionFor(tenantId, projectId, input);
-      },
-
-      async restoreRevision(projectId, revisionId) {
-        const revision = await getRevisionFor(tenantId, projectId, revisionId);
-        if (!revision) return undefined;
-        return addRevisionFor(tenantId, projectId, {
-          state: revision.state,
-          message: `Restored ${revisionId}`,
-          source: "restore",
+        return tenants.withTenant(tenantId, async (tx) => {
+          const rows = await tx
+            .select({
+              id: schema.revisions.id,
+              projectId: schema.revisions.projectId,
+              message: schema.revisions.message,
+              source: schema.revisions.source,
+              createdAt: schema.revisions.createdAt,
+            })
+            .from(schema.revisions)
+            .innerJoin(schema.projects, eq(schema.revisions.projectId, schema.projects.id))
+            .where(and(eq(schema.revisions.projectId, projectId), eq(schema.projects.userId, tenantId)))
+            .orderBy(desc(schema.revisions.createdAt));
+          return rows.map(toRevisionSummary);
         });
       },
 
-      async addPackage(input) {
-        if (!(await getProjectFor(tenantId, input.projectId))) return undefined;
-        const rows = await db
-          .insert(schema.packages)
-          .values({
-            projectId: input.projectId,
-            revisionId: input.revisionId ?? null,
-            sha256: input.sha256,
-            bytes: input.bytes,
-          })
-          .returning({
-            id: schema.packages.id,
-            projectId: schema.packages.projectId,
-            revisionId: schema.packages.revisionId,
-            sha256: schema.packages.sha256,
-            bytes: schema.packages.bytes,
-            createdAt: schema.packages.createdAt,
-          });
-        return rows[0] ? toPackage(rows[0]) : undefined;
+      getRevision(projectId, revisionId) {
+        return tenants.withTenant(tenantId, async (tx) => {
+          const rows = await tx
+            .select({
+              id: schema.revisions.id,
+              projectId: schema.revisions.projectId,
+              message: schema.revisions.message,
+              source: schema.revisions.source,
+              createdAt: schema.revisions.createdAt,
+              state: schema.revisions.stateJson,
+            })
+            .from(schema.revisions)
+            .innerJoin(schema.projects, eq(schema.revisions.projectId, schema.projects.id))
+            .where(
+              and(
+                eq(schema.revisions.id, revisionId),
+                eq(schema.revisions.projectId, projectId),
+                eq(schema.projects.userId, tenantId),
+              ),
+            )
+            .limit(1);
+          const row = rows[0];
+          if (!row) return undefined;
+          return { ...toRevisionSummary(row), state: row.state as ArchState };
+        });
       },
 
-      async countPackages(projectId) {
-        const rows = await db
-          .select({ total: sql<number>`cast(count(*) as int)` })
-          .from(schema.packages)
-          .innerJoin(schema.projects, eq(schema.packages.projectId, schema.projects.id))
-          .where(
-            and(eq(schema.packages.projectId, projectId), eq(schema.projects.userId, tenantId)),
-          );
-        return Number(rows[0]?.total ?? 0);
+      addRevision(projectId, input) {
+        return tenants.withTenant(tenantId, (tx) => addRevisionIn(tx, tenantId, projectId, input));
+      },
+
+      async restoreRevision(projectId, revisionId) {
+        return tenants.withTenant(tenantId, async (tx) => {
+          const rows = await tx
+            .select({
+              id: schema.revisions.id,
+              projectId: schema.revisions.projectId,
+              message: schema.revisions.message,
+              source: schema.revisions.source,
+              createdAt: schema.revisions.createdAt,
+              state: schema.revisions.stateJson,
+            })
+            .from(schema.revisions)
+            .innerJoin(schema.projects, eq(schema.revisions.projectId, schema.projects.id))
+            .where(
+              and(
+                eq(schema.revisions.id, revisionId),
+                eq(schema.revisions.projectId, projectId),
+                eq(schema.projects.userId, tenantId),
+              ),
+            )
+            .limit(1);
+          const row = rows[0];
+          if (!row) return undefined;
+          return addRevisionIn(tx, tenantId, projectId, {
+            state: row.state as ArchState,
+            message: `Restored ${revisionId}`,
+            source: "restore",
+          });
+        });
+      },
+
+      addPackage(input) {
+        return tenants.withTenant(tenantId, async (tx) => {
+          if (!(await getProjectFor(tenantId, input.projectId, tx))) return undefined;
+          const rows = await tx
+            .insert(schema.packages)
+            .values({
+              projectId: input.projectId,
+              revisionId: input.revisionId ?? null,
+              sha256: input.sha256,
+              bytes: input.bytes,
+            })
+            .returning({
+              id: schema.packages.id,
+              projectId: schema.packages.projectId,
+              revisionId: schema.packages.revisionId,
+              sha256: schema.packages.sha256,
+              bytes: schema.packages.bytes,
+              createdAt: schema.packages.createdAt,
+            });
+          return rows[0] ? toPackage(rows[0]) : undefined;
+        });
+      },
+
+      countPackages(projectId) {
+        return tenants.withTenant(tenantId, async (tx) => {
+          const rows = await tx
+            .select({ total: sql<number>`cast(count(*) as int)` })
+            .from(schema.packages)
+            .innerJoin(schema.projects, eq(schema.packages.projectId, schema.projects.id))
+            .where(and(eq(schema.packages.projectId, projectId), eq(schema.projects.userId, tenantId)));
+          return Number(rows[0]?.total ?? 0);
+        });
       },
     };
   }
@@ -318,27 +340,17 @@ export function createPostgresStore(options: PostgresStoreOptions): TenantedStor
     forUser,
     /**
      * Whether any tenant owns this id. Used only to tell "not yours" (403) from
-     * "not there" (404); it returns a boolean and never a row.
+     * "not there" (404); the policy-protected table itself stays unreadable, and
+     * the function returns a single uuid and never a row.
      */
     async projectExists(projectId) {
       if (!UUID_PATTERN.test(projectId ?? "")) return false;
-      const rows = await db
-        .select({ id: schema.projects.id })
-        .from(schema.projects)
-        .where(eq(schema.projects.id, projectId))
-        .limit(1);
-      return rows.length > 0;
+      const rows = (await tenants.db.execute(
+        sql`select public.project_tenant(${projectId}) as tenant`,
+      )) as unknown as Array<{ tenant: string | null }>;
+      return Boolean(rows[0]?.tenant);
     },
-    async ready() {
-      try {
-        await client`select 1`;
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        throw new Error(`Cannot reach the Postgres database (${reason}). Check DATABASE_URL.`);
-      }
-    },
-    async close() {
-      await client.end({ timeout: 5 });
-    },
+    ready: () => tenants.ready(),
+    close: () => tenants.close(),
   };
 }

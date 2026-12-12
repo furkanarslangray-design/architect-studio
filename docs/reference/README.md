@@ -121,7 +121,8 @@ set is enforced at boot — see
 | `TAVILY_API_KEY`, `BRAVE_API_KEY` | unset | Web search providers |
 | `REPRODUCIBLE` | unset | `1` zeros the duration metric |
 | `UPDATE_CORPUS` | unset | `1` refreshes the packager golden snapshot |
-| `DATABASE_URL` | unset | Postgres for projects, auth, billing and usage |
+| `DATABASE_URL` | unset | Owner connection: migrations and role setup |
+| `APP_DATABASE_URL` | unset | App role (`architect_app`); required when `DATABASE_URL` is set |
 | `ARCHITECT_MIGRATE` | unset | `1` applies Drizzle migrations at boot |
 | `TEST_DATABASE_URL` | unset | Gates the real-Postgres tests |
 | `OAUTH_ISSUER_URL` | unset | Public origin; enables OAuth |

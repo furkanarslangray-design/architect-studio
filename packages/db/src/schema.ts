@@ -177,6 +177,11 @@ export const processedWebhooks = pgTable("processed_webhooks", {
   kind: text("kind").notNull(),
   receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
   outcome: text("outcome").notNull(),
+  /**
+   * Null for an event that names no account (the shared replay guard). Set when
+   * the event changed one tenant's plan, so row level security scopes it.
+   */
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
 });
 
 /** Source of truth for quota counting; every tool call appends one row. */

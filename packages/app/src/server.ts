@@ -185,6 +185,8 @@ export interface ServerOptions {
   dbPath?: string;
   /** Overrides `DATABASE_URL`; when either is set, project history lives in Postgres. */
   databaseUrl?: string;
+  /** Overrides `APP_DATABASE_URL`: the app role, which row level security applies to. */
+  appDatabaseUrl?: string;
   /** Overrides the `S3_*` object store (tests, embedding). */
   objects?: ObjectStore;
   /** Overrides the Polar billing wiring (tests, embedding). */
@@ -241,8 +243,19 @@ export function createServer(options: ServerOptions = {}) {
   // history to Postgres (`dbPath` then only applies to a sqlite-backed server),
   // and without one nothing changes — the sqlite file or memory, as before.
   const connectionString = options.databaseUrl?.trim() || process.env.DATABASE_URL?.trim();
+  const appConnectionString =
+    options.appDatabaseUrl?.trim() || process.env.APP_DATABASE_URL?.trim() || undefined;
+  if (connectionString && !appConnectionString) {
+    // The owner connection runs migrations; the app must not use it, or every
+    // policy is bypassed. Refuse to start instead of falling back silently.
+    throw new Error(
+      "APP_DATABASE_URL is required when DATABASE_URL is set: the app connects as the " +
+        "non-superuser architect_app role, and migrations keep the owner connection. " +
+        "Run `pnpm db:app-role` once, then set APP_DATABASE_URL.",
+    );
+  }
   const projectStore: StoreFromEnv = createStoreFromEnv(process.env, {
-    connectionString,
+    connectionString: appConnectionString,
     path: options.dbPath,
     maxRevisions: options.maxRevisions,
   });
@@ -256,7 +269,7 @@ export function createServer(options: ServerOptions = {}) {
   }
   const presignSeconds = presignTtlSeconds();
   // `POLAR_WEBHOOK_SECRET` enables the webhook; without it the route is closed.
-  const billing = options.billing ?? createBillingFromEnv();
+  const billing = options.billing ?? createBillingFromEnv(process.env, { connectionString: appConnectionString });
   const reverseCacheDir = options.reverseCacheDir;
   const listenHost = options.host ?? resolveListenHost(process.env);
 
@@ -272,7 +285,8 @@ export function createServer(options: ServerOptions = {}) {
   // Accounts and sessions need the store in local mode too, and a Postgres
   // project store needs it to create a tenant's `users` row.
   const authStore =
-    options.auth?.store ?? createAuthStoreFromEnv(process.env, { connectionString }).store;
+    options.auth?.store ??
+    createAuthStoreFromEnv(process.env, { connectionString: appConnectionString }).store;
   const github =
     options.auth?.github ??
     (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET

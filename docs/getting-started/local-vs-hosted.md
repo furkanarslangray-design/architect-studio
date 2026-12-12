@@ -7,7 +7,7 @@ they differ in who is allowed to call it, where state lives and who pays.
 |---|---|---|
 | Cost | free, Apache-2.0 | free tier, then paid plans |
 | Identity | none — every request is the one local user on the `pro` plan | OAuth 2.1 with PKCE through GitHub, or an `arch_live_*` API key |
-| Tenancy | single user; SQLite file per deployment | one Postgres row set per `user_id`; every query goes through `TenantedStore.forUser` |
+| Tenancy | single user; SQLite file per deployment | one Postgres row set per `user_id`; every query goes through `TenantedStore.forUser`, and Postgres row level security (as `architect_app` through `APP_DATABASE_URL`) refuses a row with the wrong `user_id` |
 | Project history | SQLite at `ARCHITECT_DB` (or memory without it) | Postgres behind `DATABASE_URL`, migrated with `pnpm db:migrate` or `ARCHITECT_MIGRATE=1` |
 | Package downloads | ZIP written to a local path (`out/agent-package.zip`) | uploaded to R2/S3 under `packages/<userId>/<sha256>.zip` and returned as a presigned URL (`S3_PRESIGN_TTL_SECONDS`, default 24 h) |
 | Quotas | enforced from local `usage_events` against the plan table below | same table, read per user from Postgres |

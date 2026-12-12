@@ -14,13 +14,11 @@
  */
 
 import { and, count, desc, eq, isNull, lte } from "drizzle-orm";
-import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import * as schema from "./schema";
+import { createTenantDatabase } from "./tenant";
 import { parsePlan } from "./types";
 import type { Plan } from "./types";
-
-type Database = PostgresJsDatabase<typeof schema>;
 
 function toAccount(row: {
   id: string;
@@ -137,7 +135,8 @@ export interface AuthStore {
   getApiKeyByHash(tokenHash: string): Promise<AuthApiKeyRecord | undefined>;
   getApiKey(userId: string, keyId: string): Promise<AuthApiKeyRecord | undefined>;
   revokeApiKey(userId: string, keyId: string, at: string): Promise<boolean>;
-  touchApiKey(keyId: string, at: string): Promise<void>;
+  /** `tokenHash` is the lookup capability the key was verified with. */
+  touchApiKey(keyId: string, at: string, tokenHash: string): Promise<void>;
 
   /** Fails fast with the driver's message when the database is unreachable. */
   ready(): Promise<void>;
@@ -145,7 +144,7 @@ export interface AuthStore {
 }
 
 export interface PostgresAuthStoreOptions {
-  /** `postgres://user:pass@host:5432/db`; normally `DATABASE_URL`. */
+  /** `postgres://user:pass@host:5432/db`; normally `APP_DATABASE_URL`. */
   connectionString: string;
   /** Pool size; auth traffic is small, so the default is deliberately lower. */
   max?: number;
@@ -235,14 +234,13 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
   }
 
   // Loaded lazily for the same reason as the project store: a process without
-  // DATABASE_URL must never open a socket or pay for the ESM driver.
-  const postgresModule = require("postgres") as typeof import("postgres");
-  const client = postgresModule.default(connectionString, {
+  // APP_DATABASE_URL must never open a socket or pay for the ESM driver.
+  const tenants = createTenantDatabase({
+    connectionString,
     max: options.max ?? DEFAULT_POOL_SIZE,
-    connect_timeout: options.connectTimeoutSeconds ?? 10,
-    idle_timeout: 30,
+    connectTimeoutSeconds: options.connectTimeoutSeconds ?? 10,
   });
-  const db: Database = drizzle(client, { schema });
+  const db = tenants.db;
 
   async function findUserByGithubId(githubId: string): Promise<string | undefined> {
     const rows = await db
@@ -320,30 +318,35 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
     },
 
     async saveSession(session) {
-      await db.insert(schema.sessions).values({
-        id: session.id,
-        userId: asUuid(session.userId),
-        tokenHash: session.tokenHash,
-        createdAt: new Date(session.createdAt),
-        expiresAt: new Date(session.expiresAt),
-        revokedAt: session.revokedAt ? new Date(session.revokedAt) : null,
-      });
+      const userId = asUuid(session.userId);
+      await tenants.withTenant(userId, (tx) =>
+        tx.insert(schema.sessions).values({
+          id: session.id,
+          userId,
+          tokenHash: session.tokenHash,
+          createdAt: new Date(session.createdAt),
+          expiresAt: new Date(session.expiresAt),
+          revokedAt: session.revokedAt ? new Date(session.revokedAt) : null,
+        }),
+      );
     },
 
     async getSessionByHash(tokenHash) {
       if (!tokenHash) return undefined;
-      const rows = await db
-        .select({
+      const rows = await tenants.withSessionToken(tokenHash, (tx) =>
+        tx
+          .select({
           id: schema.sessions.id,
           userId: schema.sessions.userId,
           tokenHash: schema.sessions.tokenHash,
-          createdAt: schema.sessions.createdAt,
-          expiresAt: schema.sessions.expiresAt,
-          revokedAt: schema.sessions.revokedAt,
-        })
-        .from(schema.sessions)
-        .where(eq(schema.sessions.tokenHash, tokenHash))
-        .limit(1);
+            createdAt: schema.sessions.createdAt,
+            expiresAt: schema.sessions.expiresAt,
+            revokedAt: schema.sessions.revokedAt,
+          })
+          .from(schema.sessions)
+          .where(eq(schema.sessions.tokenHash, tokenHash))
+          .limit(1),
+      );
       const row = rows[0];
       if (!row) return undefined;
       return {
@@ -358,19 +361,24 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
 
     async revokeSession(sessionId, at) {
       if (!sessionId) return false;
-      const rows = await db
-        .update(schema.sessions)
-        .set({ revokedAt: new Date(at) })
-        .where(and(eq(schema.sessions.id, sessionId), isNull(schema.sessions.revokedAt)))
-        .returning({ id: schema.sessions.id });
+      const rows = await tenants.withSessionId(sessionId, (tx) =>
+        tx
+          .update(schema.sessions)
+          .set({ revokedAt: new Date(at) })
+          .where(and(eq(schema.sessions.id, sessionId), isNull(schema.sessions.revokedAt)))
+          .returning({ id: schema.sessions.id }),
+      );
       return rows.length > 0;
     },
 
     async pruneSessions(now) {
-      const rows = await db
-        .delete(schema.sessions)
-        .where(lte(schema.sessions.expiresAt, new Date(now)))
-        .returning({ id: schema.sessions.id });
+      // The expiry policy allows deleting rows no request can use.
+      const rows = await tenants.withPublic((tx) =>
+        tx
+          .delete(schema.sessions)
+          .where(lte(schema.sessions.expiresAt, new Date(now)))
+          .returning({ id: schema.sessions.id }),
+      );
       return rows.length;
     },
 
@@ -468,51 +476,57 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
     async saveApiKey(key) {
       const userId = asUuid(key.userId);
       await db.insert(schema.users).values({ id: userId }).onConflictDoNothing({ target: schema.users.id });
-      await db.insert(schema.apiKeys).values({
-        id: key.id,
-        userId,
-        name: key.name,
-        prefix: key.prefix,
-        tokenHash: key.tokenHash,
-        createdAt: new Date(key.createdAt),
-        lastUsedAt: key.lastUsedAt ? new Date(key.lastUsedAt) : null,
-        revokedAt: key.revokedAt ? new Date(key.revokedAt) : null,
-      });
+      await tenants.withTenant(userId, (tx) =>
+        tx.insert(schema.apiKeys).values({
+          id: key.id,
+          userId,
+          name: key.name,
+          prefix: key.prefix,
+          tokenHash: key.tokenHash,
+          createdAt: new Date(key.createdAt),
+          lastUsedAt: key.lastUsedAt ? new Date(key.lastUsedAt) : null,
+          revokedAt: key.revokedAt ? new Date(key.revokedAt) : null,
+        }),
+      );
     },
 
     async listApiKeys(userId) {
-      const rows = await db
-        .select({
+      const owner = asUuid(userId);
+      const rows = await tenants.withTenant(owner, (tx) =>
+        tx
+          .select({
           id: schema.apiKeys.id,
           userId: schema.apiKeys.userId,
           name: schema.apiKeys.name,
           prefix: schema.apiKeys.prefix,
           tokenHash: schema.apiKeys.tokenHash,
           createdAt: schema.apiKeys.createdAt,
-          lastUsedAt: schema.apiKeys.lastUsedAt,
-          revokedAt: schema.apiKeys.revokedAt,
-        })
-        .from(schema.apiKeys)
-        .where(eq(schema.apiKeys.userId, asUuid(userId)))
-        .orderBy(desc(schema.apiKeys.createdAt));
+            lastUsedAt: schema.apiKeys.lastUsedAt,
+            revokedAt: schema.apiKeys.revokedAt,
+          })
+          .from(schema.apiKeys)
+          .where(eq(schema.apiKeys.userId, owner))
+          .orderBy(desc(schema.apiKeys.createdAt)),
+      );
       return rows.map(toApiKey);
     },
 
     async countActiveApiKeys(userId) {
-      const rows = await db
-        .select({ total: count() })
-        .from(schema.apiKeys)
-        .where(and(eq(schema.apiKeys.userId, asUuid(userId)), isNull(schema.apiKeys.revokedAt)));
+      const owner = asUuid(userId);
+      const rows = await tenants.withTenant(owner, (tx) =>
+        tx
+          .select({ total: count() })
+          .from(schema.apiKeys)
+          .where(and(eq(schema.apiKeys.userId, owner), isNull(schema.apiKeys.revokedAt))),
+      );
       return Number(rows[0]?.total ?? 0);
     },
 
     async getApiKeyByHash(tokenHash) {
       if (!tokenHash) return undefined;
-      const rows = await db
-        .select()
-        .from(schema.apiKeys)
-        .where(eq(schema.apiKeys.tokenHash, tokenHash))
-        .limit(1);
+      const rows = await tenants.withApiKeyHash(tokenHash, (tx) =>
+        tx.select().from(schema.apiKeys).where(eq(schema.apiKeys.tokenHash, tokenHash)).limit(1),
+      );
       return rows[0] ? toApiKey(rows[0]) : undefined;
     },
 
@@ -520,46 +534,45 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
       // A path segment that is not a UUID cannot name a row; asking Postgres
       // would raise a cast error instead of the 404 the caller expects.
       if (!UUID_PATTERN.test(keyId ?? "")) return undefined;
-      const rows = await db
-        .select()
-        .from(schema.apiKeys)
-        .where(and(eq(schema.apiKeys.id, keyId), eq(schema.apiKeys.userId, asUuid(userId))))
-        .limit(1);
+      const owner = asUuid(userId);
+      const rows = await tenants.withTenant(owner, (tx) =>
+        tx
+          .select()
+          .from(schema.apiKeys)
+          .where(and(eq(schema.apiKeys.id, keyId), eq(schema.apiKeys.userId, owner)))
+          .limit(1),
+      );
       return rows[0] ? toApiKey(rows[0]) : undefined;
     },
 
     async revokeApiKey(userId, keyId, at) {
       if (!UUID_PATTERN.test(keyId ?? "")) return false;
-      const rows = await db
-        .update(schema.apiKeys)
-        .set({ revokedAt: new Date(at) })
-        .where(
-          and(
-            eq(schema.apiKeys.id, keyId),
-            eq(schema.apiKeys.userId, asUuid(userId)),
-            isNull(schema.apiKeys.revokedAt),
-          ),
-        )
-        .returning({ id: schema.apiKeys.id });
+      const owner = asUuid(userId);
+      const rows = await tenants.withTenant(owner, (tx) =>
+        tx
+          .update(schema.apiKeys)
+          .set({ revokedAt: new Date(at) })
+          .where(
+            and(
+              eq(schema.apiKeys.id, keyId),
+              eq(schema.apiKeys.userId, owner),
+              isNull(schema.apiKeys.revokedAt),
+            ),
+          )
+          .returning({ id: schema.apiKeys.id }),
+      );
       return rows.length > 0;
     },
 
-    async touchApiKey(keyId, at) {
+    async touchApiKey(keyId, at, tokenHash) {
       if (!keyId) return;
-      await db.update(schema.apiKeys).set({ lastUsedAt: new Date(at) }).where(eq(schema.apiKeys.id, keyId));
+      // The lookup policy makes this update visible only for the verified hash.
+      await tenants.withApiKeyHash(tokenHash, (tx) =>
+        tx.update(schema.apiKeys).set({ lastUsedAt: new Date(at) }).where(eq(schema.apiKeys.id, keyId)),
+      );
     },
 
-    async ready() {
-      try {
-        await client`select 1`;
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        throw new Error(`Cannot reach the Postgres database (${reason}). Check DATABASE_URL.`);
-      }
-    },
-
-    async close() {
-      await client.end({ timeout: 5 });
-    },
+    ready: () => tenants.ready(),
+    close: () => tenants.close(),
   };
 }

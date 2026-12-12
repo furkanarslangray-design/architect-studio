@@ -105,7 +105,9 @@ export function createApiKeyRegistry(options: ApiKeyRegistryOptions = {}): ApiKe
       const record = await store.getApiKeyByHash(tokenHash);
       if (!record || record.revokedAt) return undefined;
       if (!verifyApiKey(token, record.tokenHash)) return undefined;
-      if (lastUsed.shouldWrite(record.id)) await store.touchApiKey(record.id, now().toISOString());
+      if (lastUsed.shouldWrite(record.id)) {
+        await store.touchApiKey(record.id, now().toISOString(), tokenHash);
+      }
       return { userId: record.userId, keyId: record.id, plan: planFor(record.userId) };
     },
   };
