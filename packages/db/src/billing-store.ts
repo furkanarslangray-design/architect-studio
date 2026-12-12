@@ -135,7 +135,9 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
     },
 
     async applyWebhook(input) {
-      const run = async (tx: Parameters<Parameters<typeof tenants.withPublic>[0]>[0]) => {
+      // A row that carries a tenant id may only be written with that tenant set;
+      // an event that names no account stays in the shared ledger.
+      return tenants.withScope(input.nextPlan?.userId, async (tx) => {
         const rows = await tx
           .insert(schema.processedWebhooks)
           .values({
@@ -158,11 +160,7 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
             .where(eq(schema.users.id, input.nextPlan.userId));
         }
         return { fresh: true, applied: Boolean(input.nextPlan) };
-      };
-      // A row that carries a tenant id may only be written with that tenant set.
-      return input.nextPlan
-        ? tenants.withTenant(input.nextPlan.userId, run)
-        : tenants.withPublic(run);
+      });
     },
 
     async getPlan(userId) {

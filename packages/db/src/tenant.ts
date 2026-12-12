@@ -46,8 +46,18 @@ export interface TenantDatabase {
   withSessionToken<T>(tokenHash: string, fn: (tx: TenantTransaction) => Promise<T>): Promise<T>;
   /** Sign-out: one session id, which is a 128-bit random value the caller holds. */
   withSessionId<T>(sessionId: string, fn: (tx: TenantTransaction) => Promise<T>): Promise<T>;
+  /**
+   * Deletes expired sessions only; the policy allows exactly that row set, so
+   * this is not a general cross-tenant handle.
+   */
+  withExpiredSessions<T>(fn: (tx: TenantTransaction) => Promise<T>): Promise<T>;
   /** A transaction with no setting: global rows only. */
   withPublic<T>(fn: (tx: TenantTransaction) => Promise<T>): Promise<T>;
+  /**
+   * Tenant when one is known, no setting otherwise. Only for a table whose
+   * policy deliberately allows global rows, such as the webhook ledger.
+   */
+  withScope<T>(tenantId: string | undefined, fn: (tx: TenantTransaction) => Promise<T>): Promise<T>;
   ready(): Promise<void>;
   close(): Promise<void>;
 }
@@ -95,7 +105,10 @@ export function createTenantDatabase(options: TenantDatabaseOptions): TenantData
     withSessionToken: (tokenHash, fn) =>
       run([[SESSION_TOKEN_SETTING, requireId(tokenHash, "tokenHash")]], fn),
     withSessionId: (sessionId, fn) => run([[SESSION_ID_SETTING, requireId(sessionId, "sessionId")]], fn),
+    withExpiredSessions: (fn) => run([], fn),
     withPublic: (fn) => run([], fn),
+    withScope: (tenantId, fn) =>
+      run(tenantId ? [[TENANT_SETTING, requireId(tenantId, "tenantId")]] : [], fn),
     async ready() {
       try {
         await client`select 1`;

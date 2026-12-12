@@ -373,7 +373,7 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
 
     async pruneSessions(now) {
       // The expiry policy allows deleting rows no request can use.
-      const rows = await tenants.withPublic((tx) =>
+      const rows = await tenants.withExpiredSessions((tx) =>
         tx
           .delete(schema.sessions)
           .where(lte(schema.sessions.expiresAt, new Date(now)))
