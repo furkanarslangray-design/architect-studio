@@ -48,7 +48,6 @@ step is needed.
 export DATABASE_URL="postgres://architect:architect@127.0.0.1:55432/architect"
 pnpm db:migrate           # idempotent: re-running it is a no-op
 pnpm db:app-role          # creates architect_app (NOSUPERUSER, NOBYPASSRLS)
-export APP_DATABASE_URL="postgres://architect_app:architect@127.0.0.1:55432/architect"
 
 export TEST_DATABASE_URL="$DATABASE_URL"
 export TEST_S3_ENDPOINT="http://127.0.0.1:59000"
@@ -62,9 +61,17 @@ pnpm test
 
 | Variable | Used by |
 |---|---|
-| `TEST_DATABASE_URL` | every Postgres suite: auth, billing, tenant, server, quota, isolation |
-| `APP_DATABASE_URL` | the app role; the RLS suite and a server started by hand use it |
+| `TEST_DATABASE_URL` | every Postgres suite: auth, billing, tenant, server, quota, isolation; the RLS suite derives the `architect_app` URL from it |
 | `TEST_S3_ENDPOINT`, `TEST_S3_BUCKET`, `TEST_S3_ACCESS_KEY_ID`, `TEST_S3_SECRET_ACCESS_KEY`, `TEST_S3_REGION` | `packages/app/tests/tenancy-isolation.test.ts` |
+
+To run the server by hand against the real role, export the app URL after the
+role exists. Do **not** export it for `pnpm test`: the suites that build a server
+without a database expect the memory store, and an exported URL switches them to
+Postgres (the same reason `DATABASE_URL` stays out of the test shell).
+
+```bash
+export APP_DATABASE_URL="postgres://architect_app:architect@127.0.0.1:55432/architect"
+```
 
 The storage variables use the `TEST_` prefix because the bare `S3_*` names are
 read by `createServer`: exporting them would switch every server in the run to
