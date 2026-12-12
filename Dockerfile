@@ -33,6 +33,11 @@ WORKDIR /app
 COPY --from=build /prod/package.json ./package.json
 COPY --from=build /prod/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+# Migrations run at boot as the owner, then the app connects as architect_app.
+COPY --from=build /app/packages/db/drizzle ./migrations
+COPY --from=build /app/scripts/predeploy.mjs ./predeploy.mjs
+COPY --from=build /app/scripts/entrypoint.sh ./entrypoint.sh
+RUN chmod +x ./entrypoint.sh
 
 RUN mkdir -p /workspace && chown node:node /workspace
 
@@ -43,5 +48,6 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 # No tsx, no TypeScript sources, no devDependencies: just the bundle and the
-# production dependency tree.
-CMD ["node", "dist/server.js"]
+# production dependency tree. The entrypoint applies migrations with the owner
+# connection, then serves with the app role.
+CMD ["sh", "./entrypoint.sh"]

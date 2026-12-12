@@ -103,12 +103,26 @@ export function sendJson(
 }
 
 /**
+ * The caller's address. Behind a reverse proxy the socket address is the
+ * proxy's, so `TRUST_PROXY=1` reads the first `X-Forwarded-For` entry instead;
+ * without it the header is ignored and cannot be spoofed to dodge the limit.
+ */
+function clientAddress(request: IncomingMessage): string {
+  if (process.env.TRUST_PROXY?.trim() === "1") {
+    const header = request.headers["x-forwarded-for"];
+    const first = (Array.isArray(header) ? header[0] : header)?.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return request.socket.remoteAddress ?? "unknown";
+}
+
+/**
  * The address, plus a short hash of the bearer token when one is present: the
  * limit applies to one key, not to every key behind the same NAT. The token
  * itself never enters the map.
  */
 export function clientKey(request: IncomingMessage): string {
-  const address = request.socket.remoteAddress ?? "unknown";
+  const address = clientAddress(request);
   const authorization = request.headers.authorization;
   if (typeof authorization !== "string" || !authorization.trim()) return address;
   const digest = createHash("sha256").update(authorization).digest("hex").slice(0, 16);

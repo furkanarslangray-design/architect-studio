@@ -64,3 +64,58 @@ store) aynı mesajla reddedilir.
 2. `GET /api/health` ve `GET /api/version` yanıt versin.
 3. `POST /mcp` kimliksiz istekte `401` dönsün (asla `402`).
 4. `packages/db` migration'larını ayrı bir adımda uygula (`pnpm db:migrate`).
+
+## Render + Neon (ücretsiz, kart gerekmez)
+
+Depodaki `render.yaml` bir Blueprint tanımlar: Docker runtime, `plan: free`,
+`region: frankfurt`, `autoDeploy: true`, sağlık yolu `/api/health`. Port
+sabitlenmez; Render `PORT` verir ve kod `process.env.PORT` okur.
+
+### Değerler nereden alınır
+
+| Değişken | Kaynak |
+|---|---|
+| `DATABASE_URL` | Neon → Connection string → **direct** (pooler değil), sonunda `sslmode=require`. Migration'ları ve rol kurulumunu bu bağlantı yapar. |
+| `APP_DATABASE_URL` | Aynı Neon veritabanı, kullanıcı `architect_app`, senin seçtiğin güçlü parola. Parola bu URL'dedir; ilk açılışta rol bu parolayla oluşturulur. |
+| `OAUTH_ISSUER_URL` | Render servisinin adresi: `https://<ad>.onrender.com`. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub → Settings → Developer settings → OAuth Apps. Callback: `https://<ad>.onrender.com/oauth/callback`. |
+| `SESSION_SECRET` | Kendi üret: `openssl rand -base64 48`. |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` | Cloudflare R2 veya başka S3 uyumlu depo. R2 için `S3_REGION=auto`. |
+| `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRODUCT_PRO`, `POLAR_PRODUCT_TEAM`, `POLAR_CHECKOUT_URL` | Polar paneli. Webhook gizli anahtarı, webhook adresi kaydedilince üretilir. |
+
+Değerler repoya girmez: `render.yaml` her sırrı `sync: false` olarak listeler,
+sahip panelden doldurur. `TRUST_PROXY=1` Blueprint'te hazırdır; Render TLS'i
+kendisi sonlandırdığı için hız sınırı `X-Forwarded-For` adresini kullanır ve
+oturum çerezi üretimde `Secure` olur.
+
+### İlk deploy sırası
+
+1. Neon'da ücretsiz proje aç, veritabanını oluştur, **direct** bağlantı
+   dizesini kopyala (`DATABASE_URL`).
+2. `APP_DATABASE_URL` için aynı ana bilgisayarı, `architect_app` kullanıcısını ve
+   kendi parolanı yaz. Rolü elle oluşturma; konteyner açılışta oluşturur.
+3. Render → New → Blueprint → bu depoyu seç. `render.yaml` okunur ve servis
+   `architect-studio` adıyla kurulur; adres `https://architect-studio.onrender.com`
+   olur (ad başkası tarafından alınmışsa Render sonuna ek getirir, `OAUTH_ISSUER_URL`
+   ve webhook adresini ona göre güncelle).
+4. Panelde `sync: false` değişkenlerin hepsini doldur. `OAUTH_ISSUER_URL` servis
+   adresiyle birebir aynı olmalı.
+5. Deploy'u başlat. Konteyner önce `predeploy.mjs` ile migration setini sahip
+   rolüyle uygular, `architect_app` rolünü ve izinlerini kurar, sonra sunucuyu
+   `APP_DATABASE_URL` ile açar. `/api/health` `200` dönene kadar bekle.
+6. Polar panelinde webhook adresi:
+   `https://<ad>.onrender.com/api/webhooks/polar`. Gizli anahtarı
+   `POLAR_WEBHOOK_SECRET` alanına yaz ve servisi yeniden başlat.
+
+Migration komutu repoda `pnpm db:migrate` olarak vardır (yerel ve CI için).
+İmajda aynı işi `node predeploy.mjs` yapar; ikisi de aynı Drizzle kayıt tablosunu
+kullandığı için birbirinin üstüne yazmaz.
+
+### Ücretsiz katman ve webhook
+
+Render'ın ücretsiz web servisi yaklaşık 15 dakika istek almazsa uyur. İlk istek
+servisi uyandırır ve açılış yaklaşık 50 saniye sürebilir. Polar webhook'u bu
+sırada zaman aşımına uğrarsa Polar tekrar dener; kalıcı bir kayıp beklenmez ama
+gecikme olur. Ödeme olaylarının anında işlenmesi gerekiyorsa ücretli plana geç
+veya servisi düzenli bir istekle uyanık tut. Uyku sırasında adres değişmez;
+webhook adresi sabit kalır.

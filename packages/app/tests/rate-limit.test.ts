@@ -1,7 +1,7 @@
 import type { IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createMemoryBillingStore } from "@architect-studio/billing";
 
@@ -126,5 +126,25 @@ describe("rate limit over HTTP", () => {
         server.close((error) => (error ? reject(error) : resolve())),
       );
     }
+  });
+});
+
+/** A reverse proxy terminates TLS, so the socket address is the proxy's own. */
+describe("client address behind a proxy", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  const proxied = {
+    socket: { remoteAddress: "10.0.0.1" },
+    headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" },
+  } as unknown as IncomingMessage;
+
+  it("ignores the forwarded header unless the operator trusts a proxy", () => {
+    vi.stubEnv("TRUST_PROXY", "");
+    expect(clientKey(proxied)).toBe("10.0.0.1");
+  });
+
+  it("counts the caller's address when TRUST_PROXY=1", () => {
+    vi.stubEnv("TRUST_PROXY", "1");
+    expect(clientKey(proxied)).toBe("203.0.113.9");
   });
 });
