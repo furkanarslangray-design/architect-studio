@@ -1,7 +1,7 @@
-import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 
 import { describe, expect, it } from "vitest";
+import { startTestServer } from "@architect-studio/test-utils";
 
 import { createBillingFromEnv } from "../src/billing";
 import { createServer } from "../src/server";
@@ -20,14 +20,8 @@ const IDEA = "postgres orders api with redis events";
 async function start(env: NodeJS.ProcessEnv) {
   const billing = createBillingFromEnv(env);
   const server: Server = createServer({ rateLimitPerMinute: 0, billing });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
-  const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return {
-    baseUrl,
-    async stop() {
-      await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
-    },
-  };
+  const app = await startTestServer(server);
+  return { baseUrl: app.url, stop: app.close };
 }
 
 function checkout(baseUrl: string): Promise<Response> {
