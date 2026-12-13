@@ -29,8 +29,6 @@ else if (!/^pnpm@\d+\.\d+\.\d+$/.test(packageManager)) problems.push(`packageMan
 if (!engines) problems.push("package.json has no `engines.node` range");
 if (!runtime) problems.push("package.json has no `devEngines.runtime.version`");
 
-const [major, minor, patch] = nvmrc.split(".").map(Number);
-
 /** Supports the two range forms this repository uses: `^x.y.z` and `>=x.y.z`. */
 function satisfies(version, range) {
   return range

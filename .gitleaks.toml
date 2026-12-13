@@ -1,0 +1,32 @@
+# gitleaks: secret scanning for this repository.
+#
+# The default rule set is used as-is. Nothing below adds or weakens a rule; the
+# only thing it does is skip three kinds of path, where a token-shaped string is
+# part of the documentation, not a credential:
+#
+# 1. `docs/` — the docs quote example keys on purpose (`POLAR_ACCESS_TOKEN=`, a
+#    sample session secret) so an operator knows what to fill in. They are not
+#    real values and none of them is usable.
+# 2. `**/*.md` — the same reason for the top-level README files and for the
+#    release notes, which sit outside `docs/`.
+# 3. `packages/**/tests/**` — fixtures. A signature test needs a fixed secret
+#    string to prove that a wrong secret is refused, and a metering test needs a
+#    token-shaped string to prove it is redacted from a log.
+#
+# This is a path allowlist, not a value allowlist: a credential that appears in a
+# scanned source file is still reported, and a real secret must be removed, not
+# added here. If a real value ever lands under one of these paths, treat it as a
+# live leak: rotate it first, then rewrite the history.
+
+title = "architect-studio"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Example keys in docs and markdown, and fixed fixtures in test suites."
+paths = [
+  '''^docs/''',
+  '''\.md$''',
+  '''^packages/.*/tests/''',
+]

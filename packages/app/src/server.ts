@@ -37,7 +37,6 @@ import { createStoreFromEnv, type ProjectStore, type StoreFromEnv } from "./stor
 import type { ReversePhase } from "@architect-studio/reverse";
 import { isSandboxType, type SandboxType } from "@architect-studio/sandbox/types";
 import {
-  MAX_BODY_BYTES,
   HttpError,
   applySecurityHeaders,
   clientKey,
@@ -1239,21 +1238,21 @@ export function createServer(options: ServerOptions = {}) {
         });
         return;
       }
-      if (/^Invalid architecture state/.test(message)) {
+      if (message.startsWith("Invalid architecture state")) {
         sendJson(response, 400, {
           error: t(locale, "error.invalidState", { detail: message.replace(/^Invalid architecture state:?\s*/, "") }),
           code: "invalid_state",
         });
         return;
       }
-      if (/^LLM /.test(message)) {
+      if (message.startsWith("LLM ")) {
         sendJson(response, 502, {
           error: t(locale, "error.llmFailed", { detail: message }),
           code: "llm_failed",
         });
         return;
       }
-      if (/^Unsupported /.test(message)) {
+      if (message.startsWith("Unsupported ")) {
         sendJson(response, 400, { error: message, code: "unsupported_runtime" });
         return;
       }

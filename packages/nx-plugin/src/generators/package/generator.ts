@@ -93,7 +93,6 @@ export const ${toCamelCase(name)}Package: ${pascal}PackageInfo = {
 }
 
 function testFile(name: string): string {
-  const pascal = toPascalCase(name);
   return `import { describe, expect, it } from "vitest";
 
 import { PACKAGE_NAME, ${toCamelCase(name)}Package } from "../src/index";

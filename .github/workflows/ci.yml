@@ -103,6 +103,11 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # One fast, compiled linter over `packages` and `scripts`. Correctness rules
+      # only: a style opinion does not belong in a red run.
+      - name: Lint
+        run: pnpm lint
+
       # The job-level TEST_* variables above reach this step: Postgres from the
       # service container, object storage from the step before. The two
       # integration suites run here and fail instead of skipping when CI is set.
@@ -111,6 +116,29 @@ jobs:
 
       - name: Docs links
         run: pnpm check:links
+
+  # Secret scanning runs on its own: it needs the full history, not the test
+  # services, and a leaked key must turn red without waiting for the suite. It
+  # is not a required check for `verify`; the two jobs are independent.
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A leak can sit in an old commit; a shallow clone would miss it.
+          fetch-depth: 0
+
+      # The action downloads the released gitleaks binary; no npm package and no
+      # local binary in this repository. `.gitleaks.toml` holds the three path
+      # exceptions and keeps every default rule.
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   docker:
     runs-on: ubuntu-latest

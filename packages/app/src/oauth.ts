@@ -176,12 +176,6 @@ export function isAllowedRedirectUri(value: string): boolean {
   return false;
 }
 
-function readScopes(value: unknown): string[] {
-  const raw = typeof value === "string" ? value.split(/\s+/).filter(Boolean) : [];
-  const requested = raw.filter((scope) => (SUPPORTED_SCOPES as readonly string[]).includes(scope));
-  return requested.length > 0 ? requested : [...DEFAULT_SCOPES];
-}
-
 export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
   const issuerUrl = trimTrailingSlashes(options.issuerUrl);
   if (!/^https?:\/\//.test(issuerUrl)) throw new Error("OAUTH_ISSUER_URL must be an absolute http(s) URL.");

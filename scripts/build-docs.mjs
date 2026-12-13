@@ -237,6 +237,8 @@ function inline(text, page) {
   value = value.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
   value = value.replace(/~~([^~]+)~~/g, "<del>$1</del>");
 
+  // The NUL wrapper is this file's own placeholder marker, not user input.
+  // oxlint-disable-next-line no-control-regex
   return value.replace(/\u0000(\d+)\u0000/g, (_, index) => codes[Number(index)]);
 }
 

@@ -22,7 +22,6 @@ import { createTenantDatabase, type TenantDatabase } from "./tenant";
 import type {
   Project,
   ProjectPackage,
-  Revision,
   RevisionSummary,
   TenantedStore,
   TenantProjectStore,

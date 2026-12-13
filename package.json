@@ -10,6 +10,7 @@
     "start": "nx run app:start",
     "test": "nx run-many -t test",
     "coverage": "vitest run --coverage",
+    "lint": "oxlint packages scripts",
     "test:watch": "vitest",
     "typecheck": "nx run-many -t typecheck",
     "build": "nx run-many -t typecheck test",
@@ -51,6 +52,7 @@
     "esbuild": "0.28.2",
     "jsdom": "^31.0.1",
     "nx": "^24.1.0",
+    "oxlint": "^1.96.0",
     "tsx": "^4.20.0",
     "typescript": "^5.8.3",
     "vitest": "^5.1.2"

@@ -8,7 +8,7 @@
  * action map — they are cheap and unlimited on every plan.
  */
 
-import { PLANS, parsePlan } from "@architect-studio/db";
+import { PLANS } from "@architect-studio/db";
 import type { Plan } from "@architect-studio/db";
 
 export type ToolName =
