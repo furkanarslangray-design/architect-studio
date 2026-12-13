@@ -1,15 +1,14 @@
 /**
- * Installed entry point for the `archstudio` bin.
+ * Entry module for the published CLI bundle.
  *
- * `scripts/build-cli.mjs` bundles this file into `packages/cli/dist/cli.mjs`,
- * which `bin/archstudio.mjs` loads. A bundle is ESM, so `cli.ts` cannot use the
- * CommonJS `require.main === module` check there; this module calls the CLI
- * directly instead, and `cli.ts` keeps its own guarded check for `tsx`.
+ * `cli.ts` keeps its CommonJS `require.main === module` guard for `tsx`
+ * development; the ESM bundle has no `module`, so it imports `main` here and
+ * runs it exactly once.
  */
 
 import { main } from "./cli";
 
-void main().catch((error: unknown) => {
+main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : "Unexpected error");
   process.exit(1);
 });

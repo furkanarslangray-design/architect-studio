@@ -333,19 +333,17 @@ Subcommands: init, doctor, projects — run \`pnpm architect <subcommand> --help
 `;
 }
 
-function printHelp(topic?: string): void {
+export function printHelp(topic?: string): void {
   console.log(helpText(topic));
 }
 
 /**
- * True only when this file is the CommonJS entry (`tsx packages/app/src/cli.ts`).
- *
- * The installed CLI is an ESM bundle with no `require` and no `module`, so both
- * names must be tested before they are read. An unguarded `require.main ===
- * module` throws `module is not defined` under `npx archstudio`.
+ * The published `npx` bundle is ESM, where neither `require` nor `module`
+ * exists; `tsx` still runs this file as CommonJS. The bundle calls `main()`
+ * from `cli-entry.ts` instead.
  */
 function isEntryModule(): boolean {
-  return typeof require !== "undefined" && typeof module !== "undefined" && require.main === module;
+  return typeof module !== "undefined" && typeof require !== "undefined" && require.main === module;
 }
 
 if (isEntryModule()) {

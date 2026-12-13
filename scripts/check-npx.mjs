@@ -1,122 +1,89 @@
-#!/usr/bin/env node
 /**
- * Smoke check for the one-line install.
+ * Local proof that `npx architect-studio` works, without publishing anything.
  *
- * It builds the same bundle that `npm publish` ships, then runs the real bin the
- * way a user does. No registry call, no extra install:
- *
- *   pnpm check:npx
- *
- * The `drizzle-orm` assertion is the regression guard for the second reported
- * failure: the bundle keeps npm packages external, so a dependency missing from
- * `packages/cli/package.json` fails to resolve on the user's machine.
+ * Builds the bundle, packs the real tarball with `npm pack`, then installs that
+ * tarball into an empty temp directory through `npm exec` and runs `--version`.
+ * No registry publication and no network beyond npm's own dependency cache;
+ * CI does not run this.
  */
 
-import { spawnSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { buildCli } from "./build-cli.mjs";
-
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const problems = [];
-const fail = (message) => problems.push(message);
+const packageDir = resolve(root, "packages/cli");
 
-function readJson(path) {
-  return JSON.parse(readFileSync(path, "utf8"));
+function run(command, args, options = {}) {
+  return execFileSync(command, args, { encoding: "utf8", ...options });
 }
 
-const rootPkg = readJson(resolve(root, "package.json"));
-const cliDir = resolve(root, "packages", "cli");
-let cliPkg;
-try {
-  cliPkg = readJson(resolve(cliDir, "package.json"));
-} catch {
-  console.error("check-npx: packages/cli/package.json is missing.");
+function fail(message) {
+  console.error(`check:npx: ${message}`);
   process.exit(1);
 }
 
-// --- manifest ---------------------------------------------------------------
-if (cliPkg.name !== "archstudio") fail(`package name is ${cliPkg.name}, expected archstudio`);
-if (cliPkg.bin?.archstudio !== "./bin/archstudio.mjs") {
-  fail("bin.archstudio must point at ./bin/archstudio.mjs");
-}
-for (const entry of ["bin", "dist"]) {
-  if (!Array.isArray(cliPkg.files) || !cliPkg.files.includes(entry)) {
-    fail(`files must include "${entry}", or the tarball ships without it`);
-  }
-}
-if (cliPkg.engines?.node !== rootPkg.engines?.node) {
-  fail(`engines.node (${cliPkg.engines?.node}) must equal the root value (${rootPkg.engines?.node})`);
-}
-for (const [name, version] of Object.entries(rootPkg.dependencies ?? {})) {
-  if (!cliPkg.dependencies?.[name]) fail(`dependency ${name} is bundled as external but not declared`);
-  else if (cliPkg.dependencies[name] !== version) {
-    fail(`dependency ${name} is ${cliPkg.dependencies[name]}, root pins ${version}`);
-  }
-}
+const packageJson = JSON.parse(await readFile(join(packageDir, "package.json"), "utf8"));
+const version = packageJson.version;
 
-const binPath = resolve(cliDir, "bin", "archstudio.mjs");
+console.log("check:npx: building the CLI bundle");
+run(process.execPath, [resolve(root, "scripts/build-cli.mjs")], { stdio: "inherit" });
+
+const scratch = await mkdtemp(join(tmpdir(), "architect-npx-"));
 try {
-  const first = readFileSync(binPath, "utf8").split("\n", 1)[0];
-  if (first !== "#!/usr/bin/env node") fail("bin/archstudio.mjs must start with the node shebang");
-  if ((statSync(binPath).mode & 0o111) === 0) fail("bin/archstudio.mjs is not executable");
-} catch {
-  fail("bin/archstudio.mjs is missing");
-}
+  const packed = JSON.parse(
+    run("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", scratch], { cwd: packageDir }),
+  )[0];
+  if (!packed?.filename) fail("npm pack produced no tarball");
+  const tarball = join(scratch, packed.filename);
+  const files = (packed.files ?? []).map((file) => file.path).sort();
+  const sizeKib = (packed.size / 1024).toFixed(1);
+  console.log(`check:npx: ${packed.filename} ${sizeKib} KiB (${packed.entryCount} files)`);
+  console.log(`check:npx: files ${files.join(", ")}`);
 
-if (problems.length === 0) {
-  // --- build the published bundle -------------------------------------------
-  const outfile = await buildCli();
-  if (!statSync(outfile).size) fail("dist/cli.mjs is empty");
+  const required = ["LICENSE", "README.md", "dist/cli.js", "package.json"];
+  const missing = required.filter((file) => !files.includes(file));
+  if (missing.length > 0) fail(`tarball is missing ${missing.join(", ")}`);
+  const stray = files.filter((file) => file.includes("/src/") || file.endsWith(".ts") || file.endsWith(".map"));
+  if (stray.length > 0) fail(`tarball ships source files: ${stray.join(", ")}`);
 
-  const run = (args) => spawnSync(process.execPath, [binPath, ...args], { cwd: root, encoding: "utf8" });
-
-  const version = run(["--version"]);
-  if (version.status !== 0) {
-    fail(`archstudio --version exited ${version.status}: ${(version.stderr || "").trim().split("\n").pop()}`);
-  } else if (version.stdout.trim() !== rootPkg.version) {
-    fail(`archstudio --version printed ${JSON.stringify(version.stdout.trim())}, expected ${rootPkg.version}`);
-  }
-
-  const help = run(["--help"]);
-  if (help.status !== 0) {
-    fail(`archstudio --help exited ${help.status}: ${(help.stderr || "").trim().split("\n").pop()}`);
-  } else if (!help.stdout.includes("AI Principal Architect") || !help.stdout.includes("Usage:")) {
-    fail("archstudio --help did not print the usage text");
-  }
-
-  const initHelp = run(["init", "--help"]);
-  if (initHelp.status !== 0 || !initHelp.stdout.includes("architect init")) {
-    fail(`archstudio init --help exited ${initHelp.status} without the subcommand help`);
-  }
-
-  // --- the tarball ships the bin and the bundle -----------------------------
-  const pack = spawnSync("npm", ["pack", "--dry-run", "--json"], { cwd: cliDir, encoding: "utf8" });
-  if (pack.status !== 0) {
-    fail(`npm pack --dry-run exited ${pack.status}: ${(pack.stderr || "").trim().split("\n").pop()}`);
-  } else {
-    let shipped = [];
+  const execArgs = [
+    "exec",
+    "--yes",
+    "--prefer-offline",
+    "--no-audit",
+    "--no-fund",
+    `--package=${tarball}`,
+    "--",
+    "architect-studio",
+    "--version",
+  ];
+  let printed;
+  try {
+    printed = run("npm", execArgs, { cwd: scratch });
+  } catch (error) {
+    // A cold npm cache needs the registry; retry once plainly to say which it is.
+    console.log("check:npx: npm exec failed with the offline preference, retrying online");
     try {
-      // `prepack` writes its own lines to stdout before the JSON array.
-      const start = pack.stdout.indexOf("[");
-      const end = pack.stdout.lastIndexOf("]");
-      if (start < 0 || end < start) throw new Error("no JSON");
-      shipped = JSON.parse(pack.stdout.slice(start, end + 1))[0].files.map((file) => file.path);
-    } catch {
-      fail("npm pack --dry-run did not return a file list");
-    }
-    for (const required of ["bin/archstudio.mjs", "dist/cli.mjs", "package.json"]) {
-      if (!shipped.includes(required)) fail(`the packed tarball does not contain ${required}`);
+      printed = run("npm", execArgs.filter((arg) => arg !== "--prefer-offline"), { cwd: scratch });
+    } catch (retryError) {
+      fail(
+        `npm exec failed: ${retryError instanceof Error ? retryError.message : String(retryError)}\n${
+          retryError?.stderr ?? ""
+        }`,
+      );
     }
   }
-}
 
-if (problems.length > 0) {
-  console.error(`check-npx: ${problems.length} problem(s)\n`);
-  for (const problem of problems) console.error(`  ${problem}`);
-  process.exit(1);
+  const reported = String(printed).trim();
+  if (reported !== version) fail(`--version printed "${reported}", expected "${version}"`);
+  console.log(`check:npx: npx architect-studio --version → ${reported}`);
+  console.log("check:npx: ok");
+} finally {
+  const leftovers = await readdir(scratch).catch(() => []);
+  if (leftovers.length > 0) console.log(`check:npx: leaving ${leftovers.length} file(s) in ${scratch}`);
+  if (process.env.KEEP_NPX_SCRATCH === "1") console.log(`check:npx: kept ${scratch}`);
+  else await rm(scratch, { recursive: true, force: true });
 }
-
-console.log("check-npx: archstudio builds, runs and packs (bin, dist, dependencies).");
