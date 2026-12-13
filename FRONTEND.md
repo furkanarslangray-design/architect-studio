@@ -325,11 +325,13 @@ Authorization: Bearer <oauth-access-token>    # OAuth 2.1 token
 - Remote mode answers `401` with `{"error": "Unauthorized", "code": "unauthorized"}` and a
   `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource"` header.
   The client redirects to the authorization endpoint from that metadata.
-- Protected paths are `POST /api/preview`, `/api/generate`, `/api/chat`, `/api/sandbox`,
-  `/api/reverse*`, `/api/projects*`, `GET /api/me` and `POST /api/trial`. `GET /`, `/api/health`,
-  `/api/version`, `/api/i18n`, `/api/sandboxes` and `/api/rea` are public.
-- Session cookies and CSRF tokens arrive with G2 (accounts). Until then the app stores no
-  credential except the key the user copies out.
+- Protected paths are `/mcp`, `POST /api/preview`, `/api/generate`, `/api/chat`, `/api/sandbox`,
+  `/api/reverse*`, `/api/projects*`, `/api/keys`, `GET /api/me` and `POST /api/trial`. `GET /`,
+  `/api/health`, `/api/version`, `/api/i18n`, `/api/sandboxes` and `/api/rea` are public.
+- Accounts and sessions shipped in G2. `POST /api/auth/register`, `POST /api/auth/login` and
+  `POST /api/auth/logout` set or clear an `HttpOnly`, `SameSite=Lax` session cookie, and
+  `GET /api/me` returns the `csrfToken` the browser echoes in `X-CSRF-Token` on every write. A
+  bearer key needs no CSRF token, and the app still stores no credential except that key.
 
 ### Quota
 
@@ -355,9 +357,11 @@ Authorization: Bearer <oauth-access-token>    # OAuth 2.1 token
 }
 ```
 
-`code` is always `payment_required`; `reason` is `quota_exhausted` or `plan_required`. When
-`POLAR_CHECKOUT_URL` is unset, `checkoutUrl`/`upgradeUrl` are absent and the button becomes "contact
-support", not a dead link.
+`code` is always `payment_required`; `reason` is `quota_exhausted` or `plan_required`. The payment
+path is off by default: `BILLING_ENABLED` must be `true` before the Polar webhook and
+`POST /api/billing/checkout` serve a request. When `POLAR_CHECKOUT_URL` is unset, the
+`checkoutUrl`/`upgradeUrl` fields are absent, `/api/billing/checkout` answers `503
+checkout_unavailable`, and the button becomes "contact support", not a dead link.
 
 ### Response headers that are real
 
@@ -414,7 +418,8 @@ The code is the stable key; the `error` string is translated and may change per 
 | 429 | `reverse_busy` | the reverse queue timed out |
 | 500 | `internal_error` | unhandled failure |
 | 502 | `llm_failed` | the model provider failed |
-| 503 | `billing_disabled` | the Polar webhook is not configured |
+| 503 | `billing_disabled` | the payment path is closed (`BILLING_ENABLED` is not `true`) |
+| 503 | `checkout_unavailable` | billing is on but `POLAR_CHECKOUT_URL` is unset |
 | 504 | `reverse_timeout` | a reverse job exceeded its budget |
 
 `ERROR_CODES` in `contract.ts` is the canonical list for the codes it holds; the auth, trial and
