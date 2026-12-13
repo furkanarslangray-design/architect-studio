@@ -1,32 +1,33 @@
-# Resume state: P0.10 canvas interface
+# Resume state: S3 prompt injection
 
-Not started. There is no `packages/web` and no screen; only the written spec.
+Not started. The wrapper, the system rule and the schema parse do not exist.
 
 ## Evidence
 
-- Plan: `docs/plan/batchV2/README.md:376` (P0.10) and the canvas sync
-  contract row in the batch table.
-- `packages/web` does not exist; `FRONTEND.md` is the interface contract.
-- The plan table names `docs/contracts/canvas-sync.md`, but that path is not in
-  the repository; the canvas contract lives in `FRONTEND.md`. Fix the stale row.
-- P1.1 (studio extras), P2.3 (onboarding) and P1.2/P1.5 screens depend on it.
+- Plan: `docs/plan/batchV2/README.md` (S3 section, S1 to S4 gates).
+- Missing files the plan names: `packages/core/src/prompt.ts`,
+  `packages/core/src/schema.ts`; tests `packages/core/tests/prompt-vault.test.ts`
+  and `packages/core/tests/schema.test.ts`.
+- `packages/core/src/` has `state-schema.ts`, but no model-answer wrapper and
+  no `<untrusted_repo_content>` tag in the reverse path.
 
 ## What to do
 
-Build the interface package on the existing HTTP contract: project list,
-canvas, chat, generate and download, plus the e2e smoke from the plan.
+Wrap every repository file body sent to the model, state that the text is data,
+and parse every model answer with Zod. Keep credentials out of tool arguments
+and log paths only.
 
 ## First three steps
 
-1. Scaffold `packages/web` against `FRONTEND.md`, no new framework.
-2. Wire the preview, generate and chat endpoints.
-3. Add the canvas sync path and the e2e smoke.
+1. Add `prompt.ts` with the wrapper and the system rule.
+2. Route the reverse path through it; fail a scan test on a raw prompt build.
+3. Add the Zod reply schema and drop unknown fields.
 
 ## Tests that must be green
 
-`packages/web/tests/*`, `tests/e2e/studio.spec.ts`, `app:test`, `db:test`,
-`billing:test`, `docs:build`, `check:links`.
+`packages/core/tests/prompt-vault.test.ts`, `packages/core/tests/schema.test.ts`,
+`app:test`, `db:test`, `billing:test`, `docs:build`, `check:links`.
 
 ## Decision needed
 
-Owner: confirm the framework choice; the repository has no UI dependency yet.
+None. The owner already fixed the scope in the S3 plan section.
