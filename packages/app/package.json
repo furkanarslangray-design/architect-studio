@@ -4,9 +4,8 @@
   "private": true,
   "main": "src/server.ts",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "@architect-studio/cloud": "workspace:*",
     "@architect-studio/billing": "workspace:*",
+    "@architect-studio/cloud": "workspace:*",
     "@architect-studio/core": "workspace:*",
     "@architect-studio/db": "workspace:*",
     "@architect-studio/generators": "workspace:*",
@@ -15,6 +14,9 @@
     "@architect-studio/reverse": "workspace:*",
     "@architect-studio/sandbox": "workspace:*",
     "@architect-studio/validators": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "p-retry": "^9.0.0",
+    "pino": "^10.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

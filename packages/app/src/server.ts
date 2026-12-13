@@ -69,6 +69,7 @@ import {
 } from "./billing";
 import { gateMessage, paymentRequiredBody, type ToolName } from "./billing";
 import { assertNoEphemeralFallback, assertProductionReady, isProduction } from "./config";
+import { logger } from "./logger";
 import {
   createMailerFromEnv,
   type MailMessage,
@@ -1284,9 +1285,10 @@ export function startServer(
   });
   const roots = parseReverseRoots(process.env.REVERSE_ROOTS);
   server.listen(port, host, () => {
-    console.log(`AI Principal Architect running at http://${host}:${port}`);
+    logger.info({ host, port, url: `http://${host}:${port}` }, "AI Principal Architect running");
     if (!isLoopbackHost(host) && roots.length === 0) {
-      console.warn(
+      logger.warn(
+        { host, reverseRoots: roots.length },
         `[architect] HOST=${host} is reachable from the network but REVERSE_ROOTS is unset: ` +
           "/api/reverse is disabled (403 reverse_disabled). Set REVERSE_ROOTS to enable it.",
       );

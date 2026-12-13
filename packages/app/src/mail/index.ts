@@ -18,6 +18,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import pRetry from "p-retry";
+
 import {
   TEMPLATES,
   type MailLocale,
@@ -168,9 +170,13 @@ export function createMailer(options: MailerOptions): MailSender {
   async function deliver(message: MailMessage, body: TemplateBody): Promise<MailResult> {
     let code: MailFailureCode = "network_error";
     let status: number | undefined;
-    // One retry: a provider blip should not lose a welcome message, and a
-    // provider outage should not hold the request for a second round.
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+
+    /**
+     * One attempt. A refused send is thrown so the retry helper sees a failure;
+     * the reason is kept outside, in `code` and `status`, so the caller reads
+     * exactly what it read before.
+     */
+    const attempt = async (): Promise<void> => {
       try {
         const response = await doFetch(options.apiUrl!, {
           method: "POST",
@@ -185,16 +191,26 @@ export function createMailer(options: MailerOptions): MailSender {
             text: body.text,
           }),
         });
-        if (response.ok) return { ok: true };
+        if (response.ok) return;
         status = response.status;
         code = "http_error";
       } catch {
         code = "network_error";
       }
+      throw new Error("mail delivery failed");
+    };
+
+    try {
+      // Two attempts in total and no wait between them: a provider blip should
+      // not lose a welcome message, and an outage should not hold the request
+      // for a second round.
+      await pRetry(attempt, { retries: 1, minTimeout: 0, factor: 1 });
+      return { ok: true };
+    } catch {
+      // Template and code only: an address, a name or a token must never appear.
+      log({ template: message.template, code });
+      return { ok: false, code, ...(status !== undefined ? { status } : {}) };
     }
-    // Template and code only: an address, a name or a token must never appear.
-    log({ template: message.template, code });
-    return { ok: false, code, ...(status !== undefined ? { status } : {}) };
   }
 
   return {

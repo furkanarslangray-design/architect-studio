@@ -9,6 +9,7 @@
     "dev": "nx run app:dev",
     "start": "nx run app:start",
     "test": "nx run-many -t test",
+    "coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "typecheck": "nx run-many -t typecheck",
     "build": "nx run-many -t typecheck test",
@@ -44,6 +45,7 @@
   "devDependencies": {
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "0.31.11",
     "embedded-postgres": "19.0.0-beta.20",
     "esbuild": "0.28.2",
