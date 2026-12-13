@@ -1,35 +1,34 @@
-# Resume state: P0.4 paid path
+# Resume state: P0.7 credits
 
-Not started end to end. The webhook is hardened (S1), but no paid-path test
-drives Polar through checkout to a plan change.
+Not started. There is no credit balance, no reservation and no refund on a
+failed provider call.
 
 ## Evidence
 
-- Plan: `docs/plan/batchV2/README.md:331` (P0.4) and the "What is stubbed"
-  section; Polar checkout and order events still run against a local stub.
-- `tests/e2e/` does not exist; the plan names `tests/e2e/paid-path.spec.ts`.
-- `packages/app/tests/billing.test.ts` does not exist.
-- Shipped half: `packages/billing/src/webhooks.ts` and
-  `packages/app/tests/webhooks.test.ts` (`a3c452a`).
-- Owner action blocks the final step: the five Polar products and live keys.
+- Plan: `docs/plan/batchV2/README.md:338` (P0.7): atomic credit reservation
+  before a call, a refund when the provider fails, one `402` shape.
+- Missing: `packages/billing/src/credits.ts`, `packages/app/tests/credits.test.ts`,
+  `packages/mcp/tests/tenancy.test.ts`.
+- What exists: monthly per-plan quotas (`packages/billing/src/gate.ts`) and the
+  hosted MCP transport; keys and the webhook ledger are in place.
 
 ## What to do
 
-Drive the real handler with the provider's test mode: subscription active,
-plan change, cancellation, refund; assert `users.plan` and the `402` upgrade
-path.
+Add the credit ledger, reserve before a metered call, refund on provider
+failure, expose the balance in the `402`, and keep it atomic per tenant.
 
 ## First three steps
 
-1. Add the e2e harness with the test-mode secret and test products.
-2. Cover active, updated, canceled and refunded in one flow.
-3. Assert one credit per event and the upgrade link in a `402`.
+1. Add the ledger table and the store methods.
+2. Reserve and refund around the gate; keep the request path free of joins.
+3. Add the empty-balance `402` and its upgrade link.
 
 ## Tests that must be green
 
-New `packages/app/tests/billing.test.ts` and `tests/e2e/paid-path.spec.ts`,
-`app:test`, `db:test`, `billing:test`, `docs:build`, `check:links`.
+`packages/billing/tests/credits.test.ts`, `packages/app/tests/credits.test.ts`,
+`packages/mcp/tests/tenancy.test.ts`, `app:test`, `db:test`, `billing:test`,
+`docs:build`, `check:links`.
 
 ## Decision needed
 
-Owner: create the Polar test products and give the test-mode keys.
+Owner: confirm whether credits replace the monthly quota or sit beside it.
