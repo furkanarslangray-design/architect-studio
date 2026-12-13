@@ -5,6 +5,10 @@
   "main": "src/index.ts",
   "dependencies": {
     "@architect-studio/core": "workspace:*",
-    "@architect-studio/db": "workspace:*"
+    "@architect-studio/db": "workspace:*",
+    "@polar-sh/sdk": "1.4.0"
+  },
+  "devDependencies": {
+    "@architect-studio/test-utils": "workspace:*"
   }
 }
