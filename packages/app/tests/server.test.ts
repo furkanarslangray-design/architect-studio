@@ -302,6 +302,7 @@ describe("i18n", () => {
     expect(payload.files["TASKS.md"]).toContain("# GÖREVLER");
     expect(payload.files["tasks/T-001.md"]).toContain("Kabul kriterleri");
   });
+<<<<<<< HEAD
 });
 
 describe("reverse path allowlist", () => {
@@ -427,4 +428,6 @@ describe("reverse disabled on a wide bind", () => {
       await new Promise<void>((resolve, reject) => configured.close((error) => (error ? reject(error) : resolve())));
     }
   });
+=======
+>>>>>>> backup/pre-edges-merge
 });

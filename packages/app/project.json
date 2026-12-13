@@ -3,27 +3,47 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "packages/app/src",
   "projectType": "application",
-  "tags": ["type:app"],
+  "tags": [
+    "type:app"
+  ],
+  "implicitDependencies": [
+    "core",
+    "generators",
+    "packager",
+    "reverse",
+    "sandbox",
+    "validators"
+  ],
   "targets": {
     "dev": {
       "executor": "nx:run-commands",
-      "options": { "command": "tsx packages/app/src/server.ts" }
+      "options": {
+        "command": "tsx packages/app/src/server.ts"
+      }
     },
     "start": {
       "executor": "nx:run-commands",
-      "options": { "command": "tsx packages/app/src/server.ts" }
+      "options": {
+        "command": "tsx packages/app/src/server.ts"
+      }
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "options": { "command": "tsc --noEmit -p packages/app/tsconfig.json" }
+      "options": {
+        "command": "tsc --noEmit -p packages/app/tsconfig.json"
+      }
     },
     "test": {
       "executor": "nx:run-commands",
-      "options": { "command": "vitest run packages/app" }
+      "options": {
+        "command": "vitest run packages/app"
+      }
     },
     "eval": {
       "executor": "nx:run-commands",
-      "options": { "command": "tsx packages/app/src/eval-cli.ts" }
+      "options": {
+        "command": "tsx packages/app/src/eval-cli.ts"
+      }
     }
   }
 }

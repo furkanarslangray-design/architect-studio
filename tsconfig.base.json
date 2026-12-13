@@ -11,6 +11,7 @@
     "noEmit": true,
     "types": ["node"],
     "paths": {
+<<<<<<< HEAD
       "@architect-studio/core": ["./packages/core/src/index.ts"],
       "@architect-studio/cloud": ["./packages/cloud/src/index.ts"],
       "@architect-studio/billing": ["./packages/billing/src/index.ts"],
@@ -23,6 +24,8 @@
       "@architect-studio/reverse": ["./packages/reverse/src/index.ts"],
       "@architect-studio/sandbox": ["./packages/sandbox/src/index.ts"],
       "@architect-studio/sandbox/types": ["./packages/sandbox/src/types.ts"],
+=======
+>>>>>>> backup/pre-edges-merge
       "@architect-studio/workspace-plugin": ["./packages/nx-plugin/src/index.ts"]
     }
   }

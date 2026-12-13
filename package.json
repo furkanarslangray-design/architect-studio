@@ -12,11 +12,15 @@
     "test:watch": "vitest",
     "typecheck": "nx run-many -t typecheck",
     "build": "nx run-many -t typecheck test",
+<<<<<<< HEAD
     "build:release": "node scripts/build-release.mjs",
     "build:cli": "node scripts/build-cli.mjs",
     "affected": "nx affected -t typecheck test",
     "architect": "tsx packages/app/src/cli.ts",
     "eval": "tsx packages/app/src/eval-cli.ts",
+=======
+    "affected": "nx affected -t typecheck test",
+>>>>>>> backup/pre-edges-merge
     "generate": "tsx packages/app/src/cli.ts",
     "mcp": "tsx packages/mcp/src/index.ts",
     "check:links": "node scripts/check-links.mjs",
@@ -42,6 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+<<<<<<< HEAD
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.11",
     "drizzle-kit": "0.31.11",
@@ -50,6 +55,11 @@
     "jsdom": "^31.0.1",
     "nx": "^24.1.0",
     "rea-agents": "7.0.0",
+=======
+    "@types/node": "^22.15.0",
+    "nx": "^24.0.6",
+    "rea-agents": "6.10.1",
+>>>>>>> backup/pre-edges-merge
     "tsx": "^4.20.0",
     "typescript": "^5.8.3",
     "vitest": "^5.1.2"

@@ -20,7 +20,20 @@
 [![Semgrep status](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/semgrep.yml/badge.svg?branch=main)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/semgrep.yml)
 [![M8ven Verified](https://m8ven.ai/badge/mcp/furkanarslangray-design-architect-studio-hx6k8f?variant=verified)](https://m8ven.ai/mcp/furkanarslangray-design-architect-studio-hx6k8f?s=readme)
 
+<<<<<<< HEAD
 > **Language / Dil:** [English](README.md) | [Türkçe](README.tr.md)
+=======
+| Yetenek | Özet |
+|---|---|
+| **Stream ZIP** | Node `Readable` + backpressure; arşiv tek buffer'a alınmaz. 24 MB'lık paket profili testte doğrulanır. |
+| **8 dil** | `tr`, `en`, `de`, `es`, `fr`, `pt`, `ja`, `zh`; API hataları ve üretilen dokümanlar seçilen dilde. |
+| **Studio sözleşmesi** | Arayüz kodu depoda tutulmaz; 11 ekran, bileşen/etkileşim listesi, tasarım token'ları ve tam API sözleşmesi [`FRONTEND_SPEC.md`](FRONTEND_SPEC.md) içindedir. |
+| **REA** | `repoToState`: `package.json`, workspace'ler, Prisma, `docker-compose`, ADR'ler ve bileşen dosyalarından `ArchState`. |
+| **Multi-Sandbox** | `temp-dir`, `bwrap`, `podman`, `docker`, `firejail`, `systemd-run`; otomatik algılama ve güvenli fallback. |
+| **MCP** | `architect_generate`, `architect_preview`, `architect_validate`, `architect_reverse_engineer`. |
+| **Web arama** | Tavily/Brave anahtarıyla veya anahtarsız DuckDuckGo fallback'iyle güncel referanslar. |
+| **Nx monorepo** | 9 proje, `nx run-many` ile önbellekli `test`/`typecheck`, `nx graph` mimari haritası ve yerel `package` generator'ı. |
+>>>>>>> backup/pre-edges-merge
 
 </div>
 
@@ -48,7 +61,15 @@ is no bundled web UI.
 ### Quick start
 
 ```bash
+<<<<<<< HEAD
 npx archstudio --idea "Postgres, Redis events, React storefront" --demo --extract out/package
+=======
+pnpm install
+pnpm dev          # nx run app:dev → http://localhost:3000
+pnpm test         # nx run-many -t test
+pnpm typecheck    # nx run-many -t typecheck
+pnpm nx graph     # mimari harita (proje grafiği), http://127.0.0.1:4211
+>>>>>>> backup/pre-edges-merge
 ```
 
 `archstudio` is the package in `packages/cli`; `pnpm build:cli` builds the bundle it ships and
@@ -245,8 +266,13 @@ nvm use` still works for an interactive shell. If neither is possible, skip the 
 (run without `useRea`, `rea.engine: "static"`) or point `ARCHITECT_REA_BIN=/path/to/rea` at
 a launcher that runs under a supported Node.
 
+Sunucu **yalnızca HTTP API** sunar. Studio arayüzünün kaynak dosyaları (`web/*`) depoda
+yoktur; arayüz `FRONTEND_SPEC.md` sözleşmesine göre ayrıca yazılır, o yüzden `GET /` bu
+depoda `500` döner. `GET /api/*` uçlarının tamamı çalışır.
+
 ### BYOK
 
+<<<<<<< HEAD
 The client disables demo mode; the API key, model and OpenAI-compatible base URL travel in
 the request body (`apiKey`, `model`, `baseUrl`). The key is used only for that request; it
 is not written to disk, never logged and never placed in the package.
@@ -259,6 +285,90 @@ pnpm architect doctor [dir] [--state <path>] [--json] [--fail-on-drift] [--write
 pnpm architect projects list|show|save|restore [--db <path>]
 pnpm generate -- --idea "<text>" [flags]
 ```
+=======
+İstemci demo modunu kapatır; API anahtarı, model ve OpenAI-uyumlu base URL istek gövdesinde
+(`apiKey`, `model`, `baseUrl`) gönderilir. Anahtar yalnızca istek süresince kullanılır;
+diske yazılmaz, loglanmaz ve pakete konmaz.
+
+## Arayüz sözleşmesi (`FRONTEND_SPEC.md`)
+
+Studio arayüzü bu depoda kod olarak bulunmaz; sözleşmesi kök dizindeki
+[`FRONTEND_SPEC.md`](FRONTEND_SPEC.md) dosyasındadır ve backend ona göre sabitlenmiştir:
+
+- **5 bölüm:** ürün özeti/akışlar, ekran + bileşen/etkileşim listesi, tasarım sistemi
+  (HEX palet, tipografi, dark/light, layout, responsive), tam API sözleşmesi, hata ve
+  yüklenme durumları.
+- **11 ekran/bileşen:** `IdeaComposer`, `ArchitectureCanvas` (Mermaid), `EntityTable`,
+  `ChatPanel`, `TaskBoard`, `MetricsGrid`, `ValidationPanel`, `ArtifactExplorer`,
+  `ReverseForm`, `SandboxPanel`, `SettingsDrawer`.
+- **Bağlandığı uçlar:** `GET /api/health|version|i18n|sandboxes|rea`,
+  `POST /api/preview|chat|generate|reverse|sandbox`.
+- Arayüz yeni bir uç nokta gerektirmez; sözleşme mevcut backend ile birebir eşleşir.
+
+Mimari sohbeti (`POST /api/chat`) doğal dil komutlarını (`Redis cache ekle`,
+`Order entity'sine status alanı koy`, `Mikroservislere böl`) deterministik olarak
+`ArchState`'e uygular; BYOK modunda LLM devreye girer, hata verirse deterministik motora
+düşer. Alan ekleme yalnızca açık alan ifadesi, tip belirten identifier veya
+camelCase/snake_case identifier ile tetiklenir; "ekle" geçen her cümle alan sayılmaz.
+Mikroservis bölme yalnızca `mikroservis`/`microservices` ya da servis kelimesi +
+`böl|split|ayır` ile çalışır.
+
+## Nx çalışma alanı
+
+Depo, Nx 24 üzerinde pnpm workspace olarak yapılandırılmıştır. Her paket kendi
+`project.json` (`typecheck`, varsa `test` hedefleri) ve `tsconfig.json` dosyasına sahiptir;
+ortak derleyici ayarları `tsconfig.base.json` içindedir.
+
+| Proje | Rol |
+|---|---|
+| `core` | state, diff, i18n, tokenizer, metrikler, task packet |
+| `generators` | OpenAPI / Prisma / AsyncAPI / Mermaid / doküman üreticileri |
+| `validators` | deterministik doğrulama + self-heal |
+| `packager` | stream ZIP, metrikler, manifest, OpenCode ajanları |
+| `app` | pipeline, sohbet, web arama, HTTP sunucusu, CLI |
+| `reverse` | `repoToState` + morluto/rea köprüsü |
+| `sandbox` | çoklu sandbox sürücüleri |
+| `mcp` | MCP araçları + stdio sunucusu |
+| `nx-plugin` | yerel Nx generator'ları (bkz. aşağıdaki bölüm) |
+
+```bash
+pnpm test                      # nx run-many -t test (önbellekli)
+pnpm typecheck                 # nx run-many -t typecheck
+pnpm build                     # typecheck + test
+pnpm affected                  # nx affected -t typecheck test (defaultBase: main)
+pnpm nx graph --host 127.0.0.1 --port 4211   # canlı proje grafiği
+pnpm nx graph --file=graph.html              # statik grafik çıktısı
+pnpm nx show projects          # proje listesi
+pnpm nx run app:dev            # tek proje hedefi
+```
+
+`nx.json` içinde `useDaemonProcess: false` (CI/konteyner dostu), `analytics: false` ve
+`test`/`typecheck` hedefleri için `cache: true` ayarlıdır. Görev çıktıları `.nx/` altında
+tutulur ve bu dizin git'e girmez.
+
+Paketler birbirini göreli yolla (`../../core/src/state`) import ettiği için Nx bağımlılık
+kenarlarını kendiliğinden çıkarmaz; gerçek bağımlılıklar her `project.json` içindeki
+`implicitDependencies` alanında bildirilir ve `nx graph` haritası bu kenarları gösterir.
+
+### Yerel Nx generator'ı
+
+`packages/nx-plugin`, `@architect-studio/workspace-plugin` adıyla bir Nx plugin'idir
+(`generators.json` + `tsconfig.base.json` içindeki path eşlemesi). Yeni bir kütüphane
+paketini depo kurallarıyla (project.json hedefleri, tsconfig, kaynak, Vitest paketi)
+üretir:
+
+```bash
+pnpm nx g @architect-studio/workspace-plugin:package order-flow \
+  --description="Order flow orchestration"
+
+# Önizleme: hiçbir dosya yazılmaz
+pnpm nx g @architect-studio/workspace-plugin:package order-flow --dry-run
+```
+
+Üretilen dosyalar: `packages/<ad>/project.json`, `packages/<ad>/tsconfig.json`,
+`packages/<ad>/src/index.ts`, `packages/<ad>/tests/<ad>.test.ts`. Geçersiz ad (kebab-case
+değil) ve var olan paket adı reddedilir.
+>>>>>>> backup/pre-edges-merge
 
 ### `architect init`
 
@@ -278,8 +388,15 @@ leaves a note to add the server from the MCP screen.
 
 ### `architect doctor`
 
+<<<<<<< HEAD
 Compares the saved architecture (`.architect/state.json`) with the repository as it is
 today:
+=======
+`node_modules`, `.git`, `dist`, `build`, `out`, `coverage`, `vendor`, `target` gibi dizinler
+ve 512 KB üstü dosyalar atlanır. Sonuç `validateState` ile doğrulanır ve doğrudan
+paketlenebilir. CLI: `--reverse <dir>`, API: `POST /api/reverse`, arayüz: `ReverseForm`
+(`FRONTEND_SPEC.md` §2.2).
+>>>>>>> backup/pre-edges-merge
 
 ```bash
 pnpm architect doctor .                  # human-readable report
@@ -289,6 +406,7 @@ pnpm architect doctor . --state out/state.json
 pnpm architect doctor . --write          # write today's repo state to .architect/state.json
 ```
 
+<<<<<<< HEAD
 Drift types: `node`, `edge`, `entity`, `field`, `decision` × `added|removed|updated`. A
 missing or corrupt state file exits **2**, a clean comparison **0**, and with
 `--fail-on-drift` drift exits **1**. `validateState` errors are reported too. Limit:
@@ -297,6 +415,26 @@ structural and the report says so. The typical flow is `doctor --write` → edit
 `doctor --fail-on-drift`.
 
 ### `architect projects`
+=======
+`--use-rea` (API'de `useRea: true`, MCP'de `useRea`) [`morluto/rea`](https://github.com/morluto/rea)
+ile köprü kurar:
+
+- `rea` veya `rea-agents` PATH'te varsa `rea analyze-javascript-application <path> --json`
+  (gerekirse `rea analyze` / `rea inspect`) çalıştırılır; stdout 54 KB'lık bir
+  `--filter-output` projeksiyonundan geçirilir (tam zarf ~34 MB), REA'nın
+  `normalized_result` dokümanı modül/asset/paket/endpoint/Electron bulgularına çevrilir.
+- Kurulu değilse yerleşik analizör devreye girer: dosya imzaları (ELF/PE/Mach-O/WASM/SQLite),
+  Electron `.asar` başlığı, minified bundle imzaları, `.env.example` anahtar adları (değerler
+  okunmaz), Dockerfile taban tabanı ve dış endpoint'ler. Bulgular aynı `evidence` şemasındadır,
+  böylece alt katman hangi motorun çalıştığını bilmek zorunda kalmaz.
+- Belirli bir kurulumu işaret etmek için `ARCHITECT_REA_BIN=/path/to/rea` kullan.
+  `rea-agents` launcher'ı Node `^22.23.4 || ^24.22.1 || >=26.12.1` ister.
+- REA bulguları `mergeReaFindings` ile `ArchState`'e katılır: veritabanı, kuyruk ve dış servis
+  düğümleri kanıt yollarıyla (`props.evidence`) eklenir; mevcut adlar tekrar eklenmez.
+- Yanıtta motor `rea.engine` (`rea` | `rea-agents` | `static`), `rea.findings`,
+  `rea.scannedArtifacts` ve `rea.warnings` (REA sınırlamaları) döner. `GET /api/rea`
+  yalnızca algılama sonucunu verir.
+>>>>>>> backup/pre-edges-merge
 
 See [Projects and revisions](#projects-and-revisions-sqlite).
 
@@ -371,10 +509,18 @@ target so a downstream agent does not mix managers.
 | POST | `/api/projects/{id}/restore/{revisionId}` | Restores a revision as a new revision |
 | POST | `/api/sandbox` | Verifies the package in the selected sandbox |
 
+<<<<<<< HEAD
 Shared body fields: `idea` **or** `state`, `demo`, `apiKey`, `baseUrl`, `model`,
 `packageManager`, `testRunner`, `locale`, `sandbox`, `webSearch`. Request bodies are
 limited to 256 KB; write endpoints are protected by a per-IP per-minute budget
 (`RATE_LIMIT_PER_MIN`, default 120).
+=======
+`auto` sırası: `bwrap → podman → docker → firejail → systemd-run → temp-dir`. Kurulu
+olmayan bir sürücü açıkça seçilirse net hata döner; `fallback` etkinse `temp-dir`'e düşer.
+CLI `--sandbox <tür>` / `--sandbox-command <cmd>`, API `POST /api/sandbox` ve arayüzdeki
+`SandboxPanel` aynı sürücüleri kullanır. `GET /api/sandboxes` kurulu motorları ve
+sürümlerini listeler.
+>>>>>>> backup/pre-edges-merge
 
 | Status | Meaning |
 |---|---|
@@ -600,6 +746,7 @@ reports itself unavailable instead of stalling the request or the test run.
 pnpm mcp
 ```
 
+<<<<<<< HEAD
 ```mermaid
 sequenceDiagram
     participant A as Coding agent / scanner
@@ -610,6 +757,63 @@ sequenceDiagram
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
     M-->>A: package summary + paths
+=======
+Dört araç stdio üzerinden sunulur: `architect_generate`, `architect_preview`,
+`architect_validate`, `architect_reverse_engineer` (`useRea: true` ile morluto/rea köprüsü).
+Claude Code, Cursor, OpenCode ve Freebuff yapılandırma örnekleri: [`docs/mcp.md`](docs/mcp.md).
+
+## Web araması
+
+`ideaToState`'ten önce opsiyonel bir arama katmanı çalışır. Sağlayıcı `auto` iken
+`TAVILY_API_KEY` veya `BRAVE_API_KEY` varsa o servis, yoksa anahtarsız DuckDuckGo
+instant-answer API'si kullanılır. Sonuçlar 4.000 karakterle sınırlı bir bağlam bloğu
+olarak prompt'a eklenir. CLI `--web-search --search-provider <auto|tavily|brave|duckduckgo>`,
+API gövdesinde `webSearch: true`, arayüzde `SettingsDrawer`/`IdeaComposer` anahtarı
+(`FRONTEND_SPEC.md` §2.2).
+
+## HTTP API
+
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/api/health` | `{ ok, version }` |
+| GET | `/api/version` | Sürüm, tokenizer ve diller |
+| GET | `/api/i18n?locale=tr` | Mesaj kataloğu |
+| GET | `/api/sandboxes` | Algılanan sandbox sürücüleri |
+| POST | `/api/preview` | State + diyagram + dosyalar + görevler + metrikler + doğrulama |
+| POST | `/api/generate` | ZIP (`application/zip`, `Content-Length` akıştan ölçülür) |
+| GET | `/api/rea` | `rea` / `rea-agents` algılama sonucu (sürüm, mod) |
+| POST | `/api/chat` | `{ state, message }` → güncel state, diyagram, dosyalar, değişiklik listesi |
+| POST | `/api/reverse` | `{ path, useRea? }` → `ArchState`, bulgular, özet, REA raporu |
+| POST | `/api/sandbox` | Paketi seçilen sandbox'ta doğrular |
+
+Ortak gövde alanları: `idea` **veya** `state`, `demo`, `apiKey`, `baseUrl`, `model`,
+`packageManager`, `testRunner`, `locale`, `sandbox`, `webSearch`. İstek gövdesi 256 KB ile
+sınırlıdır; yazma uçları IP başına dakikalık bütçeyle korunur (`RATE_LIMIT_PER_MIN`,
+varsayılan 120). Hata kodları: `400` geçersiz girdi/state/path/sandbox, `413` gövde çok
+büyük, `429` rate limit, `502` LLM sağlayıcı hatası.
+
+## CLI
+
+```bash
+# Demo paket
+pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo
+
+# Mevcut state'ten paket + dizine aç
+pnpm generate -- --json examples/architecture.json --out out/package.zip --extract out/package
+
+# Tersine mühendislik + sandbox doğrulaması
+pnpm generate -- --reverse ../my-project --use-rea --sandbox auto --out out/reverse.zip
+
+# Türkçe çıktı + canlı web araması
+pnpm generate -- --idea "..." --demo --locale tr --web-search --search-provider auto
+
+# BYOK + hedef runtime
+pnpm generate -- --idea "..." --api-key sk-... --model gpt-4o-mini \
+  --package-manager npm --test-runner jest
+
+# Sadece önizleme (ZIP yazmaz)
+pnpm generate -- --json examples/architecture.json --preview
+>>>>>>> backup/pre-edges-merge
 ```
 
 Four tools are exposed over stdio. `pnpm mcp` starts the server directly with `tsx`; no
@@ -1021,6 +1225,7 @@ Token counts use a real BPE tokenizer (`gpt-tokenizer`).
 
 ## Documentation and design
 
+<<<<<<< HEAD
 | Resource | What it covers |
 |---|---|
 | [`docs/`](docs/README.md) | the full documentation map |
@@ -1037,3 +1242,52 @@ Token counts use a real BPE tokenizer (`gpt-tokenizer`).
 Apache License 2.0 — see [`LICENSE`](LICENSE). Copyright 2026 Architect Studio
 contributors. The license grants a patent license (section 3) and requires modified files to
 carry prominent change notices (section 4b).
+=======
+```bash
+pnpm test        # nx run-many -t test — 151 test, 17 dosya, 8 paket
+pnpm typecheck   # nx run-many -t typecheck — 9 proje
+pnpm build       # typecheck + test
+```
+
+Kapsam: core/state/diff/task-packet, 8 dilli i18n, generator'lar, doğrulayıcılar, packager,
+stream ZIP bellek profili, 54 düğümlü stres + fuzz + eşzamanlı indirme, HTTP API, tersine
+mühendislik (REA zarfı + sahte CLI), sohbet niyetleri, sandbox sürücüleri, web arama ve MCP
+araçları. `nx-plugin` generator'ı `nx g ... --dry-run` ve gerçek üretim + `tsc`/Vitest ile
+elle doğrulanır.
+
+## Docker
+
+```bash
+docker build -t architect-studio .
+docker run --rm -p 3000:3000 --env-file .env.example architect-studio
+```
+
+`/api/health` üzerinden healthcheck tanımlıdır. Sandbox konteynerleri için Docker/Podman
+soketinin konteynere verilmesi gerekir; `temp-dir` ve `bwrap` bu gereksinimi duymaz.
+
+## CI
+
+`.github/workflows/ci.yml`: pnpm + Node 22 ile `typecheck`, `test` ve Docker image build.
+
+## Bilinçli sınırlar
+
+- Kimlik doğrulama, kullanıcı/oturum ve kalıcılık yoktur; sunucu tek süreç ve in-memory'dir.
+- **Arayüz kodü yoktur:** `web/*` silindi, yerine `FRONTEND_SPEC.md` sözleşmesi geçti;
+  `GET /` bu depoda `500` döner, tüm `/api/*` uçları çalışır.
+- Görev metinleri node türüne göre şablonlanır; LLM yalnızca state üretir.
+- Kabul kriterleri üretilir, hedef kod tabanında çalıştırılmaz.
+- Sandbox, komut çalıştırma izolasyonu sağlar; `podman`/`docker` imajının önceden
+  çekilmiş olması gerekir.
+- Tarayıcı E2E (Playwright) yoktur; indirme akışı HTTP seviyesinde test edilir.
+- Web araması `auto` modunda anahtarsız DuckDuckGo'ya düşer; sonuç kalitesi sağlayıcıya bağlıdır.
+- `rea` CLI'ı Node `^22.23.4 || ^24.22.1 || >=26.12.1` ister; daha eski Node'da köprü
+  yerleşik analizöre düşer (`rea.engine: "static"`).
+
+## Tasarım ve plan
+
+- `FRONTEND_SPEC.md` — Studio arayüzü sözleşmesi (ekranlar, tasarım sistemi, API, hata durumları)
+- `docs/superpowers/specs/2026-11-22-agent-package-design.md`
+- `docs/superpowers/plans/2026-11-22-usable-mvp.md`
+- `docs/mcp.md` — MCP araçları ve istemci yapılandırmaları
+- `PROJECT-SUMMARY.md` — geliştirici devir notu
+>>>>>>> backup/pre-edges-merge

@@ -7,6 +7,7 @@ out/
 .env.*
 !.env.example
 coverage/
+<<<<<<< HEAD
 site/
 .nx/
 .mail-out/
@@ -15,3 +16,6 @@ backups/
 .architect/*.db
 .architect/*.db-wal
 .architect/*.db-shm
+=======
+.nx/
+>>>>>>> backup/pre-edges-merge
