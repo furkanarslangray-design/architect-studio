@@ -45,6 +45,8 @@ export { createGate } from "./gate";
 export type { Gate, GateOptions } from "./gate";
 
 export { POLAR_EVENT_NAMES, createMeter, createPolarIngest, meterFromEnv } from "./meter";
+
+export { BILLING_DISABLED_BODY, billingEnabled } from "./switch";
 export type { Meter, MeterEvent, MeterIngest, MeterOptions } from "./meter";
 
 export const PACKAGE_NAME = "billing" as const;

@@ -44,7 +44,12 @@ beforeAll(async () => {
   store = createMemoryBillingStore();
   store.seedUser(USER);
   const billing = createBillingFromEnv(
-    { POLAR_WEBHOOK_SECRET: WEBHOOK_SECRET, POLAR_PRODUCT_PRO: "prod_pro", POLAR_PRODUCT_TEAM: "prod_team" },
+    {
+      BILLING_ENABLED: "true",
+      POLAR_WEBHOOK_SECRET: WEBHOOK_SECRET,
+      POLAR_PRODUCT_PRO: "prod_pro",
+      POLAR_PRODUCT_TEAM: "prod_team",
+    },
     { store },
   );
   server = createServer({ rateLimitPerMinute: 0, billing });
@@ -97,6 +102,40 @@ describe("POST /api/webhooks/polar", () => {
     const response = await post(huge, signPolarWebhook({ secret: WEBHOOK_SECRET, id: "evt_big", body: huge }));
     expect(response.status).toBe(413);
     expect(await response.json()).toMatchObject({ code: "payload_too_large" });
+  });
+
+  it("refuses every delivery while the payment path is off, before the signature", async () => {
+    // The secret is configured, so only the master switch can close the route.
+    const closedStore = createMemoryBillingStore();
+    closedStore.seedUser(USER);
+    const closed = createServer({
+      rateLimitPerMinute: 0,
+      billing: createBillingFromEnv(
+        { POLAR_WEBHOOK_SECRET: WEBHOOK_SECRET, POLAR_PRODUCT_PRO: "prod_pro" },
+        { store: closedStore },
+      ),
+    });
+    await new Promise<void>((resolve) => closed.listen(0, "127.0.0.1", () => resolve()));
+    const closedUrl = `http://127.0.0.1:${(closed.address() as AddressInfo).port}`;
+    try {
+      const raw = payload("subscription.active", "evt_http_closed");
+      // Signed, correct and still refused: the signature is never even read.
+      const response = await fetch(`${closedUrl}/api/webhooks/polar`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...signPolarWebhook({ secret: WEBHOOK_SECRET, id: "evt_http_closed", body: raw }),
+        },
+        body: raw,
+      });
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ error: "billing_disabled", code: "billing_disabled" });
+      expect(closedStore.get(USER)?.plan).toBe("free");
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        closed.close((error) => (error ? reject(error) : resolve())),
+      );
+    }
   });
 
   it("answers 503 when no webhook secret is configured", async () => {

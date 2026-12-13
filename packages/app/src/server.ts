@@ -60,7 +60,13 @@ import { PASSWORD_MIN_LENGTH, createAccountService, type AccountService } from "
 import { createApiKeyRegistry } from "./api-keys";
 import { createAuthenticator, postgresTenantId, type AuthContext } from "./auth";
 import { createAuthStoreFromEnv } from "./auth-store";
-import { MAX_DEVICE_ID_LENGTH, TRIAL_DAYS, createBillingFromEnv, type BillingSetup } from "./billing";
+import {
+  BILLING_DISABLED_BODY,
+  MAX_DEVICE_ID_LENGTH,
+  TRIAL_DAYS,
+  createBillingFromEnv,
+  type BillingSetup,
+} from "./billing";
 import { gateMessage, paymentRequiredBody, type ToolName } from "./billing";
 import { assertNoEphemeralFallback, assertProductionReady, isProduction } from "./config";
 import {
@@ -608,11 +614,14 @@ export function createServer(options: ServerOptions = {}) {
         throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
       }
 
-      // Public: Polar signs the body instead of presenting a bearer token.
+      // Public: the provider signs the body instead of presenting a bearer token.
       if (pathname === "/api/webhooks/polar") {
         if (request.method !== "POST") {
           throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
         }
+        // Closed before the signature check: with the payment path off there is
+        // nothing to verify and nothing to apply, so no signed body is read.
+        if (!billing.enabled) throw new HttpError(503, BILLING_DISABLED_BODY);
         // Money enters here: one address cannot hammer the door, even with
         // garbage signatures. The key names the route so it never shares a
         // window with ordinary API writes.
@@ -625,6 +634,27 @@ export function createServer(options: ServerOptions = {}) {
         const raw = await readRawBody(request);
         const result = await handle(raw, request.headers);
         sendJson(response, result.status, result.body);
+        return;
+      }
+
+      /**
+       * The provider's hosted checkout page. This is the only route that hands
+       * out a payment link, so it is the one place the master switch has to
+       * answer for: with billing off it refuses instead of redirecting.
+       */
+      if (pathname === "/api/billing/checkout") {
+        if (request.method !== "POST") {
+          throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
+        }
+        if (!billing.enabled) throw new HttpError(503, BILLING_DISABLED_BODY);
+        const checkoutUrl = billing.checkoutUrl;
+        if (!checkoutUrl) {
+          throw new HttpError(503, {
+            message: "No checkout URL is configured",
+            code: "checkout_unavailable",
+          });
+        }
+        sendJson(response, 200, { checkoutUrl });
         return;
       }
 
