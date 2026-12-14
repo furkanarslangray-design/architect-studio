@@ -19,3 +19,5 @@ packages/cli/*.tgz
 .architect/*.db
 .architect/*.db-wal
 .architect/*.db-shm
+# Capture mode of the transactional mail sender; tests and `pnpm dev` write here.
+.mail-out/
