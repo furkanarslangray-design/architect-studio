@@ -62,14 +62,18 @@ Masaüstünde dört bölge ve bir durum çubuğu vardır. Referans çerçeve 144
 
 **Sol düğüm paleti (node palette), 240 px.** Üstte düğüm türleri, altında katman listesi.
 
-| Düğüm türü | `kind` değeri | Renk |
-| --- | --- | --- |
-| Servis (service) | `service` | vurgu `#6EA8FE` |
-| Veritabanı (database) | `database` | yeşil `#4ADE80` |
-| Kuyruk (queue) | `queue` | amber `#FBBF24` |
-| Geçit (gateway) | `gateway` | mor `#A78BFA` |
-| İşçi (worker) | `worker` | camgöbeği `#22D3EE` |
-| Önbellek (cache) | `cache` | soluk metin `#8A97A8` |
+Durum şeması yalnız beş tür kabul eder (`packages/core/src/state.ts`): `service`, `database`,
+`queue`, `external`, `ui`. Paletin fazladan şekilleri bu türlerin üstünde bir `props.role`
+değeridir; böylece her çizim sunucunun şemasından geçer.
+
+| Düğüm türü | `kind` | `props.role` | Renk |
+| --- | --- | --- | --- |
+| Servis (service) | `service` | — | vurgu `#6EA8FE` |
+| Veritabanı (database) | `database` | — | yeşil `#4ADE80` |
+| Kuyruk (queue) | `queue` | — | amber `#FBBF24` |
+| Geçit (gateway) | `service` | `gateway` | mor `#A78BFA` |
+| İşçi (worker) | `service` | `worker` | camgöbeği `#22D3EE` |
+| Önbellek (cache) | `database` | `cache` | soluk metin `#8A97A8` |
 
 Katman listesi tuvaldeki düğümleri `state.nodes` sırasıyla gösterir; bir satıra tıklamak o düğümü
 seçer ve tuvali o düğüme kaydırır.
@@ -201,8 +205,9 @@ ve `Retry-After` (saniye). Oturum çereziyle yapılan her yazma `X-CSRF-Token` b
 altta toast olarak gösterilir. `chat.source` `deterministic` ya da `llm`'dir.
 
 - Mimari modeli `archStateSchema`'dır: `version`, `nodes[{id, kind, name, props}]`,
-  `edges[{id, from, to, protocol}]`, `decisions[]`, `entities[]`. Tuval yalnızca `nodes` ve `edges`
-  çizer; `entities` ve `decisions` inspector'ın alt sekmelerinde listelenir.
+  `edges[{id, from, to, protocol}]`, `decisions[]`, `entities[]`. `kind` beş değerden biridir ve
+  `protocol` `http`, `grpc`, `event` ya da `sql` olur. Tuval yalnızca `nodes` ve `edges` çizer;
+  `entities` ve `decisions` inspector'ın alt sekmelerinde listelenir.
 - `400 invalid_state` şema hatası, `400 empty_message` boş komut, `402 payment_required` kota.
 - `stateWarnings` bir uyarı bandıdır, hata değildir: eski sürümden taşınan state uyarıyla açılır.
 
