@@ -1,15 +1,16 @@
-# PROJECT-SUMMARY — AI Principal Architect (v2.4.0)
+# PROJECT-SUMMARY — AI Principal Architect (v2.6.0)
 
-Yeni geliştirici devir teslim notu. Son güncelleme: 2026-11-29.
+Yeni geliştirici devir teslim notu. Son güncelleme: 2026-12-14.
 
 ## 1. Proje nerede?
 
 **Klasör:** `/home/furkanarslangray/architect-studio` (bu çalışma kopyasında worktree)
 **Branch:** `mvp` / `main` (çalışma dalı `freebuff/frontend-temizleme-ve-frontend-spec-olu-turma`)
-**Durum:** v2.4.0 — Nx monorepo, sohbet motoru, morluto/rea köprüsü, MCP güvenlik
-sertleştirmesi ve sınırlı önbellekler tamamlandı; `architect init`, `/api/reverse`
-güvenlik sınırları ve sözleşme testleri eklendi; test/typecheck yeşil. Web arayüzü
-kaldırıldı: depo bir MCP sunucusu, HTTP API ve CLI olarak çalışır.
+**Durum:** v2.6.0 — Nx monorepo (13 proje), sohbet motoru, morluto/rea köprüsü, MCP
+güvenlik sertleştirmesi, sınırlı önbellekler, hesaplar, beş planlı kota modeli, Polar
+ödeme yolu, kiracı izolasyonu, sandbox sınırları ve tuval arayüzü tamamlandı. Depo bir MCP
+sunucusu, HTTP API, CLI ve `/canvas` tuval sayfası olarak çalışır; hukuki metinler
+[`legal/`](../../legal/README.md) altındadır. test/typecheck/check:links yeşil.
 
 ```bash
 pnpm install
@@ -279,6 +280,31 @@ idea / ArchState / repository
 - Sonuç (391 dosyalık fixture): soğuk **110,5 → 52,9 ms**, sıcak **18,7 → 5,8 ms**, sıcak
   yolda dosya okuması **12 → 0**, heap **10–14 MB → 11–13 MB**.
 
+## v2.6.0'da eklenenler (2026-12-14)
+
+- **Tuval (P0.10):** `packages/app/src/canvas-page.ts` tek HTML belgesini dizede tutar;
+  `/canvas`, `/workspace`, `/workspace/{id}` ve `/workspace/{id}/uret` onu sunar. React yok,
+  derleme adımı yok; durum `localStorage`'da durur çünkü revizyon listesi `state` taşımaz.
+- **Önizleme ve üretim akışı:** `POST /api/preview` özeti ayrı panelde; `POST /api/generate`
+  ZIP'i, `POST /api/sandbox` gerçek `stdout`, `stderr` ve `exitCode`'u verir. `402` ve `503`
+  bantları; sahte yanıt yok.
+- **Ödeme yolu (P0.4):** `POST /api/billing/checkout`, imzası süreç içinde doğrulanan
+  `POST /api/webhooks/polar`, tekrar oynatmaya dayanıklı işleme; `BILLING_ENABLED` kapalıyken
+  `503 billing_disabled`.
+- **API anahtarları (P0.7'nin anahtar yarısı):** `/api/keys` ile `arch_live_*` oluşturma,
+  listeleme (önek) ve iptal.
+- **Kiracı izolasyonu (S2):** hesap kendi projelerine, revizyonlarına, anahtarlarına ve
+  kullanımına sahiptir; başkasının kimliği `403 forbidden`, bilinmeyen kimlik `404`.
+  Postgres'te beş tabloda `user_id` + satır düzeyi güvenlik (`0006_tenant_isolation.sql`).
+- **Prompt injection (S3):** web sonuçları tek `<untrusted web results>` bloğunda, her satır
+  `source_url` + `retrieved_at` taşır; talimat benzeri satırlar `[flagged]` ile işaretlenir.
+- **Sandbox sınırları (S4):** 30 sn bütçe süreç grubunu sonlandırır, çıktı 256 KiB'te durur,
+  `bwrap` `--noroot --caps.drop=all --seccomp` ile çalışır, API anahtarı alt sürece geçmez.
+- **Hukuki metinler:** `legal/` altında dört metin (TR + EN) ve `legal/README.md`;
+  doldurulacak alanlar `⟨DOLDUR⟩` olarak işaretli.
+- **Kredi defteri yoktur:** kotalar aylık sayaçtır (`packages/billing/src/plans.ts`); bakiye
+  ucu ve kredi rezervasyonu bu sürümde yok.
+
 ## 5. Nx monorepo
 
 - `nx.json`: `defaultBase: main`, `useDaemonProcess: false`, `namedInputs`
@@ -289,8 +315,8 @@ idea / ArchState / repository
   `project.json` içindeki `implicitDependencies` ile bildirilir: app → core, generators,
   packager, reverse, sandbox, validators; packager → core, generators, validators;
   mcp → app, core, generators, packager, reverse, validators; generators/reverse → core.
-- 9 proje: `core`, `generators`, `validators`, `packager`, `app`, `reverse`, `sandbox`,
-  `mcp`, `nx-plugin`. Her biri kendi `project.json` (`typecheck`, çoğunda `test`) ve
+- 13 proje: `core`, `generators`, `validators`, `packager`, `app`, `reverse`, `sandbox`,
+  `mcp`, `billing`, `db`, `cloud`, `test-utils`, `nx-plugin`. Her biri kendi `project.json` (`typecheck`, çoğunda `test`) ve
   `tsconfig.json` dosyasına sahip; hedefler `nx:run-commands` ile `tsc`/`vitest` çağırır.
 - Kök script'ler Nx'e bağlı: `dev`/`start` → `nx run app:*`, `test`/`typecheck` →
   `nx run-many`, `build` → `run-many -t typecheck test`, `affected` → `nx affected`.
@@ -330,6 +356,11 @@ architect-studio/
    ├─ reverse/     # repoToState + rea.ts (morluto/rea köprüsü)
    ├─ sandbox/     # çoklu sandbox sürücüleri
    ├─ mcp/         # MCP araçları + stdio sunucusu
+   ├─ billing/     # beş plan, kota/hak ediş, deneme, Polar webhook'ları
+   ├─ db/          # Drizzle şeması, Postgres depoları, kiracı satırları, API anahtarları
+   ├─ cloud/       # S3 / R2 nesne deposu + presigned indirme
+   ├─ cli/         # yayınlanan archstudio paketi
+   ├─ test-utils/  # paylaşılan test fixture'ları
    └─ nx-plugin/   # yerel Nx plugin + package generator'ı
 ```
 
@@ -337,7 +368,7 @@ architect-studio/
 
 | Kontrol | Sonuç |
 |---|---|
-| `pnpm test` | 8 proje, 45 dosya, 358/358 test geçti |
+| `pnpm test` | 91 dosya, 634 test: 625 geçti, 9 atlandı (2026-12-14; `pnpm exec vitest run`) |
 | Deterministik ZIP | 5 test: iki koşu aynı hash/bayt, sabit tarih+mod, store/deflate, `REPRODUCIBLE=1` |
 | `doctor --write` | 5 test: state oluşturma, tazeleme, bozuk JSON/şema onarımı, özel `--state` yolu |
 | `architect doctor` | 15 test: temiz repo, eklenen düğüm/alan, silinen entity/alan, bozuk state, çıkış 0/1/2, `--json` |
@@ -351,7 +382,7 @@ architect-studio/
 | Artımlı reverse | 391 dosyalık fixture cold 104,9 ms → warm medyan 16,3 ms (**6,4x**); depo 60,3 → 9,5 ms (6,3x); manifest düzenlenince `cacheHit: false` |
 | SSE iş akışı | `POST /api/reverse/jobs` → `scan/rea/merge/validate/done`; `GET .../events` `text/event-stream`; geç bağlanma geçmişi alır |
 | Docker imajı | `node:24-alpine`, `HOST=0.0.0.0`, `REVERSE_ROOTS=/workspace` — imaj build edilmedi, yalnızca dosya düzeyinde değişti |
-| `pnpm typecheck` | 9 proje temiz |
+| `pnpm typecheck` | 13 proje temiz |
 | `pnpm install` | temiz (allowBuilds ile ignored-build uyarısı yok) |
 | Stream ZIP bellek profili | 24 MB paket, canlı heap < yükün ½'si, chunk < 4 MB |
 | 54 düğümlü mimari | süre bütçesi içinde, 20 eşzamanlı önizleme, fuzz/E2E indirme |
@@ -405,7 +436,7 @@ sandbox 12, mcp 21 — toplam **358 test, 45 dosya**.
 ## 9. Yeni geliştirici için ilk adımlar
 
 1. `pnpm test && pnpm typecheck` (Nx önbelleği ile hızlı).
-2. `pnpm nx graph` ile 9 projenin bağımlılık haritasını gör.
+2. `pnpm nx graph` ile 13 projenin bağımlılık haritasını gör.
 3. `pnpm dev`; `curl -s localhost:3000/api/health` ve `POST /api/preview` ile API'yi dene.
 4. `docs/mcp.md` ile MCP istemcisini bağla; dört aracı gerçek bir istemciden dene.
 5. `pnpm nx g @architect-studio/workspace-plugin:package <ad> --dry-run` ile yeni paket

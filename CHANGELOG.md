@@ -5,6 +5,67 @@ All notable changes to this project are documented here. The format follows
 semantic versioning. The `## [x.y.z]` section for a tag's version is the body
 the release workflow publishes for that tag, so it must stay self-contained.
 
+## [2.6.0] - 2026-12-14
+
+The canvas ships, and the hosted path gains the isolation and the limits it was
+missing. Quotas stay monthly counters: there is no credit ledger in this release.
+
+### Added
+
+- **Canvas** (P0.10): `GET /canvas` and `/workspace...` serve one HTML document
+  from `packages/app/src/canvas-page.ts`, with no build step and no React
+  project. It draws the node palette, the canvas, the inspector and a status
+  bar, saves through `POST /api/projects/{id}/revisions`, and keeps the draft in
+  `localStorage` because the revision list carries no state.
+- **Preview and Generate on the canvas**: Preview calls `POST /api/preview` and
+  shows the summary in its own panel; Generate calls `POST /api/generate` for the
+  ZIP and then `POST /api/sandbox` for the real `stdout`, `stderr` and
+  `exitCode`, step by step. A `402` opens the quota banner, a `503` the
+  `billing_disabled` banner. Every request is real; nothing is stubbed.
+- **Tenant isolation** (S2): accounts own their projects, revisions, keys and
+  usage. Another account's project id answers `403 forbidden` and an unknown id
+  `404`. The SQLite store gets a per-user view, and the Postgres schema carries
+  `user_id` on five tables with row-level security from migration
+  `0006_tenant_isolation.sql`.
+- **Prompt-injection hardening** (S3): scanned web results enter the prompt in
+  one `<untrusted web results>` block, each line carrying `source_url` and
+  `retrieved_at`; instruction-like lines are tagged `[flagged]` rather than
+  dropped, and an external node without a source is written into the note.
+- **Sandbox limits** (S4): a 30 s default budget kills the whole process group,
+  captured output stops at 256 KiB, the `bwrap` driver runs with `--noroot`,
+  `--caps.drop=all` and `--seccomp`, and no API key reaches the child process.
+- **Paid path** (P0.4): `POST /api/billing/checkout`, the Polar webhook with an
+  in-process signature check and idempotent replay, and `503 billing_disabled`
+  while `BILLING_ENABLED` is not `true`.
+- **Hosted MCP keys** (P0.7, keys half): `GET/POST /api/keys` and
+  `DELETE /api/keys/{id}` for `arch_live_*` tokens, listed by prefix and shown in
+  full once.
+- **Legal texts**: `legal/terms-of-service.{tr,en}.md` and
+  `legal/privacy-notice.{tr,en}.md`, adapted from the Common Paper Terms of
+  Service and Cloud Service Agreement (CC BY 4.0) and the Automattic legalmattic
+  privacy policy (CC BY-SA 4.0), with the KVKK article 10 and 11 elements and
+  the GDPR article 13 and 15-22 elements. Fields that only the owner can fill
+  are marked `⟨DOLDUR⟩` and listed in `legal/README.md`.
+- **gitleaks exception**: `.gitleaks.toml` now allows one revoked Polar token at
+  `.env.example:26` in commit `0a3edfd` only, under the `generic-api-key` rule
+  only. The key was revoked on 2026-12-14 and the history is not rewritten.
+
+### Changed
+
+- **Documentation**: both READMEs describe the canvas, the hosted endpoints, the
+  legal texts and the real test numbers; the plan tables mark P0.4, P0.10, S2,
+  S3 and S4 as done.
+- **Package metadata**: `packages/billing`, `packages/db`, `packages/cloud`,
+  `packages/cli` and `packages/test-utils` are part of the Nx workspace, so
+  `pnpm typecheck` now covers 13 projects.
+
+### Not in this release
+
+- **Credits**: there is no credit ledger, no balance and no reservation or
+  refund path. Quotas are the monthly counters in
+  `packages/billing/src/plans.ts`. The ledger half of P0.7 waits for a decision
+  on whether credits replace the counters.
+
 ## [2.5.0] - 2026-12-11
 
 Accounts, transactional email and the first security gates. The HTTP and MCP

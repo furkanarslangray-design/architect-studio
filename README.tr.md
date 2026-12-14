@@ -27,7 +27,7 @@ Architect Studio açık kaynak, BYOK öncelikli bir **mimari derleyicidir**. Bir
 `ArchState` JSON'unu veya mevcut bir depoyu kodlama ajanının inşa edebileceği bir pakete
 çevirir: mimari dokümanı, ADR'ler, OpenAPI/AsyncAPI/Prisma sözleşmeleri, Mermaid diyagramı,
 token bütçeli bağımsız görev paketleri ve deterministik, akışlı bir ZIP. Aynı boru hattı CLI,
-HTTP API ve MCP sunucusu olarak sunulur — birlikte gelen bir web arayüzü yoktur.
+HTTP API, MCP sunucusu ve `/canvas` adresinde birlikte gelen tuval sayfası olarak sunulur.
 
 ### Neden Architect Studio
 
@@ -37,6 +37,9 @@ HTTP API ve MCP sunucusu olarak sunulur — birlikte gelen bir web arayüzü yok
   bileşen dosyalarını okur; opsiyonel `morluto/rea` köprüsü ikili düzeyinde bulgular ekler.
 - **MCP öncelikli.** stdio ve Streamable HTTP üzerinden dört araç; Claude Code, Claude
   Desktop, Cursor, VS Code ve OpenCode aynı paketten inşa eder.
+- **Tuval kutuda gelir.** `pnpm start` `/canvas` adresini sunar: düğüm paleti, tuval,
+  inspector ve durum çubuğu; Önizleme ve Üret gerçek uçlara bağlıdır. Tek statik sayfa,
+  derlenecek ayrı bir uygulama yok.
 - **Deterministik ve doğrulanmış.** Sabit ZIP zaman damgası ve sıralaması, kararlı `sha256`,
   self-heal'li deterministik doğrulama ve opsiyonel sandbox doğrulaması.
 - **Yerel öncelikli, istendiğinde barındırılan.** Varsayılan loopback ve satıcı çağrısı yok;
@@ -57,6 +60,7 @@ npx archstudio --idea "Postgres, Redis events, React storefront" --demo --extrac
 git clone https://github.com/furkanarslangray-design/architect-studio.git && cd architect-studio && pnpm install
 pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extract out/package
 pnpm mcp                # aynı boru hattı, stdio üzerinden dört MCP aracı
+pnpm dev                # nx run app:dev → tuval: http://127.0.0.1:3000/canvas
 ```
 
 Demo modu API anahtarı istemez. Node 24.22.1 ve pnpm 12.21.0 [`.nvmrc`](.nvmrc) ile
@@ -80,6 +84,7 @@ Demo modu API anahtarı istemez. Node 24.22.1 ve pnpm 12.21.0 [`.nvmrc`](.nvmrc)
 | [`docs/security/`](docs/security/README.md) | tehdit modeli ve sır yönetimi |
 | [`docs/clients/`](docs/clients/README.md) | Claude Code, Claude Desktop, Cursor, VS Code |
 | [`docs/plan/`](docs/plan/README.md) | partiler, ilerleme günlüğü, yol haritası, görev playbook'ları, devir özeti ve bilinen konular |
+| [`legal/`](legal/README.md) | kullanım koşulları ve aydınlatma metni, Türkçe ve İngilizce |
 | [`CHANGELOG.md`](CHANGELOG.md) | ne çıktı |
 
 Aşağıdaki bölümler uzun rehberdir: boru hattı, CLI, HTTP API, tersine mühendislik,
@@ -221,7 +226,10 @@ uçları çalışır.
 | **Projeler** | SQLite tabanlı proje, revizyon ve paket geçmişi; WAL sayesinde birden çok süreç yazabilir. |
 | **MCP** | `architect_generate`, `architect_preview`, `architect_validate`, `architect_reverse_engineer`. |
 | **Web arama** | Tavily/Brave anahtarıyla veya anahtarsız DuckDuckGo fallback'iyle güncel referanslar. |
-| **Nx monorepo** | 9 proje, önbellekli `test`/`typecheck`, `nx graph` mimari haritası, yerel `package` generator'ı. |
+| **Tuval** | `/canvas` ve `/workspace/{id}/uret`: palet, tuval, inspector, durum çubuğu; Önizleme (`POST /api/preview`), Üret (`POST /api/generate` ardından `POST /api/sandbox`) ve `stdout`, `stderr`, `exitCode`; `402`/`503` bantları. |
+| **Kiracı izolasyonu** | Bir hesap kendi projelerine, revizyonlarına, anahtarlarına ve kullanımına sahiptir. Başka hesabın proje kimliği `403 forbidden`, bilinmeyen kimlik `404`. Barındırılan satırlar `user_id` taşır; Postgres satır düzeyi güvenliği `0006_tenant_isolation.sql` migrasyonuyla uygulanır. |
+| **Sandbox sınırları** | Varsayılan 30 sn bütçe süreç grubunu birlikte sonlandırır, toplanan çıktı 256 KiB'te durur, `bwrap` `--noroot --caps.drop=all --seccomp` ile çalışır ve API anahtarları alt sürece geçmez. |
+| **Nx monorepo** | 13 çalışma alanı projesi, önbellekli `test`/`typecheck`, `nx graph` mimari haritası, yerel `package` generator'ı. |
 
 ### Node sürümü ve rea launcher'ı
 
@@ -318,11 +326,19 @@ ajan yöneticileri karıştırmaz.
 | GET | `/` | API karşılama JSON'u (`name`, `version`, `mode`, `endpoints`) |
 | GET | `/api/health` | `{ ok, version }` |
 | GET | `/api/version` | Sürüm, tokenizer ve diller |
+| GET | `/canvas` | Tuval sayfası (tek HTML belgesi, derleme adımı yok) |
+| GET | `/workspace`, `/workspace/{id}`, `/workspace/{id}/uret` | Aynı sayfa: workspace listesi, tuval ve üretim ekranı |
 | GET | `/api/i18n?locale=tr` | Mesaj kataloğu |
 | GET | `/api/sandboxes` | Algılanan sandbox sürücüleri |
 | POST | `/api/preview` | State + diyagram + dosyalar + görevler + metrikler + doğrulama |
 | POST | `/api/generate` | ZIP (`application/zip`, `Content-Length` akıştan ölçülür) |
 | GET | `/api/rea` | `rea` / `rea-agents` algılama sonucu |
+| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Hesap ve oturum (`Set-Cookie`, yazmalarda CSRF belirteci) |
+| GET | `/api/me` | Hesap, plan, deneme ve kotalar (`{user, trial, quotas}`) |
+| POST | `/api/trial` | Denemeyi başlatır (`201`, `409 device_used`) |
+| POST | `/api/billing/checkout` | `{checkoutUrl}`; ödeme kapalıyken `503 billing_disabled` |
+| POST | `/api/webhooks/polar` | Polar webhook'u; imza süreç içinde doğrulanır |
+| GET/POST | `/api/keys`, `DELETE /api/keys/{id}` | `arch_live_*` API anahtarları: listele, bir kez oluştur, iptal et |
 | POST | `/api/chat` | `{ state, message }` → güncel state, diyagram, dosyalar, değişiklikler |
 | POST | `/api/reverse` | `{ path, useRea? }` → `ArchState`, bulgular, özet, REA raporu |
 | POST | `/api/reverse/jobs` | `/api/reverse` ile aynı gövde; `202 { jobId, status, events }` |
@@ -344,7 +360,9 @@ varsayılan 120).
 | Kod | Anlamı |
 |---|---|
 | `400` | Geçersiz girdi, state, yol veya sandbox (`path_not_allowed`, `invalid_name` dahil) |
-| `403` | `reverse_disabled` — ağa açık bağlanmada sınırsız reverse |
+| `401` | Oturum veya anahtar yok, ya da `invalid_credentials` |
+| `402` | `payment_required` — kota doldu ya da plan gerekli (gövdede `upgrade`) |
+| `403` | `reverse_disabled` — ağa açık bağlanmada sınırsız reverse; başka hesabın projesinde `forbidden`; oturum yazmasında belirteç yoksa `csrf_failed` |
 | `413` | Gövde çok büyük |
 | `429` | Rate limit veya `reverse_busy` kuyruk zaman aşımı |
 | `502` | LLM sağlayıcı hatası |
@@ -534,7 +552,7 @@ sequenceDiagram
     participant A as Kodlama ajanı / tarayıcı
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.5.0), capabilities
+    M-->>A: serverInfo (2.6.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -578,7 +596,13 @@ flowchart LR
     reverse["reverse<br/>repoToState · REA"]
     sandbox["sandbox<br/>sürücüler"]
     nxplugin["nx-plugin<br/>generator"]
+    billing["billing<br/>plan · kota"]
+    db["db<br/>Postgres · kiracı"]
+    cloud["cloud<br/>S3 / R2"]
 
+    app --> billing
+    app --> db
+    app --> cloud
     app --> core
     app --> packager
     app --> reverse
@@ -606,6 +630,11 @@ flowchart LR
 | `reverse` | `repoToState` + morluto/rea köprüsü |
 | `sandbox` | çoklu sandbox sürücüleri |
 | `mcp` | MCP araçları + stdio sunucusu |
+| `billing` | beş plan, kota ve hak ediş, deneme, Polar webhook'ları |
+| `db` | Drizzle şeması, Postgres depoları, kiracı satırları, `arch_live_*` anahtarları |
+| `cloud` | presigned indirmeli S3 / R2 nesne deposu |
+| `cli` | yayınlanan `archstudio` paketi (`bin/archstudio.mjs`) |
+| `test-utils` | testlerin paylaştığı fixture ve yardımcılar |
 | `nx-plugin` | yerel Nx generator'ları |
 
 ```bash
@@ -729,21 +758,29 @@ flowchart LR
 ## Testler
 
 ```bash
-pnpm test        # nx run-many -t test — 358 test, 45 dosya, 8 paket
-pnpm typecheck   # nx run-many -t typecheck — 9 proje
+pnpm test        # nx run-many -t test — 91 dosyada 634 test (625 koştu, 9 atlandı)
+pnpm typecheck   # nx run-many -t typecheck — 13 proje
 pnpm build       # typecheck + test
 ```
 
-| Paket | Test |
+2026-12-14 tarihli tam `pnpm exec vitest run` koşusu 91 test dosyası (88 geçti, 3 atlandı) ve
+634 test (625 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
+`TEST_DATABASE_URL` / `TEST_S3_*` yokken yerelde atlanır; CI bunları koşar.
+
+| Paket | Test dosyası |
 |---|---|
-| core | 47 |
-| generators | 10 |
-| validators | 12 |
-| packager | 53 |
-| app | 177 |
-| reverse | 26 |
-| sandbox | 12 |
-| mcp | 21 |
+| app | 49 |
+| core | 8 |
+| billing | 7 |
+| db | 7 |
+| packager | 5 |
+| reverse | 5 |
+| mcp | 4 |
+| validators | 2 |
+| cloud | 1 |
+| generators | 1 |
+| sandbox | 1 |
+| test-utils | 1 |
 
 Kapsam: core/state/diff/task-packet, 8 dilli i18n, generator'lar, doğrulayıcılar, packager,
 stream ZIP bellek profili, 54 düğümlü stres + fuzz + eşzamanlı indirme, HTTP API, tersine
@@ -829,9 +866,9 @@ README koddan güncellenir, tersi değil:
 
 | Yer | Değer | Kural |
 |---|---|---|
-| `package.json` → `version` | `2.5.0` | Tek kaynak |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.5.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.5.0` | MCP el sıkışmasında bildirilir |
+| `package.json` → `version` | `2.6.0` | Tek kaynak |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.6.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.6.0` | MCP el sıkışmasında bildirilir |
 | Bu README başlığı, rozetler ve [Testler](#testler) tablosu | kodu izler | Bağımsız sürüm numarası yok |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Özel workspace paketleri; yayınlanmaz, sürüm numarası değildir |
 
@@ -873,12 +910,18 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
 - **Barındırılan indirmeler nesne depolama ister.** `S3_BUCKET` varsa paket içerik adresli
   anahtarla yüklenir ve presigned URL döner; yoksa ZIP yerel bir yola yazılır, indirme
   bağlantısı üretilmez.
-- **Faturalandırma Polar'a bağlıdır ve isteğe bağlıdır.** `POLAR_WEBHOOK_SECRET` webhook
-  rotasını açar, `POLAR_ACCESS_TOKEN` ölçümlemeyi başlatır; ikisi yokken kotalar yerel
+- **Faturalandırma Polar'a bağlıdır ve isteğe bağlıdır.** `BILLING_ENABLED=true` yokken
+  checkout ve webhook `503 billing_disabled` döner; `POLAR_WEBHOOK_SECRET` webhook rotasını
+  açar, `POLAR_ACCESS_TOKEN` ölçümlemeyi başlatır. İkisi yokken kotalar yerel
   `usage_events` üzerinden yine uygulanır, ama abonelik durumu alınmaz ve dışarıya bir şey
   bildirilmez.
-- **Birlikte gelen arayüz yoktur:** depo yalnızca MCP sunucusu, HTTP API ve CLI sunar;
-  `GET /` uç listesiyle birlikte API karşılama JSON'u döner.
+- **Kredi defteri yoktur.** Kotalar plan başına aylık sayaçtır
+  (`packages/billing/src/plans.ts`); kredi bakiyesi ve bakiye ucu yoktur. Hakkı dolan plan,
+  gövdesinde yükseltme yolu olan `402` döner.
+- **Tuval tek sayfadır, ayrı bir uygulama paketi değildir.**
+  `packages/app/src/canvas-page.ts` HTML, CSS ve betiği bir dizede tutar ve `sendHtml` ile
+  sunar. React projesi, paketleyici adımı ve istemci yönlendiricisi yoktur: her yol
+  (`/canvas`, `/workspace/{id}`) aynı belgeyi yükler, tuval durumu `localStorage`'da durur.
 - Görev metinleri node türüne göre şablonlanır; LLM yalnızca state üretir.
 - Kabul kriterleri üretilir, hedef kod tabanında çalıştırılmaz.
 - Sandbox komut çalıştırma izolasyonu sağlar; `podman`/`docker` imajı önceden çekilmiş

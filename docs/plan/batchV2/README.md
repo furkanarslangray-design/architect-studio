@@ -92,7 +92,7 @@ Cheapest and most contained first, heaviest last: a pure calculation, then the s
 30. S3 - Prompt injection from scanned repositories
 31. S4 - Sandbox escape and resource exhaustion
 
-S1 to S4 are gates the owner asked for on 2026-12-11. S1 shipped (`a3c452a`) and S2 shipped (2026-12-12) with row-level security on the five tenant tables. S3 and S4 are postponed: they are not in the active queue. The payment path stays closed behind `BILLING_ENABLED`, so P0.4 waits for the owner.
+S1 to S4 are gates the owner asked for on 2026-12-11. S1 shipped (`a3c452a`), S2 shipped (2026-12-12) with row-level security on the five tenant tables, and S3 and S4 shipped with the 2.6.0 batch (`c6460fc`). The payment path exists and stays closed behind `BILLING_ENABLED` until the owner turns it on; the code and its tests do not wait for that switch.
 
 ## Rules that every batch obeys
 
@@ -332,9 +332,10 @@ Done when that test exists and is green.
 Polar checkout, `order.paid` and `subscription.updated` webhooks, plan change, cancellation, and
 GitHub OAuth, all against local stubs. Real secrets stay outside the repository and outside CI.
 This is where the OAuth token is first stored encrypted and used once, which P1.6 later needs.
-Blocked on: the payment path is closed behind `BILLING_ENABLED` (off by default), so checkout and the
-webhook answer `503 billing_disabled` until the owner turns billing on.
-Done when the end-to-end test runs in CI with the stubs and is green.
+Shipped in 2.6.0: `POST /api/billing/checkout`, `POST /api/webhooks/polar` with an in-process
+signature check and idempotent replay, and `503 billing_disabled` while `BILLING_ENABLED` is not
+`true`. What stays with the owner: turning billing on, and the Polar test products a live
+checkout needs.
 
 ### P0.7 - Batch 10: hosted MCP for many tenants, keys and credits
 This is the launch-critical part of roadmap 1.1 and 1.2 that does not exist yet.
@@ -638,16 +639,16 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 | G3 transactional email | 0.5 | done | efb52fb |
 | P0.5 8 quotas over HTTP and CLI | 0 | todo | - |
 | P0.6 9 quotas over MCP | 0 | todo | - |
-| P0.4 3.5 paid path against stubs | 0 | blocked: payment path closed behind `BILLING_ENABLED` | - |
-| P0.7 10 hosted MCP, keys, credits | 0 | todo | - |
+| P0.4 3.5 paid path against stubs | 0 | done — checkout, webhook and `billing_disabled` (2.6.0) | c6460fc |
+| P0.7 10 hosted MCP, keys, credits | 0 | partly done — `arch_live_*` keys shipped; no credit ledger (2.6.0) | c6460fc |
 | P0.8 11 secret gate and contract tests | 0 | todo | - |
 | G4 load and concurrency | 0.5 | todo | - |
-| P0.10 13 the interface | 0 | todo | - |
+| P0.10 13 the interface | 0 | done — canvas, workspace list and run screen as one page (2.6.0) | c6460fc |
 | P2.3 onboarding path | 2 | todo | - |
 | P2.2 data export and deletion | 2 | todo | - |
 | P2.4 support path | 2 | todo | - |
 | P0.2 5a documentation depth | 0 | todo | - |
-| P2.1 terms and privacy | 2 | todo | - |
+| P2.1 terms and privacy | 2 | done — `legal/` in Turkish and English; lawyer review open | c4f9e94 |
 | G5 README and pricing page | 0.5 | todo | - |
 | P2.5 status page | 2 | todo | - |
 | P0.3 5b release 2.5.0 | 0 | todo | - |
@@ -661,8 +662,8 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 | P1.7 log diagnosis and PDF | 1 | todo | - |
 | S1 webhook security | 0 | done | a3c452a |
 | S2 tenant isolation | 0 | done | shipped 2026-12-12 |
-| S3 prompt injection | 0 | postponed | - |
-| S4 sandbox limits | 0 | postponed | - |
+| S3 prompt injection | 0 | done — untrusted web results block, flagged lines, source notes (2.6.0) | c6460fc |
+| S4 sandbox limits | 0 | done — 30 s budget, 256 KiB output cap, `bwrap` hardening (2.6.0) | c6460fc |
 
 ## Steps from the owner
 

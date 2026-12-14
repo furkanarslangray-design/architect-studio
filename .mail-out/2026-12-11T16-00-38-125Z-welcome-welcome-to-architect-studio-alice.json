@@ -1,0 +1,8 @@
+{
+  "template": "welcome",
+  "locale": "en",
+  "to": "alice@example.test",
+  "subject": "Welcome to Architect Studio, alice",
+  "text": "Hi alice,\n\nYour account is ready. Sign in and turn an idea into a verified agent package:\nhttp://127.0.0.1:42055\n\n— Architect Studio",
+  "at": "2026-12-11T16:00:38.125Z"
+}

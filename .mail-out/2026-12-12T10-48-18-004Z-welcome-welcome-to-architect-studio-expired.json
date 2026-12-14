@@ -1,0 +1,8 @@
+{
+  "template": "welcome",
+  "locale": "en",
+  "to": "expired@example.test",
+  "subject": "Welcome to Architect Studio, expired",
+  "text": "Hi expired,\n\nYour account is ready. Sign in and turn an idea into a verified agent package:\nhttp://127.0.0.1:44209\n\n— Architect Studio",
+  "at": "2026-12-12T10:48:18.004Z"
+}

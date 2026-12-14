@@ -28,8 +28,8 @@ Architect Studio is an open-source, BYOK-first **architecture compiler**. It tak
 sentence, an `ArchState` JSON or an existing repository and produces a package a coding
 agent can build from: an architecture document, ADRs, OpenAPI/AsyncAPI/Prisma contracts, a
 Mermaid diagram, self-contained task packets with token budgets, and a deterministic,
-streamed ZIP. The same pipeline is exposed as a CLI, an HTTP API and an MCP server — there
-is no bundled web UI.
+streamed ZIP. The same pipeline is exposed as a CLI, an HTTP API, an MCP server and a
+bundled canvas page at `/canvas`.
 
 ### Why Architect Studio
 
@@ -39,6 +39,9 @@ is no bundled web UI.
   and component files; an optional `morluto/rea` bridge adds binary-level findings.
 - **MCP-first.** Four tools over stdio and Streamable HTTP, so Claude Code, Claude Desktop,
   Cursor, VS Code and OpenCode build from the same package the CLI does.
+- **A canvas in the box.** `pnpm start` serves `/canvas`: a node palette, the architecture
+  canvas, an inspector and a status bar, with Preview and Generate wired to the real
+  endpoints. One static page, no separate app to build.
 - **Deterministic and verified.** Fixed ZIP timestamps and ordering, a stable `sha256`,
   deterministic validation with self-heal, and optional sandbox verification.
 - **Local-first, hosted when you want.** Loopback by default with no vendor calls; the
@@ -58,6 +61,7 @@ npx archstudio --idea "Postgres, Redis events, React storefront" --demo --extrac
 git clone https://github.com/furkanarslangray-design/architect-studio.git && cd architect-studio && pnpm install
 pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extract out/package
 pnpm mcp                # the same pipeline as four MCP tools over stdio
+pnpm dev                # nx run app:dev → canvas at http://127.0.0.1:3000/canvas
 ```
 
 Demo mode needs no API key. Node 24.22.1 and pnpm 12.21.0 are pinned in
@@ -219,7 +223,10 @@ pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extr
 | **Projects** | SQLite-backed project, revision and package history with a WAL database that several processes can write to. |
 | **MCP** | `architect_generate`, `architect_preview`, `architect_validate`, `architect_reverse_engineer`. |
 | **Web search** | Fresh references through Tavily/Brave keys or a keyless DuckDuckGo fallback. |
-| **Nx monorepo** | 9 projects, cached `test`/`typecheck` through `nx run-many`, an `nx graph` architecture map and a local `package` generator. |
+| **Canvas** | `/canvas` and `/workspace/{id}/uret`: palette, canvas, inspector, status bar, Preview (`POST /api/preview`), Generate (`POST /api/generate` then `POST /api/sandbox`) with `stdout`, `stderr` and `exitCode`, and the `402`/`503` banners. |
+| **Tenant isolation** | An account owns its projects, revisions, keys and usage. Another account's project id answers `403 forbidden`, an unknown id `404`. Hosted rows carry `user_id`, and Postgres row-level security is applied by migration `0006_tenant_isolation.sql`. |
+| **Sandbox limits** | A 30 s default budget kills the whole process group, captured output stops at 256 KiB, `bwrap` runs with `--noroot --caps.drop=all --seccomp`, and API keys never pass to the child. |
+| **Nx monorepo** | 13 workspace projects, cached `test`/`typecheck` through `nx run-many`, an `nx graph` architecture map and a local `package` generator. |
 
 ### Node version and the REA launcher
 
@@ -357,11 +364,19 @@ target so a downstream agent does not mix managers.
 | GET | `/` | API welcome JSON (`name`, `version`, `mode`, `endpoints`) |
 | GET | `/api/health` | `{ ok, version }` |
 | GET | `/api/version` | Version, tokenizer and languages |
+| GET | `/canvas` | The canvas page (one HTML document, no build step) |
+| GET | `/workspace`, `/workspace/{id}`, `/workspace/{id}/uret` | The same page for a workspace, a canvas and the run screen |
 | GET | `/api/i18n?locale=tr` | Message catalog |
 | GET | `/api/sandboxes` | Detected sandbox drivers |
 | POST | `/api/preview` | State + diagram + files + tasks + metrics + validation |
 | POST | `/api/generate` | ZIP (`application/zip`, `Content-Length` measured while streaming) |
 | GET | `/api/rea` | `rea` / `rea-agents` detection (version, mode) |
+| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Account and session (`Set-Cookie`, CSRF token on writes) |
+| GET | `/api/me` | Account, plan, trial and quotas (`{user, trial, quotas}`) |
+| POST | `/api/trial` | Starts the trial where it is available (`201`, `409 device_used`) |
+| POST | `/api/billing/checkout` | `{checkoutUrl}`, or `503 billing_disabled` while billing is off |
+| POST | `/api/webhooks/polar` | Polar webhook; the signature is verified in-process |
+| GET/POST | `/api/keys`, `DELETE /api/keys/{id}` | `arch_live_*` API keys: list, create once, revoke |
 | POST | `/api/chat` | `{ state, message }` → updated state, diagram, files, change list |
 | POST | `/api/reverse` | `{ path, useRea? }` → `ArchState`, findings, summary, REA report |
 | POST | `/api/reverse/jobs` | Same body as `/api/reverse`; `202 { jobId, status, events }` |
@@ -384,7 +399,9 @@ limited to 256 KB; write endpoints are protected by a per-IP per-minute budget
 | Status | Meaning |
 |---|---|
 | `400` | Invalid input, state, path or sandbox (including `path_not_allowed`, `invalid_name`) |
-| `403` | `reverse_disabled` — unbounded reverse on a network-facing bind |
+| `401` | No session or key, or `invalid_credentials` |
+| `402` | `payment_required` — quota exhausted or the plan is required (`upgrade` inside the body) |
+| `403` | `reverse_disabled` — unbounded reverse on a network-facing bind; `forbidden` for another account's project; `csrf_failed` on a session write without the token |
 | `413` | Body too large |
 | `429` | Rate limit or `reverse_busy` queue timeout |
 | `502` | LLM provider failure |
@@ -610,7 +627,7 @@ sequenceDiagram
     participant A as Coding agent / scanner
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.5.0), capabilities
+    M-->>A: serverInfo (2.6.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -656,7 +673,13 @@ flowchart LR
     reverse["reverse<br/>repoToState · REA"]
     sandbox["sandbox<br/>drivers"]
     nxplugin["nx-plugin<br/>generators"]
+    billing["billing<br/>plans · quotas"]
+    db["db<br/>Postgres · tenants"]
+    cloud["cloud<br/>S3 / R2"]
 
+    app --> billing
+    app --> db
+    app --> cloud
     app --> core
     app --> packager
     app --> reverse
@@ -684,6 +707,11 @@ flowchart LR
 | `reverse` | `repoToState` + morluto/rea bridge |
 | `sandbox` | multi-sandbox drivers |
 | `mcp` | MCP tools + stdio server |
+| `billing` | five plans, quotas and entitlements, trial, Polar webhooks |
+| `db` | Drizzle schema, Postgres stores, tenant rows, `arch_live_*` keys |
+| `cloud` | S3 / R2 object store with presigned downloads |
+| `cli` | the published `archstudio` package (`bin/archstudio.mjs`) |
+| `test-utils` | shared fixtures and helpers for the suites |
 | `nx-plugin` | local Nx generators |
 
 Every package has its own `project.json` (`typecheck`, plus `test` where applicable) and
@@ -817,21 +845,29 @@ flowchart LR
 ## Tests
 
 ```bash
-pnpm test        # nx run-many -t test — 358 tests, 45 files, 8 packages
-pnpm typecheck   # nx run-many -t typecheck — 9 projects
+pnpm test        # nx run-many -t test — 634 tests in 91 files (625 run, 9 skipped)
+pnpm typecheck   # nx run-many -t typecheck — 13 projects
 pnpm build       # typecheck + test
 ```
 
-| Package | Tests |
+A full `pnpm exec vitest run` on 2026-12-14 reported 91 test files (88 passed, 3 skipped) and
+634 tests (625 passed, 9 skipped). The suites that drive Postgres and an S3-compatible store
+skip locally without `TEST_DATABASE_URL` / `TEST_S3_*`; CI runs them.
+
+| Package | Test files |
 |---|---|
-| core | 47 |
-| generators | 10 |
-| validators | 12 |
-| packager | 53 |
-| app | 177 |
-| reverse | 26 |
-| sandbox | 12 |
-| mcp | 21 |
+| app | 49 |
+| core | 8 |
+| billing | 7 |
+| db | 7 |
+| packager | 5 |
+| reverse | 5 |
+| mcp | 4 |
+| validators | 2 |
+| cloud | 1 |
+| generators | 1 |
+| sandbox | 1 |
+| test-utils | 1 |
 
 Coverage: core/state/diff/task-packet, 8-language i18n, generators, validators, packager,
 stream ZIP memory profile, a 54-node stress run + fuzz + concurrent downloads, the HTTP API,
@@ -921,9 +957,9 @@ projection of it, and the README is updated *from* the code — never the other 
 
 | Location | Value | Rule |
 |---|---|---|
-| `package.json` → `version` | `2.5.0` | Source of truth |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.5.0` | Served by `/`, `/api/health`, `/api/version` |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.5.0` | Reported in the MCP handshake |
+| `package.json` → `version` | `2.6.0` | Source of truth |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.6.0` | Served by `/`, `/api/health`, `/api/version` |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.6.0` | Reported in the MCP handshake |
 | This README title, badge and [Tests](#tests) table | follows the code | No independent number |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Private workspace packages; never published, never the release number |
 
@@ -965,11 +1001,17 @@ the code, the README is wrong — fix the README in the same change.
 - **Hosted downloads need object storage.** With `S3_BUCKET` a package is uploaded under a
   content-addressed key and returned as a presigned URL; without it the ZIP is written to a
   local path and no download link is produced.
-- **Billing is Polar and opt-in.** `POLAR_WEBHOOK_SECRET` registers the webhook route and
-  `POLAR_ACCESS_TOKEN` turns on metering; without them quotas still apply from local
+- **Billing is Polar and opt-in.** Without `BILLING_ENABLED=true` the checkout and the
+  webhook answer `503 billing_disabled`; `POLAR_WEBHOOK_SECRET` registers the webhook route
+  and `POLAR_ACCESS_TOKEN` turns on metering. Without them quotas still apply from the local
   `usage_events`, but no subscription state is received and nothing is reported outward.
-- **No bundled UI:** the repository ships the MCP server, HTTP API and CLI only;
-  `GET /` returns the API welcome JSON with its route list.
+- **Credits are not implemented.** Quotas are monthly counters per plan
+  (`packages/billing/src/plans.ts`); there is no credit ledger and no balance endpoint. A
+  plan at its limit answers `402` with the upgrade path in the body.
+- **The canvas is one page, not an app package.** `packages/app/src/canvas-page.ts` holds the
+  HTML, CSS and script as a string, served by `sendHtml`. There is no React project, no
+  bundler step and no client-side router: each path (`/canvas`, `/workspace/{id}`) reloads
+  the same document, and the canvas state lives in `localStorage`.
 - Task text is templated per node kind; the LLM only produces the state.
 - Acceptance criteria are generated, not executed against the target codebase.
 - The sandbox isolates command execution; `podman`/`docker` images must already be pulled.

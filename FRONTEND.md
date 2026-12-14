@@ -5,8 +5,12 @@ Bu dosya arayüzün tek kaynağıdır. Ekranlar, token'lar, metinler ve istekler
 ve `packages/billing/src/switch.ts` dosyalarındaki gerçek davranışla eşleşir. Kodda karşılığı
 olmayan bir şey burada "uç yok" diye yazılır, uydurulmaz.
 
-Arayüz kodu (`packages/web`) bu turda yok. Bu belge P0.1'dir; ekranlar P0.10'da gelir. P0.10, bu
-dosyadaki her ekran çizildiğinde ve her istek buradaki metot, gövde ve alanlarla yapıldığında biter.
+**Durum (2.6.0).** Tuval ve üretim akışı geldi. `packages/web` yok: `/canvas`, `/workspace`,
+`/workspace/{id}` ve `/workspace/{id}/uret` yollarını `packages/app/src/canvas-page.ts` içindeki
+tek sayfa sunar (`sendHtml`). Sayfa React ya da paketleyici kullanmaz; her yol aynı belgeyi
+yükler ve tuval durumu `localStorage`'da durur. Giriş (§6.1), plan ve kota (§6.7) ile ayarlar
+(§6.8) ekranları henüz yoktur: uçları çalışır, ekranı yoktur. Palet (§6.4) ve inspector (§6.5)
+tuvalin panelidir, ayrı bir yol değildir. Sürüm notu: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## 1. Ürün tanımı
 
@@ -33,6 +37,16 @@ Sekiz ekran vardır. Düğüm paleti ve inspector, masaüstünde tuvalin panelid
 
 Ekranlar arası akış: giriş → workspace listesi → tuval → üretim akışı → plan. Plan ekranındaki
 `402` yanıtı kullanıcıyı yükseltmeye götürür; yükseltme kapalıysa "destek ile iletişim" gösterilir.
+
+**Bugün çalışan yollar** (2.6.0):
+
+| Yol | Ne sunar | Durum |
+| --- | --- | --- |
+| `/canvas` | boş tuval, palet, inspector, durum çubuğu | var |
+| `/workspace` | workspace listesi (projeler `GET /api/projects`'ten) | var |
+| `/workspace/{id}` | tuval; kayıt revizyon oluşturur | var |
+| `/workspace/{id}/uret` | önizleme özeti, üretim adımları, log, ZIP indirme | var |
+| `/giris`, `/hesap/plan`, `/hesap/ayarlar` | — | uçlar var, ekran yok |
 
 ## 3. Ana ekran: mimari tuvali
 
@@ -422,7 +436,20 @@ bileşen içinde değil, tek katalogda durur (`GET /api/i18n` anahtarları ve ye
 Yazım kuralları: cümle biçimi, ünlem yok, düğmedeki fiil toast'ta aynı kalır. Sayı ve tarih `Intl`
 ile etkin dile göre yazılır. `{ad}` yer tutucuları çevrilmiş parçalarla birleştirilmez.
 
-## 11. Sınırlar
+## 11. İlgili belgeler
+
+| Belge | Ne anlatır |
+| --- | --- |
+| [`legal/README.md`](legal/README.md) | kullanım koşulları ve aydınlatma metinleri, lisanslar, doldurulacak `⟨DOLDUR⟩` alanları |
+| [`legal/terms-of-service.tr.md`](legal/terms-of-service.tr.md) | kullanım koşulları; çıktının doğrulanması ve sorumluluk sınırı |
+| [`legal/privacy-notice.tr.md`](legal/privacy-notice.tr.md) | KVKK aydınlatma metni; hesap, oturum, kullanım ve ödeme verisi |
+| [`CHANGELOG.md`](CHANGELOG.md) | sürüm sürüm ne çıktı; `## [2.6.0]` bu turun tuvalini anlatır |
+| [`docs/plan/project-summary.md`](docs/plan/project-summary.md) | devir notu: ne tamamlandı, hangi sayılar ölçüldü |
+
+Ekran metinleri hukuki metinle çelişmemelidir: arayüz "sorunsuz çalışır" gibi bir garanti
+yazmaz, çıktının doğrulanması gerektiğini söyler.
+
+## 12. Sınırlar
 
 Bu belgede karşılığı olmayan ve kodda ucu bulunmayan şeyler:
 

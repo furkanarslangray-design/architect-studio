@@ -39,6 +39,12 @@ on a loopback server and fails if the router stops serving it
 | POST | `/api/auth/register` | `201 { user, csrfToken }` + `Set-Cookie`; `409 email_taken` |
 | POST | `/api/auth/login` | `200 { user, csrfToken }` + `Set-Cookie`; `401 invalid_credentials`, `429 rate_limited` |
 | POST | `/api/auth/logout` | `200 { ok: true }`; revokes the session and clears the cookie |
+| GET | `/api/keys` | `{ keys: [{ id, name, prefix, createdAt, lastUsedAt, revokedAt }] }` |
+| POST | `/api/keys` | `201 { token, key }`; the `arch_live_*` token is shown once |
+| DELETE | `/api/keys/{id}` | `200 { revoked: true }`; `404 not_found` |
+| POST | `/api/billing/checkout` | `{ checkoutUrl }`; `503 billing_disabled` while billing is off |
+| POST | `/api/webhooks/polar` | Polar webhook; the signature is verified in-process, a replay answers `200` once |
+| GET | `/canvas`, `/workspace`, `/workspace/{id}`, `/workspace/{id}/uret` | the canvas page (one HTML document, no build step) |
 | POST | `/mcp` | Streamable HTTP MCP transport |
 
 Accounts sign in with an email and a password (`scrypt$8192$8$1$salt$digest`, the same
