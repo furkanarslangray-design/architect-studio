@@ -235,7 +235,6 @@ const TECH_CATALOG: Array<{ match: RegExp; spec: TechSpec; intent: ChatIntent }>
   },
 ];
 
-<<<<<<< HEAD
 const isAsciiLowerAt = (value: string, index: number): boolean => {
   const code = value.charCodeAt(index);
   return code >= 97 && code <= 122;
@@ -268,19 +267,13 @@ function isCamelCaseIdentifier(value: string): boolean {
   return true;
 }
 
-=======
->>>>>>> backup/pre-edges-merge
 function looksLikeFieldAddition(message: string, entity: Entity): boolean {
   if (!ADD_WORDS.test(message) && !/(ekleyelim|koyal[ıi]m)/i.test(message)) return false;
   // An explicit field word ("alan", "field", "column" …) always reads as a field.
   if (FIELD_WORDS.test(message)) return true;
   // A concrete identifier plus an explicit type also reads as a field even
   // without the word "alan": "Order'a priorityCount int ekle".
-<<<<<<< HEAD
   if (/([A-Za-z_][A-Za-z0-9_]{0,63})\s+(?:int|integer|string|text|decimal|float|boolean|bool|datetime|date|uuid|json|number)\b/i.test(message)) {
-=======
-  if (/([A-Za-z_][A-Za-z0-9_]*)\s+(?:int|integer|string|text|decimal|float|boolean|bool|datetime|date|uuid|json|number)\b/i.test(message)) {
->>>>>>> backup/pre-edges-merge
     return true;
   }
   const candidate = extractFieldName(message, entity);
@@ -289,7 +282,6 @@ function looksLikeFieldAddition(message: string, entity: Entity): boolean {
   // requests; they are only fields when the sentence names a field explicitly.
   if (TECH_CATALOG.some((entry) => entry.match.test(candidate))) return false;
   // camelCase / snake_case identifiers are unambiguous field names.
-<<<<<<< HEAD
   return isCamelCaseIdentifier(candidate) || candidate.includes("_");
 }
 
@@ -340,28 +332,6 @@ function detectIntent(message: string, state: ArchState): ChatIntent {
     const intent = rule.resolve(message, state);
     if (intent) return intent;
   }
-=======
-  return /^[a-z]+(?:[A-Z][A-Za-z0-9]*)+$/.test(candidate) || candidate.includes("_");
-}
-
-function detectIntent(message: string, state: ArchState): ChatIntent {
-  const entity = findEntity(message, state);
-  if (entity && REMOVE_WORDS.test(message) && FIELD_WORDS.test(message)) return "remove-field";
-  if (entity && looksLikeFieldAddition(message, entity)) return "add-field";
-  // Splitting requires an explicit service/microservice context; a bare
-  // "böl" (divide) must not reshape the architecture.
-  if (SPLIT_WORDS.test(message) && SERVICE_WORDS.test(message)) return "split-services";
-  if (/mikroservis|microservices?/i.test(message)) return "split-services";
-  if (/(kald[ıi]r|sil|remove|delete|drop)/i.test(message)) {
-    const node = findNode(message, state);
-    if (node) return "remove-component";
-  }
-  if (ADD_WORDS.test(message) || /(ekleyelim|koyal[ıi]m)/i.test(message)) {
-    const hit = TECH_CATALOG.find((entry) => entry.match.test(message));
-    if (hit) return hit.intent;
-  }
-  if (/(özetle|ozetle|durum|summary|summarize|what|neler|describ)/i.test(message)) return "describe";
->>>>>>> backup/pre-edges-merge
   return "unknown";
 }
 
