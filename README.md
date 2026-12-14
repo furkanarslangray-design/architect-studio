@@ -246,6 +246,10 @@ nvm use` still works for an interactive shell. If neither is possible, skip the 
 (run without `useRea`, `rea.engine: "static"`) or point `ARCHITECT_REA_BIN=/path/to/rea` at
 a launcher that runs under a supported Node.
 
+Sunucu **yalnızca HTTP API** sunar. Studio arayüzünün kaynak dosyaları (`web/*`) depoda
+yoktur; arayüz `FRONTEND_SPEC.md` sözleşmesine göre ayrıca yazılır, o yüzden `GET /` bu
+depoda `500` döner. `GET /api/*` uçlarının tamamı çalışır.
+
 ### BYOK
 
 The client disables demo mode; the API key, model and OpenAI-compatible base URL travel in
