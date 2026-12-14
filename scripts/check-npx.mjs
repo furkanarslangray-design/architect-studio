@@ -63,7 +63,7 @@ try {
   let printed;
   try {
     printed = run("npm", execArgs, { cwd: scratch });
-  } catch (error) {
+  } catch {
     // A cold npm cache needs the registry; retry once plainly to say which it is.
     console.log("check:npx: npm exec failed with the offline preference, retrying online");
     try {
