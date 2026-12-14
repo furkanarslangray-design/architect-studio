@@ -8,6 +8,11 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@architect-studio/core": "workspace:*"
+    "@architect-studio/core": "workspace:*",
+    "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "@architect-studio/generators": "workspace:*",
+    "@architect-studio/packager": "workspace:*"
   }
 }

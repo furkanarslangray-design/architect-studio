@@ -15,6 +15,14 @@ Everything about the delivery plan and how far it got. Start with
 | [`project-summary.md`](project-summary.md) | developer handover: what the project does, what each release added, verified results and deliberate limits |
 | [`known-issues.md`](known-issues.md) | the open/closed ledger: what was fixed in the last hardening round, what stays open on purpose |
 
+## Historical records
+
+Frozen plans, kept for the record. The status says whether the work in them shipped.
+
+| Date | Document | Status |
+|---|---|---|
+| 2026-12-06 | [`2026-12-06-gece-batch-plani.md`](2026-12-06-gece-batch-plani.md) — the one-night batch queue (Batch -1 to 6.5), run in one session each | tamamlandı — tarihsel kayıt |
+
 The forward-looking documents are kept as written and do not describe the shipped
 behaviour; the code and the [reference](../reference/README.md) do. The current
 version is in [`package.json`](../../package.json), the shipped history is in

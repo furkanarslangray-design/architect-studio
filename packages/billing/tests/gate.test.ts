@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fakeClock } from "@architect-studio/test-utils";
 
 import { createGate } from "../src/gate";
 import { createMeter, type MeterEvent } from "../src/meter";
@@ -42,6 +43,31 @@ describe("entitlement gate", () => {
       upgrade: "pro",
       checkoutUrl: CHECKOUT,
     });
+  });
+
+  it("stamps the reset time from the clock it was given", async () => {
+    const clock = fakeClock("2026-05-15T00:00:00Z");
+    const store = createMemoryBillingStore();
+    store.seedUser(USER);
+    const gate = createGate({
+      store,
+      now: clock.now,
+      quotas: {
+        free: { generate: 0, chat: 0, reverse: 0, sandbox: 0 },
+        pro: { generate: 10, chat: 10, reverse: 10, sandbox: 10 },
+        team: { generate: 10, chat: 10, reverse: 10, sandbox: 10 },
+        startup: { generate: 10, chat: 10, reverse: 10, sandbox: 10 },
+        business: { generate: 10, chat: 10, reverse: 10, sandbox: 10 },
+      },
+    });
+
+    const decision = await gate.authorize({ userId: USER, plan: "free" }, "architect_generate");
+    // The counter resets on the first of the next UTC month, as the clock sees it.
+    expect(decision).toMatchObject({ ok: false, reason: "plan_required", resetsAt: "2026-06-01T00:00:00.000Z" });
+
+    clock.advance(31 * 24 * 60 * 60 * 1000);
+    const later = await gate.authorize({ userId: USER, plan: "free" }, "architect_generate");
+    expect(later).toMatchObject({ resetsAt: "2026-07-01T00:00:00.000Z" });
   });
 
   it("requires a plan for the sandbox on free and blocks a pro user at the pro cap", async () => {

@@ -1,4 +1,4 @@
-# what.md — bu gecenin batch planı (6 Aralık 2026)
+# 6 Aralık 2026 gece batch planı
 
 Sıra: her batch tek oturum, bitince sonraki. Kod yazımı chat'te, tag/release Buffy'de.
 

@@ -93,7 +93,6 @@ const TECH_RULES: TechRule[] = [
 ];
 
 const UI_RULE = /react|next\.?js|frontend|web|ui|aray[üu]z|mobil|mobile|site|storefront|dashboard/;
-const DB_RULE = TECH_RULES[0].match;
 
 interface EntityRule {
   id: string;

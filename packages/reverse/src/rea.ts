@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { accessSync, constants as fsConstants, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { accessSync, constants as fsConstants, readFileSync, readdirSync, statSync } from "node:fs";
 import { delimiter, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 /**
@@ -91,7 +91,6 @@ const ARTIFACT_EXTENSIONS = new Set([
   ".pak",
 ]);
 
-const BUNDLE_HINTS = [/bundle/i, /\.min\.js$/i, /^main\.[a-f0-9]{6,}\.js$/i, /^app\.[a-f0-9]{6,}\.js$/i, /^index\.[a-f0-9]{6,}\.js$/i];
 
 const IGNORED_DIRECTORIES = new Set([
   "node_modules",
@@ -306,7 +305,7 @@ function finding(
 
 function readSnippet(path: string, length = 96): string | undefined {
   try {
-    return readFileSync(path).subarray(0, length).toString("utf8").replace(/\u0000/g, "").trim() || undefined;
+    return readFileSync(path).subarray(0, length).toString("utf8").replaceAll("\u0000", "").trim() || undefined;
   } catch {
     return undefined;
   }
@@ -433,7 +432,7 @@ export function staticReaAnalysis(root: string, options: ReaOptions = {}): ReaAn
             ]),
           );
         }
-        const dependencyHints = header.names.filter((name) => /package\.json$/.test(name));
+        const dependencyHints = header.names.filter((name) => name.endsWith("package.json"));
         if (dependencyHints.length > 0) {
           findings.push(
             finding("package", "Bundled dependency manifests", `Found ${dependencyHints.length} package.json files inside the archive.`, 0.6, [

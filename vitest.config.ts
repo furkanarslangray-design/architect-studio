@@ -17,6 +17,7 @@ export default defineConfig({
       "@architect-studio/mcp": pkg("mcp"),
       "@architect-studio/packager": pkg("packager"),
       "@architect-studio/validators": pkg("validators"),
+      "@architect-studio/test-utils": pkg("test-utils"),
       "@architect-studio/reverse": pkg("reverse"),
       "@architect-studio/sandbox/types": fileURLToPath(new URL("./packages/sandbox/src/types.ts", import.meta.url)),
       "@architect-studio/sandbox": pkg("sandbox"),

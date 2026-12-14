@@ -12,5 +12,9 @@
     "@architect-studio/core": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "postgres": "^4.2.0"
+  },
+  "devDependencies": {
+    "@architect-studio/test-utils": "workspace:*",
+    "embedded-postgres": "19.0.0-beta.20"
   }
 }

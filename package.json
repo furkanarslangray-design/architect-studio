@@ -9,6 +9,8 @@
     "dev": "nx run app:dev",
     "start": "nx run app:start",
     "test": "nx run-many -t test",
+    "coverage": "vitest run --coverage",
+    "lint": "oxlint packages scripts",
     "test:watch": "vitest",
     "typecheck": "nx run-many -t typecheck",
     "build": "nx run-many -t typecheck test",
@@ -29,10 +31,10 @@
     "db:app-role": "tsx packages/db/scripts/app-role.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1184.0",
-    "@aws-sdk/s3-request-presigner": "3.1184.0",
+    "@aws-sdk/client-s3": "3.1185.0",
+    "@aws-sdk/s3-request-presigner": "3.1185.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@polar-sh/sdk": "1.4.0",
+    "@polar-sh/sdk": "1.5.0",
     "drizzle-orm": "0.45.4",
     "gpt-tokenizer": "^4.1.2",
     "jszip": "^3.10.1",
@@ -44,12 +46,13 @@
   "devDependencies": {
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "0.31.11",
     "embedded-postgres": "19.0.0-beta.20",
     "esbuild": "0.28.2",
     "jsdom": "^31.0.1",
     "nx": "^24.1.0",
-    "rea-agents": "7.0.0",
+    "oxlint": "^1.96.0",
     "tsx": "^4.20.0",
     "typescript": "^5.8.3",
     "vitest": "^5.1.2"

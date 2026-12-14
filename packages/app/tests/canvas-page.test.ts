@@ -1,0 +1,554 @@
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+
+import { JSDOM } from "jsdom";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { CANVAS_PAGE } from "../src/canvas-page";
+import { createServer } from "../src/server";
+
+describe("canvas page route", () => {
+  let server: Server;
+  let baseUrl: string;
+
+  beforeAll(async () => {
+    server = createServer();
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+    const address = server.address() as AddressInfo;
+    baseUrl = `http://127.0.0.1:${address.port}`;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  });
+
+  it("serves the canvas at /canvas and under /workspace", async () => {
+    for (const path of ["/canvas", "/workspace", "/workspace/demo-project", "/workspace/demo-project/uret"]) {
+      const response = await fetch(`${baseUrl}${path}`);
+      expect(response.status, path).toBe(200);
+      expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
+      const html = await response.text();
+      expect(html).toContain('id="palette"');
+      expect(html).toContain('id="canvas"');
+      expect(html).toContain('id="inspector"');
+      expect(html).toContain('id="run-view"');
+    }
+  });
+
+  it("keeps the JSON welcome at /", async () => {
+    const response = await fetch(`${baseUrl}/`);
+    expect(response.status).toBe(200);
+    const payload = (await response.json()) as { name: string; mode: string };
+    expect(payload.name).toBe("architect-studio");
+    expect(payload.mode).toBe("api");
+  });
+
+  it("carries the layout, tokens and node kinds from FRONTEND.md", () => {
+    for (const token of ["#0B0F14", "#11161D", "#151B23", "#1A222C", "#232B36", "#E6EDF5", "#8A97A8", "#6EA8FE"]) {
+      expect(CANVAS_PAGE).toContain(token);
+    }
+    expect(CANVAS_PAGE).toContain("240px");
+    expect(CANVAS_PAGE).toContain("300px");
+    expect(CANVAS_PAGE).toContain("56px");
+    expect(CANVAS_PAGE).toContain("44px");
+    expect(CANVAS_PAGE).toContain("background-size: 40px 40px");
+    expect(CANVAS_PAGE).toContain("width: 200px; height: 96px");
+    for (const kind of ["service", "database", "queue"]) {
+      expect(CANVAS_PAGE).toContain(`data-kind="${kind}"`);
+    }
+    // The extra palette shapes are roles on an allowed kind, never invented kinds.
+    for (const role of ["gateway", "worker", "cache"]) {
+      expect(CANVAS_PAGE).toContain(`data-role="${role}"`);
+    }
+    for (const kind of ["gateway", "worker", "cache"]) {
+      expect(CANVAS_PAGE).not.toContain(`data-kind="${kind}"`);
+    }
+    // Every action talks to a real route.
+    expect(CANVAS_PAGE).toContain('"/api/projects/" + encodeURIComponent(projectId) + "/revisions"');
+    expect(CANVAS_PAGE).toContain('"/api/preview"');
+    expect(CANVAS_PAGE).toContain('"/api/generate"');
+    expect(CANVAS_PAGE).toContain('"/api/sandbox"');
+  });
+});
+
+interface FakeCall {
+  method: string;
+  url: string;
+  body: unknown;
+  headers: Record<string, string>;
+}
+
+interface FakeResponse {
+  ok: boolean;
+  status: number;
+  headers: { get: (name: string) => string | null };
+  json: () => Promise<unknown>;
+  arrayBuffer: () => Promise<ArrayBuffer>;
+}
+
+type Handler = () => FakeResponse | Promise<FakeResponse>;
+
+function response(
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+  bytes = 2048,
+): FakeResponse {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: (name) => headers[name.toLowerCase()] ?? null },
+    json: () => Promise.resolve(body),
+    arrayBuffer: () => Promise.resolve(new ArrayBuffer(bytes)),
+  };
+}
+
+const PREVIEW_BODY = {
+  locale: "tr",
+  state: { version: 1, nodes: [], edges: [], decisions: [], entities: [] },
+  diagram: "flowchart LR",
+  files: { "ARCHITECTURE.md": "# Mimari" },
+  summary: { nodes: 1, edges: 0, entities: 0, decisions: 0, tasks: 1, waves: 1, tokenizer: "o200k" },
+  tasks: [],
+  metrics: [],
+  validation: { ok: true, passRate: 1, unresolvedRefs: 0, deterministicCoverage: 1, checksRun: 15, issues: [] },
+  artifacts: ["openapi.yaml", "ARCHITECTURE.md", "TASKS.md"],
+};
+
+const SANDBOX_BODY = {
+  driver: "temp-dir",
+  isolation: "temp-dir",
+  exitCode: 0,
+  stdout: "package ok\nrunning tests",
+  stderr: "warning: no lockfile",
+  durationMs: 1200,
+  timedOut: false,
+  command: "pnpm test",
+  workspace: "/tmp/architect-check",
+  resolved: "temp-dir",
+  requested: "auto",
+  fallback: false,
+  files: 12,
+  validation: { ok: true, passRate: 1, unresolvedRefs: 0, deterministicCoverage: 1, checksRun: 15, issues: [] },
+};
+
+/**
+ * Runs the page's own script against a stubbed API. Every call is recorded, so a
+ * test can prove what the canvas asked for and what it sent.
+ */
+function renderCanvas(
+  options: { routes?: Record<string, Handler>; path?: string; storage?: Record<string, string> } = {},
+) {
+  const calls: FakeCall[] = [];
+  const routes: Record<string, Handler> = {
+    "GET /api/projects": () =>
+      response(200, {
+        projects: [{ id: "p1", name: "Demo", createdAt: "2026-12-14T00:00:00.000Z", revisionCount: 0 }],
+        mode: "file",
+      }),
+    "GET /api/projects/p1": () =>
+      response(200, {
+        project: { id: "p1", name: "Demo", createdAt: "2026-12-14T00:00:00.000Z", revisionCount: 0 },
+        revisions: [],
+        packages: 0,
+      }),
+    "GET /api/me": () =>
+      response(200, {
+        user: { id: "local", plan: "pro" },
+        trial: { endsAt: null, active: false },
+        quotas: {},
+      }),
+    "POST /api/projects/p1/revisions": () =>
+      response(201, {
+        revision: { id: "r1", projectId: "p1", message: "", source: "canvas", createdAt: "2026-12-14T00:00:00.000Z" },
+      }),
+    "POST /api/generate": () =>
+      response(
+        200,
+        {},
+        {
+          "content-type": "application/zip",
+          "content-disposition": 'attachment; filename="agent-package.zip"',
+          "x-validation": "ok",
+          "x-task-count": "4",
+          "x-entities": "1",
+          "x-package-sha256": "a".repeat(64),
+          "x-metrics-passed": "15/15",
+          "x-tokenizer": "o200k",
+          "x-locale": "tr",
+        },
+      ),
+    "POST /api/sandbox": () => response(200, SANDBOX_BODY),
+    "POST /api/preview": () => response(200, PREVIEW_BODY),
+    ...options.routes,
+  };
+
+  const dom = new JSDOM(CANVAS_PAGE, {
+    url: `http://127.0.0.1${options.path ?? "/canvas"}`,
+    runScripts: "dangerously",
+    beforeParse(window) {
+      (window as unknown as { fetch: unknown }).fetch = (url: string, init?: RequestInit) => {
+        const method = (init?.method ?? "GET").toUpperCase();
+        const key = `${method} ${url}`;
+        calls.push({
+          method,
+          url: String(url),
+          body: init?.body ? JSON.parse(String(init.body)) : undefined,
+          headers: (init?.headers ?? {}) as Record<string, string>,
+        });
+        const handler = routes[key];
+        const answer = handler ? handler() : response(404, { error: "Unknown", code: "not_found" });
+        return Promise.resolve(answer);
+      };
+      const store = (window as unknown as { localStorage: Storage }).localStorage;
+      store.clear();
+      for (const [key, value] of Object.entries(options.storage ?? {})) store.setItem(key, value);
+    },
+  });
+
+  return { dom, calls };
+}
+
+const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function cardFor(window: JSDOM["window"], index: number): HTMLElement {
+  const cards = window.document.querySelectorAll<HTMLElement>(".node");
+  return cards[index];
+}
+
+function clickCard(window: JSDOM["window"], index: number): void {
+  const card = cardFor(window, index);
+  card.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 10, clientY: 10 }));
+  window.dispatchEvent(new window.MouseEvent("mouseup", { bubbles: true }));
+}
+
+describe("canvas behaviour", () => {
+  it("adds a 200x96 card from each palette row", async () => {
+    const { dom } = renderCanvas();
+    const { window } = dom;
+    await wait();
+
+    const rows = window.document.querySelectorAll<HTMLButtonElement>(".palette-row");
+    expect(rows).toHaveLength(6);
+    expect(window.document.querySelectorAll(".node")).toHaveLength(0);
+    expect(window.document.getElementById("empty")?.hidden).toBe(false);
+
+    rows[0].click();
+    rows[1].click();
+    expect(window.document.querySelectorAll(".node")).toHaveLength(2);
+    expect(window.document.getElementById("empty")?.hidden).toBe(true);
+    expect(window.document.getElementById("counts")?.textContent).toBe("2 düğüm · 0 bağlantı");
+    dom.window.close();
+  });
+
+  it("connects two cards with one orthogonal line", async () => {
+    const { dom } = renderCanvas();
+    const { window } = dom;
+    await wait();
+
+    const rows = window.document.querySelectorAll<HTMLButtonElement>(".palette-row");
+    rows[0].click();
+    rows[1].click();
+    // Adding set the selection; Escape drops it so the next click only selects.
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+    clickCard(window, 0);
+    clickCard(window, 1);
+
+    const lines = window.document.querySelectorAll("polyline");
+    expect(lines).toHaveLength(1);
+    expect((lines[0].getAttribute("points") ?? "").split(" ")).toHaveLength(4);
+    expect(window.document.getElementById("counts")?.textContent).toBe("2 düğüm · 1 bağlantı");
+    dom.window.close();
+  });
+
+  it("shows the selected node in the inspector and renames it", async () => {
+    const { dom } = renderCanvas();
+    const { window } = dom;
+    await wait();
+
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    clickCard(window, 0);
+
+    const name = window.document.getElementById("node-name") as HTMLInputElement;
+    expect(name.value).toBe("Servis 1");
+    expect(window.document.getElementById("node-kind")?.textContent).toBe("service");
+    expect(window.document.getElementById("connections")?.textContent).toContain("Bağlantı yok");
+
+    name.value = "Auth Service";
+    name.dispatchEvent(new window.Event("input", { bubbles: true }));
+    expect(window.document.querySelector(".node-title")?.textContent).toBe("Auth Service");
+    expect(window.document.getElementById("layers")?.textContent).toContain("Auth Service");
+    dom.window.close();
+  });
+
+  it("saves through POST /api/projects/{id}/revisions with the canvas state", async () => {
+    const { dom, calls } = renderCanvas();
+    const { window } = dom;
+    await wait();
+
+    const rows = window.document.querySelectorAll<HTMLButtonElement>(".palette-row");
+    rows[0].click();
+    rows[1].click();
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+    clickCard(window, 0);
+    clickCard(window, 1);
+
+    const save = window.document.getElementById("save") as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    save.click();
+    await wait();
+
+    const posted = calls.find((call) => call.method === "POST" && call.url.includes("/revisions"));
+    expect(posted?.url).toBe("/api/projects/p1/revisions");
+    const body = posted?.body as { state: { nodes: unknown[]; edges: unknown[] }; source: string };
+    expect(body.state.nodes).toHaveLength(2);
+    expect(body.state.edges).toHaveLength(1);
+    expect(body.source).toBe("canvas");
+    expect(window.document.getElementById("save-state")?.textContent).toBe("kaydedildi");
+    dom.window.close();
+  });
+
+  it("keeps Save and the run buttons off on an empty canvas and says why", async () => {
+    const { dom } = renderCanvas();
+    const { window } = dom;
+    await wait();
+
+    const save = window.document.getElementById("save") as HTMLButtonElement;
+    const generate = window.document.getElementById("generate") as HTMLButtonElement;
+    const preview = window.document.getElementById("preview") as HTMLButtonElement;
+    expect(generate.disabled).toBe(true);
+    expect(preview.disabled).toBe(true);
+    expect(generate.getAttribute("title")).toContain("en az bir düğüm");
+
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Delete" }));
+    expect(window.document.querySelectorAll(".node")).toHaveLength(0);
+    expect(save.disabled).toBe(true);
+    expect(window.document.getElementById("save-reason")?.textContent).toContain("invalid_state");
+    dom.window.close();
+  });
+
+  it("reports a failed project load and keeps the buttons off", async () => {
+    const { dom, calls } = renderCanvas({
+      routes: { "GET /api/projects": () => response(401, { error: "Unauthorized", code: "unauthorized" }) },
+    });
+    const { window } = dom;
+    await wait();
+
+    const banner = window.document.getElementById("banner");
+    expect(banner?.hidden).toBe(false);
+    expect(window.document.getElementById("banner-code")?.textContent).toBe("unauthorized");
+    expect(window.document.getElementById("save") as HTMLButtonElement).toMatchObject({ disabled: true });
+    expect(window.document.getElementById("generate") as HTMLButtonElement).toMatchObject({ disabled: true });
+    expect(calls.filter((call) => call.method === "POST")).toHaveLength(0);
+    dom.window.close();
+  });
+});
+
+describe("run flow", () => {
+  it("sends the canvas state to /api/generate and then /api/sandbox", async () => {
+    const { dom, calls } = renderCanvas();
+    const { window } = dom;
+    await wait();
+
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    (window.document.getElementById("generate") as HTMLButtonElement).click();
+    await wait(120);
+
+    const generate = calls.find((call) => call.method === "POST" && call.url === "/api/generate");
+    expect(generate).toBeTruthy();
+    const body = generate?.body as { state: { nodes: { kind: string }[]; edges: unknown[] }; locale: string };
+    expect(body.state.nodes).toHaveLength(1);
+    expect(body.state.nodes[0].kind).toBe("service");
+    expect(body.state.edges).toHaveLength(0);
+    expect(body.locale).toBe("tr");
+
+    const sandbox = calls.find((call) => call.method === "POST" && call.url === "/api/sandbox");
+    expect(sandbox).toBeTruthy();
+    expect((sandbox?.body as { sandbox: string } | undefined)?.sandbox).toBe("auto");
+
+    expect(window.document.getElementById("run-view")?.hidden).toBe(false);
+    expect(window.document.getElementById("canvas-view")?.hidden).toBe(true);
+    dom.window.close();
+  });
+
+  it("shows stdout, stderr and exitCode from the sandbox answer", async () => {
+    const { dom } = renderCanvas();
+    const { window } = dom;
+    await wait();
+
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    (window.document.getElementById("generate") as HTMLButtonElement).click();
+    await wait(120);
+
+    const logText = window.document.getElementById("log")?.textContent ?? "";
+    expect(logText).toContain("package ok");
+    expect(logText).toContain("running tests");
+    const errors = [...window.document.querySelectorAll(".log .err")].map((node) => node.textContent);
+    expect(errors.join(" ")).toContain("warning: no lockfile");
+    expect(window.document.getElementById("exit-code")?.textContent).toContain("exitCode 0");
+
+    // The ZIP answer's headers are shown as well.
+    const meta = window.document.getElementById("meta")?.textContent ?? "";
+    expect(meta).toContain("görev");
+    expect(meta).toContain("doğrulama");
+    expect(window.document.getElementById("download")?.hidden).toBe(false);
+
+    const steps = [...window.document.querySelectorAll("#steps .step")];
+    expect(steps).toHaveLength(4);
+    expect(steps[2].className).toContain("done");
+    dom.window.close();
+  });
+
+  it("shows Üretiliyor… and keeps the button off while the request runs", async () => {
+    let release: (value: FakeResponse) => void = () => undefined;
+    const pending = new Promise<FakeResponse>((resolve) => {
+      release = resolve;
+    });
+    const { dom } = renderCanvas({ routes: { "POST /api/generate": () => pending } });
+    const { window } = dom;
+    await wait();
+
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    const generate = window.document.getElementById("generate") as HTMLButtonElement;
+    generate.click();
+    await wait();
+
+    expect(generate.textContent).toBe("Üretiliyor…");
+    expect(generate.disabled).toBe(true);
+    expect((window.document.getElementById("preview") as HTMLButtonElement).disabled).toBe(true);
+
+    release(
+      response(200, {}, { "content-type": "application/zip", "x-validation": "ok", "x-task-count": "1", "x-package-sha256": "b".repeat(64) }),
+    );
+    await wait(120);
+    expect(generate.textContent).toBe("Üret");
+    expect(generate.disabled).toBe(false);
+    dom.window.close();
+  });
+
+  it("shows a 402 banner with the code and the reason and stops the run", async () => {
+    const { dom, calls } = renderCanvas({
+      routes: {
+        "POST /api/generate": () =>
+          response(402, {
+            error: "The monthly allowance of 50 calls is used up.",
+            code: "payment_required",
+            reason: "quota_exhausted",
+            plan: "free",
+            action: "generate",
+            limit: 50,
+            used: 50,
+          }),
+      },
+    });
+    const { window } = dom;
+    await wait();
+
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    (window.document.getElementById("generate") as HTMLButtonElement).click();
+    await wait(120);
+
+    const banner = window.document.getElementById("run-banner");
+    expect(banner?.hidden).toBe(false);
+    expect(window.document.getElementById("run-banner-code")?.textContent).toBe("payment_required");
+    expect(window.document.getElementById("run-banner-text")?.textContent).toContain("quota_exhausted");
+    expect(banner?.className).toContain("danger");
+    expect(calls.some((call) => call.url === "/api/sandbox")).toBe(false);
+    const steps = [...window.document.querySelectorAll("#steps .step")];
+    expect(steps[1].className).toContain("failed");
+    dom.window.close();
+  });
+
+  it("shows a 503 banner with billing_disabled from the preview call", async () => {
+    const { dom } = renderCanvas({
+      routes: {
+        "POST /api/preview": () => response(503, { message: "billing_disabled", code: "billing_disabled" }),
+      },
+    });
+    const { window } = dom;
+    await wait();
+
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    (window.document.getElementById("preview") as HTMLButtonElement).click();
+    await wait(120);
+
+    expect(window.document.getElementById("run-view")?.hidden).toBe(false);
+    expect(window.document.getElementById("run-banner")?.hidden).toBe(false);
+    expect(window.document.getElementById("run-banner-code")?.textContent).toBe("billing_disabled");
+    expect(window.document.getElementById("run-banner-text")?.textContent).toContain("Uç şu an kapalı");
+    dom.window.close();
+  });
+
+  it("previews through /api/preview and shows the summary", async () => {
+    const { dom, calls } = renderCanvas();
+    const { window } = dom;
+    await wait();
+
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    (window.document.getElementById("preview") as HTMLButtonElement).click();
+    await wait(120);
+
+    const preview = calls.find((call) => call.method === "POST" && call.url === "/api/preview");
+    expect(preview).toBeTruthy();
+    expect((preview?.body as { state: { nodes: unknown[] } } | undefined)?.state.nodes).toHaveLength(1);
+
+    const stats = window.document.getElementById("preview-stats")?.textContent ?? "";
+    expect(stats).toContain("düğüm");
+    expect(stats).toContain("1");
+    const tags = window.document.getElementById("preview-tags")?.textContent ?? "";
+    expect(tags).toContain("openapi.yaml");
+    expect(window.document.getElementById("preview-result")?.hidden).toBe(false);
+    dom.window.close();
+  });
+
+  it("maps an old cached state onto the node kinds the server accepts", async () => {
+    const legacy = {
+      version: 1,
+      nodes: [
+        { id: "a", kind: "gateway", name: "API Gateway", props: { x: 0, y: 0 } },
+        { id: "b", kind: "worker", name: "İşçi", props: { x: 260, y: 0 } },
+        { id: "c", kind: "cache", name: "Redis", props: { x: 520, y: 0 } },
+        { id: "d", kind: "service", name: "Auth", props: { x: 780, y: 0 } },
+      ],
+      edges: [
+        { id: "e1", from: "a", to: "b", protocol: "http" },
+        { id: "e2", from: "b", to: "gitlab", protocol: "http" },
+      ],
+      decisions: [],
+      entities: [],
+    };
+    const { dom, calls } = renderCanvas({
+      path: "/workspace/p1",
+      storage: { "architect-studio:canvas:p1": JSON.stringify(legacy) },
+    });
+    const { window } = dom;
+    await wait();
+
+    expect(window.document.querySelectorAll(".node")).toHaveLength(4);
+    // The edge to a node that does not exist is dropped.
+    expect(window.document.querySelectorAll("polyline")).toHaveLength(1);
+
+    (window.document.getElementById("generate") as HTMLButtonElement).click();
+    await wait(120);
+    const generate = calls.find((call) => call.method === "POST" && call.url === "/api/generate");
+    expect(generate).toBeTruthy();
+    const sent = (generate?.body as { state: { nodes: { kind: string; props: { role?: string } }[] } } | undefined)
+      ?.state.nodes ?? [];
+    const nodes = sent;
+    const allowed = ["service", "database", "queue", "external", "ui"];
+    for (const node of nodes) expect(allowed).toContain(node.kind);
+    expect(nodes.map((node) => node.props.role ?? "")).toEqual(["gateway", "worker", "cache", ""]);
+    dom.window.close();
+  });
+
+  it("runs the preview straight away when the URL asks for it", async () => {
+    const { dom, calls } = renderCanvas({ path: "/workspace/p1/uret?mod=preview" });
+    await wait(120);
+
+    expect(calls.some((call) => call.method === "POST" && call.url === "/api/preview")).toBe(true);
+    expect(dom.window.document.getElementById("run-view")?.hidden).toBe(false);
+    expect(dom.window.document.getElementById("preview-result")?.hidden).toBe(false);
+    dom.window.close();
+  });
+});

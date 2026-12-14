@@ -56,7 +56,7 @@ export async function buildPackage(state: ArchState, options: BuildOptions = {})
   const docs = generateDocs(state, packets, taskOptions);
   let files: Record<string, string> = {
     ...docs,
-    ...(options.extraFiles ?? {}),
+    ...options.extraFiles,
     "openapi.yaml": generateOpenAPI31(state),
     "asyncapi.yaml": generateAsyncAPI(state),
     "prisma/schema.prisma": generatePrisma(state),

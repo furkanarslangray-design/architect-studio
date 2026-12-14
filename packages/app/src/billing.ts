@@ -2,11 +2,15 @@
  * Billing wiring for the server: the webhook handler, the entitlement gate and
  * the usage meter, all sharing one store.
  *
- * Three independent switches, on purpose:
+ * Four independent switches, on purpose:
  *
- * - `POLAR_WEBHOOK_SECRET` turns the webhook route on. Without it the route
- *   answers `503 billing_disabled`, so an unconfigured deployment cannot accept
- *   unsigned subscription changes.
+ * - `BILLING_ENABLED` is the master switch for the payment path, and it is off
+ *   unless the operator opts in. While it is off no provider token is read, the
+ *   webhook route is closed and the checkout route answers `503`. Plans, quotas
+ *   and `402` are local and unaffected, so the app runs without a provider.
+ * - `POLAR_WEBHOOK_SECRET` turns the webhook route on while billing is enabled.
+ *   Without it the route answers `503 billing_disabled`, so an unconfigured
+ *   deployment cannot accept unsigned subscription changes.
  * - `POLAR_ACCESS_TOKEN` turns vendor metering on. Without it the meter still
  *   queues and drops: quota is local, and nothing leaves the process.
  * - `DATABASE_URL` picks the store. Without it billing and usage live in memory,
@@ -14,11 +18,13 @@
  */
 
 import {
+  BILLING_DISABLED_BODY,
   createGate,
   createMemoryBillingStore,
   createMeter,
   createPolarIngest,
   createPolarWebhookHandler,
+  billingEnabled,
   gateMessage,
   hashDeviceId,
   paymentRequiredBody,
@@ -37,12 +43,23 @@ import type { StartTrialResult, TrialState } from "@architect-studio/db";
 import { assertNoEphemeralFallback } from "./config";
 
 export { MAX_DEVICE_ID_LENGTH } from "@architect-studio/billing";
-export { gateMessage, paymentRequiredBody };
+export { BILLING_DISABLED_BODY, gateMessage, paymentRequiredBody };
 export type { GateDecision, ToolName };
 
 export interface BillingSetup {
-  /** Absent when `POLAR_WEBHOOK_SECRET` is not set; the route then answers 503. */
+  /**
+   * `BILLING_ENABLED`: false keeps the whole payment path closed. Plans, quotas
+   * and the `402` answer are local and keep working. Clients that do not set it
+   * get the safe default, which is off.
+   */
+  enabled: boolean;
+  /** Absent when `POLAR_WEBHOOK_SECRET` is not set or billing is disabled. */
   handle?: PolarWebhookHandler["handle"];
+  /**
+   * The provider's hosted checkout page. Absent when `POLAR_CHECKOUT_URL` is not
+   * set; the checkout route then answers 503 instead of sending a dead link.
+   */
+  checkoutUrl?: string;
   authorize(who: { userId?: string; plan?: Plan }, tool: ToolName): Promise<GateDecision>;
   /** Call only after a tool succeeded. */
   record(userId: string, tool: ToolName, meta?: Record<string, unknown>): Promise<void>;
@@ -99,7 +116,9 @@ export function createBillingFromEnv(
     store = createMemoryBillingStore();
   }
 
-  const accessToken = env.POLAR_ACCESS_TOKEN?.trim();
+  // The master switch: while it is off, no provider variable is read at all.
+  const enabled = billingEnabled(env);
+  const accessToken = enabled ? env.POLAR_ACCESS_TOKEN?.trim() : undefined;
   const meter =
     options.meter ??
     createMeter(
@@ -109,22 +128,25 @@ export function createBillingFromEnv(
     );
 
   const quotas = options.quotas ?? quotasFromEnv(env);
-  const gate = createGate({
-    store,
-    meter,
-    quotas,
-    checkoutUrl: env.POLAR_CHECKOUT_URL?.trim() || undefined,
-  });
+  // The upgrade link stays env-driven and local: it is only carried in `402`
+  // bodies, and the checkout route is what refuses to hand it out when billing
+  // is off. Keeping it here leaves the `402` shape unchanged.
+  const checkoutUrl = env.POLAR_CHECKOUT_URL?.trim() || undefined;
+  const gate = createGate({ store, meter, quotas, checkoutUrl });
 
   const now = options.now ?? Date.now;
 
-  const secret = env.POLAR_WEBHOOK_SECRET?.trim();
+  // No secret, or the master switch off: the route must have no handler to run,
+  // so a disabled deployment can never verify or apply a delivery.
+  const secret = enabled ? env.POLAR_WEBHOOK_SECRET?.trim() : undefined;
   const handler = secret
     ? createPolarWebhookHandler({ store, secret, products: productMapFromEnv(env) })
     : undefined;
 
   return {
+    enabled,
     handle: handler?.handle,
+    checkoutUrl,
     authorize: (who, tool) => gate.authorize(who, tool),
     record: (userId, tool, meta) => gate.record(userId, tool, meta),
     planFor: async (userId, fallback = "free") => {

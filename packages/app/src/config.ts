@@ -3,7 +3,7 @@
  *
  * Every store in this server has a development fallback: no `DATABASE_URL`
  * means an in-memory auth/billing store, no `S3_BUCKET` means no hosted
- * downloads, no `POLAR_ACCESS_TOKEN` means no metering. That is exactly right
+ * downloads, no billing provider means no metering. That is exactly right
  * for `pnpm dev` and for the offline test suite, and exactly wrong for a
  * production deployment where a restart would silently sign everyone out and
  * drop every plan and download link.
@@ -16,6 +16,9 @@
  * failure names every missing variable at once instead of one per restart.
  */
 
+import { billingEnabled } from "@architect-studio/billing";
+
+/** Always required in production, whether or not a payment provider is wired. */
 export const PRODUCTION_REQUIRED_ENV = [
   "DATABASE_URL",
   // The app connects as the non-superuser role, never as the migration owner.
@@ -26,17 +29,23 @@ export const PRODUCTION_REQUIRED_ENV = [
   "S3_BUCKET",
   "S3_ACCESS_KEY_ID",
   "S3_SECRET_ACCESS_KEY",
-  "POLAR_ACCESS_TOKEN",
   // Session cookies are signed with their own secret; without one every restart
   // signs every browser out.
   "SESSION_SECRET",
 ] as const;
 
 /**
+ * Required only while the payment path is on. `BILLING_ENABLED` is off by
+ * default, so an install with no payment provider boots without a provider
+ * token instead of refusing to start.
+ */
+export const BILLING_REQUIRED_ENV = ["POLAR_ACCESS_TOKEN"] as const;
+
+/**
  * Variables whose absence only costs durability: the process still authorizes,
- * gates and bills correctly, it just forgets on restart. `OAUTH_ISSUER_URL`,
- * GitHub and Polar stay required even in an ephemeral demo — those change who
- * can act and what is charged, not what survives a restart.
+ * gates and bills correctly, it just forgets on restart. `OAUTH_ISSUER_URL` and
+ * GitHub stay required even in an ephemeral demo — those change who can act and
+ * what is charged, not what survives a restart.
  */
 const EPHEMERAL_STATE_ENV: ReadonlySet<string> = new Set([
   "DATABASE_URL",
@@ -60,10 +69,20 @@ export function allowsEphemeralState(env: NodeJS.ProcessEnv = process.env): bool
  * Every required variable that is unset or blank, in a stable order. Empty
  * outside production, which is what keeps local and test behaviour identical.
  */
+/**
+ * Everything the current mode needs, in a stable order: the base list, plus the
+ * provider variables only while the payment path is on.
+ */
+export function requiredEnv(env: NodeJS.ProcessEnv = process.env): string[] {
+  return billingEnabled(env)
+    ? [...PRODUCTION_REQUIRED_ENV, ...BILLING_REQUIRED_ENV]
+    : [...PRODUCTION_REQUIRED_ENV];
+}
+
 export function assertProductionConfig(env: NodeJS.ProcessEnv = process.env): string[] {
   if (!isProduction(env)) return [];
   const ephemeralAllowed = allowsEphemeralState(env);
-  return PRODUCTION_REQUIRED_ENV.filter(
+  return requiredEnv(env).filter(
     (name) => !(ephemeralAllowed && EPHEMERAL_STATE_ENV.has(name)) && !env[name]?.trim(),
   );
 }

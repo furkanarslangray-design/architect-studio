@@ -59,7 +59,7 @@ describe("rate limit over HTTP", () => {
   it("answers 429 with Retry-After on the eleventh webhook call from one address", async () => {
     const store = createMemoryBillingStore();
     const billing = createBillingFromEnv(
-      { POLAR_WEBHOOK_SECRET: WEBHOOK_SECRET, POLAR_PRODUCT_PRO: "prod_pro" },
+      { BILLING_ENABLED: "true", POLAR_WEBHOOK_SECRET: WEBHOOK_SECRET, POLAR_PRODUCT_PRO: "prod_pro" },
       { store },
     );
     const server = createServer({ rateLimitPerMinute: 10, billing });
@@ -94,7 +94,7 @@ describe("rate limit over HTTP", () => {
     const store = createMemoryBillingStore();
     store.seedUser("8a1c0f1e-6a2b-4c3d-9e4f-123456789abc");
     const billing = createBillingFromEnv(
-      { POLAR_WEBHOOK_SECRET: WEBHOOK_SECRET, POLAR_PRODUCT_PRO: "prod_pro" },
+      { BILLING_ENABLED: "true", POLAR_WEBHOOK_SECRET: WEBHOOK_SECRET, POLAR_PRODUCT_PRO: "prod_pro" },
       { store },
     );
     const server = createServer({ rateLimitPerMinute: 10, billing });

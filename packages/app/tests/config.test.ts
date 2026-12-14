@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { billingEnabled } from "@architect-studio/billing";
 
 import { createAuthStoreFromEnv } from "../src/auth-store";
 import { createBillingFromEnv } from "../src/billing";
 import {
+  BILLING_REQUIRED_ENV,
   allowsEphemeralState,
   assertProductionConfig,
   PRODUCTION_REQUIRED_ENV,
@@ -44,7 +46,12 @@ describe("production configuration guard", () => {
 
   it("treats blank values as missing", () => {
     expect(
-      assertProductionConfig({ NODE_ENV: "production", ...COMPLETE_ENV, POLAR_ACCESS_TOKEN: "   " }),
+      assertProductionConfig({
+        NODE_ENV: "production",
+        BILLING_ENABLED: "true",
+        ...COMPLETE_ENV,
+        POLAR_ACCESS_TOKEN: "   ",
+      }),
     ).toEqual(["POLAR_ACCESS_TOKEN"]);
   });
 
@@ -66,6 +73,32 @@ describe("production configuration guard", () => {
     ]);
   });
 
+  it("does not require a provider token while the payment path is off", () => {
+    const { POLAR_ACCESS_TOKEN: _omit, ...withoutPolar } = COMPLETE_ENV;
+    // Unset and explicit `false` are the same decision: no provider is needed.
+    expect(assertProductionConfig({ NODE_ENV: "production", ...withoutPolar })).toEqual([]);
+    expect(
+      assertProductionConfig({ NODE_ENV: "production", ...withoutPolar, BILLING_ENABLED: "false" }),
+    ).toEqual([]);
+  });
+
+  it("requires the provider token again once the payment path is on", () => {
+    const { POLAR_ACCESS_TOKEN: _omit, ...withoutPolar } = COMPLETE_ENV;
+    expect(
+      assertProductionConfig({ NODE_ENV: "production", ...withoutPolar, BILLING_ENABLED: "true" }),
+    ).toEqual([...BILLING_REQUIRED_ENV]);
+  });
+
+  it("reads only an explicit opt-in as on", () => {
+    expect(billingEnabled({})).toBe(false);
+    expect(billingEnabled({ BILLING_ENABLED: "" })).toBe(false);
+    expect(billingEnabled({ BILLING_ENABLED: "ture" })).toBe(false);
+    expect(billingEnabled({ BILLING_ENABLED: "false" })).toBe(false);
+    expect(billingEnabled({ BILLING_ENABLED: "true" })).toBe(true);
+    expect(billingEnabled({ BILLING_ENABLED: " TRUE " })).toBe(true);
+    expect(billingEnabled({ BILLING_ENABLED: "1" })).toBe(true);
+  });
+
   it("leaves local and test behaviour exactly as it was", () => {
     expect(assertProductionConfig({ NODE_ENV: "test" })).toEqual([]);
     expect(assertProductionConfig({ NODE_ENV: "development" })).toEqual([]);
@@ -82,6 +115,30 @@ describe("production configuration guard", () => {
     }
     expect(message).toMatch(/NODE_ENV=production/);
     for (const name of PRODUCTION_REQUIRED_ENV) expect(message).toContain(name);
+  });
+
+  it("boots a production server without a provider while billing is off", () => {
+    stubBareProduction({
+      ARCHITECT_ALLOW_EPHEMERAL_STATE: "1",
+      OAUTH_ISSUER_URL: COMPLETE_ENV.OAUTH_ISSUER_URL,
+      GITHUB_CLIENT_ID: COMPLETE_ENV.GITHUB_CLIENT_ID,
+      GITHUB_CLIENT_SECRET: COMPLETE_ENV.GITHUB_CLIENT_SECRET,
+      SESSION_SECRET: COMPLETE_ENV.SESSION_SECRET,
+    });
+    // No POLAR_* variable at all: the switch defaults to off, so the app starts.
+    expect(() => createServer({ rateLimitPerMinute: 0 })).not.toThrow();
+  });
+
+  it("refuses the same server once billing is on and the token is missing", () => {
+    stubBareProduction({
+      ARCHITECT_ALLOW_EPHEMERAL_STATE: "1",
+      BILLING_ENABLED: "true",
+      OAUTH_ISSUER_URL: COMPLETE_ENV.OAUTH_ISSUER_URL,
+      GITHUB_CLIENT_ID: COMPLETE_ENV.GITHUB_CLIENT_ID,
+      GITHUB_CLIENT_SECRET: COMPLETE_ENV.GITHUB_CLIENT_SECRET,
+      SESSION_SECRET: COMPLETE_ENV.SESSION_SECRET,
+    });
+    expect(() => createServer({ rateLimitPerMinute: 0 })).toThrow(/POLAR_ACCESS_TOKEN/);
   });
 
   it("refuses the in-memory auth and billing stores in production", () => {

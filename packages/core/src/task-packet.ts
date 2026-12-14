@@ -1,5 +1,5 @@
 import type { ArchNode, ArchState, Entity } from "./state";
-import { contractCoverage, dependencyDepth } from "./diff";
+import { contractCoverage } from "./diff";
 import { slugify } from "./ids";
 import { estimateTokens, percentile } from "./metrics";
 import { normalizeLocale, t, type Locale } from "./i18n";

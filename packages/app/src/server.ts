@@ -37,7 +37,6 @@ import { createStoreFromEnv, type ProjectStore, type StoreFromEnv } from "./stor
 import type { ReversePhase } from "@architect-studio/reverse";
 import { isSandboxType, type SandboxType } from "@architect-studio/sandbox/types";
 import {
-  MAX_BODY_BYTES,
   HttpError,
   applySecurityHeaders,
   clientKey,
@@ -46,6 +45,7 @@ import {
   readFormBody,
   readJsonBody,
   readRawBody,
+  sendHtml,
   sendJson,
 } from "./http";
 import type { AuthStore, TenantProjectStore } from "@architect-studio/db";
@@ -56,13 +56,21 @@ import { isLoopbackHost, resolveListenHost } from "./listen-host";
 import { parseReverseRoots, resolveReversePath, ReversePathError } from "./reverse-guard";
 import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
 import { ENDPOINTS } from "./contract";
+import { CANVAS_PAGE } from "./canvas-page";
 import { PASSWORD_MIN_LENGTH, createAccountService, type AccountService } from "./accounts";
 import { createApiKeyRegistry } from "./api-keys";
 import { createAuthenticator, postgresTenantId, type AuthContext } from "./auth";
 import { createAuthStoreFromEnv } from "./auth-store";
-import { MAX_DEVICE_ID_LENGTH, TRIAL_DAYS, createBillingFromEnv, type BillingSetup } from "./billing";
+import {
+  BILLING_DISABLED_BODY,
+  MAX_DEVICE_ID_LENGTH,
+  TRIAL_DAYS,
+  createBillingFromEnv,
+  type BillingSetup,
+} from "./billing";
 import { gateMessage, paymentRequiredBody, type ToolName } from "./billing";
 import { assertNoEphemeralFallback, assertProductionReady, isProduction } from "./config";
+import { logger } from "./logger";
 import {
   createMailerFromEnv,
   type MailMessage,
@@ -608,11 +616,14 @@ export function createServer(options: ServerOptions = {}) {
         throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
       }
 
-      // Public: Polar signs the body instead of presenting a bearer token.
+      // Public: the provider signs the body instead of presenting a bearer token.
       if (pathname === "/api/webhooks/polar") {
         if (request.method !== "POST") {
           throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
         }
+        // Closed before the signature check: with the payment path off there is
+        // nothing to verify and nothing to apply, so no signed body is read.
+        if (!billing.enabled) throw new HttpError(503, BILLING_DISABLED_BODY);
         // Money enters here: one address cannot hammer the door, even with
         // garbage signatures. The key names the route so it never shares a
         // window with ordinary API writes.
@@ -625,6 +636,27 @@ export function createServer(options: ServerOptions = {}) {
         const raw = await readRawBody(request);
         const result = await handle(raw, request.headers);
         sendJson(response, result.status, result.body);
+        return;
+      }
+
+      /**
+       * The provider's hosted checkout page. This is the only route that hands
+       * out a payment link, so it is the one place the master switch has to
+       * answer for: with billing off it refuses instead of redirecting.
+       */
+      if (pathname === "/api/billing/checkout") {
+        if (request.method !== "POST") {
+          throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
+        }
+        if (!billing.enabled) throw new HttpError(503, BILLING_DISABLED_BODY);
+        const checkoutUrl = billing.checkoutUrl;
+        if (!checkoutUrl) {
+          throw new HttpError(503, {
+            message: "No checkout URL is configured",
+            code: "checkout_unavailable",
+          });
+        }
+        sendJson(response, 200, { checkoutUrl });
         return;
       }
 
@@ -816,6 +848,16 @@ export function createServer(options: ServerOptions = {}) {
       if (request.method === "GET" && request.url === "/api/rea") {
         const detection = await detectRea(true);
         sendJson(response, 200, { detection });
+        return;
+      }
+
+      // The architecture canvas (FRONTEND.md §3). The page is static; every
+      // read and write it makes goes through the API routes above.
+      if (
+        request.method === "GET" &&
+        (pathname === "/canvas" || pathname === "/workspace" || pathname.startsWith("/workspace/"))
+      ) {
+        sendHtml(response, 200, CANVAS_PAGE);
         return;
       }
 
@@ -1208,21 +1250,21 @@ export function createServer(options: ServerOptions = {}) {
         });
         return;
       }
-      if (/^Invalid architecture state/.test(message)) {
+      if (message.startsWith("Invalid architecture state")) {
         sendJson(response, 400, {
           error: t(locale, "error.invalidState", { detail: message.replace(/^Invalid architecture state:?\s*/, "") }),
           code: "invalid_state",
         });
         return;
       }
-      if (/^LLM /.test(message)) {
+      if (message.startsWith("LLM ")) {
         sendJson(response, 502, {
           error: t(locale, "error.llmFailed", { detail: message }),
           code: "llm_failed",
         });
         return;
       }
-      if (/^Unsupported /.test(message)) {
+      if (message.startsWith("Unsupported ")) {
         sendJson(response, 400, { error: message, code: "unsupported_runtime" });
         return;
       }
@@ -1254,9 +1296,10 @@ export function startServer(
   });
   const roots = parseReverseRoots(process.env.REVERSE_ROOTS);
   server.listen(port, host, () => {
-    console.log(`AI Principal Architect running at http://${host}:${port}`);
+    logger.info({ host, port, url: `http://${host}:${port}` }, "AI Principal Architect running");
     if (!isLoopbackHost(host) && roots.length === 0) {
-      console.warn(
+      logger.warn(
+        { host, reverseRoots: roots.length },
         `[architect] HOST=${host} is reachable from the network but REVERSE_ROOTS is unset: ` +
           "/api/reverse is disabled (403 reverse_disabled). Set REVERSE_ROOTS to enable it.",
       );

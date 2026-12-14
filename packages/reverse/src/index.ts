@@ -196,7 +196,6 @@ const TECH_RULES: Array<{
 
 const DATABASE_PATTERN = /postgres|postgresql|mysql|mariadb|mongo|sqlite|cockroach|oracle/;
 const QUEUE_PATTERN = /redis|kafka|rabbit|nats|sqs|pubsub|event/;
-const UI_PATTERN = /react|next|vue|svelte|angular|astro|vite|web/;
 
 function dependencyNames(pkg: PackageJson): string[] {
   return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies });

@@ -45,6 +45,14 @@ const EXEMPT: ReadonlyArray<{ path: string; reason: string }> = [
     reason: "Personal API-key management (and its /api/keys/:id sub-path); account plumbing, not a tool call.",
   },
   {
+    path: "/canvas",
+    reason: "The architecture canvas page (FRONTEND.md §3): HTML, not an API endpoint; it calls the API itself.",
+  },
+  {
+    path: "/workspace",
+    reason: "Same canvas page under the route the interface uses (`/workspace/:id`); the client reads the id.",
+  },
+  {
     path: "/api/webhooks/polar",
     reason: "Polar webhook: authenticated by signature instead of a bearer token, and it is inbound-only.",
   },

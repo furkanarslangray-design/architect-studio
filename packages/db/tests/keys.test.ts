@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fakeClock } from "@architect-studio/test-utils";
 
 import {
   API_KEY_PATTERN,
@@ -64,13 +65,13 @@ describe("api keys", () => {
   });
 
   it("throttles last_used_at writes to once per minute", () => {
-    let clock = 1_000;
-    const tracker = createLastUsedTracker({ now: () => clock, ttlMs: 60_000 });
+    const clock = fakeClock(1_000);
+    const tracker = createLastUsedTracker({ now: clock.now, ttlMs: 60_000 });
     expect(tracker.shouldWrite("key-1")).toBe(true);
     expect(tracker.shouldWrite("key-1")).toBe(false);
-    clock += 59_999;
+    clock.advance(59_999);
     expect(tracker.shouldWrite("key-1")).toBe(false);
-    clock += 1;
+    clock.advance(1);
     expect(tracker.shouldWrite("key-1")).toBe(true);
     expect(tracker.shouldWrite("key-2")).toBe(true);
     tracker.forget("key-1");

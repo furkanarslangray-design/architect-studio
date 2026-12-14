@@ -3,6 +3,7 @@ import type { Server } from "node:http";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createMemoryBillingStore, hashDeviceId } from "@architect-studio/billing";
+import { fakeClock } from "@architect-studio/test-utils";
 import type { MemoryBillingStore } from "@architect-studio/billing";
 
 import { createApiKeyRegistry } from "../src/api-keys";
@@ -24,7 +25,7 @@ describe("pro trial", () => {
   let store: MemoryBillingStore;
   let billing: BillingSetup;
   let token = "";
-  let clock = Date.parse("2026-05-01T12:00:00Z");
+  const clock = fakeClock("2026-05-01T12:00:00Z");
   const userId = "11111111-1111-4111-8111-111111111111";
 
   const auth = () => ({ authorization: `Bearer ${token}` });
@@ -32,7 +33,7 @@ describe("pro trial", () => {
   beforeAll(async () => {
     store = createMemoryBillingStore();
     store.seedUser(userId, "free");
-    billing = createBillingFromEnv({}, { store, now: () => clock });
+    billing = createBillingFromEnv({}, { store, now: clock.now });
     const authStore = createMemoryAuthStore();
     await authStore.ensureUser(userId);
     token = (await createApiKeyRegistry({ store: authStore }).issue(userId, "trial")).token;
@@ -62,7 +63,7 @@ describe("pro trial", () => {
     const body = (await started.json()) as { plan: string; trial: { endsAt: string; days: number } };
     expect(body.plan).toBe("pro");
     expect(body.trial.days).toBe(TRIAL_DAYS);
-    expect(Date.parse(body.trial.endsAt)).toBe(clock + TRIAL_DAYS * DAY_MS);
+    expect(Date.parse(body.trial.endsAt)).toBe(clock.now() + TRIAL_DAYS * DAY_MS);
 
     const during = (await (await fetch(`${baseUrl}/api/me`, { headers: auth() })).json()) as {
       user: { plan: string };
@@ -88,7 +89,7 @@ describe("pro trial", () => {
     });
     expect(project.status).toBe(201);
 
-    clock += (TRIAL_DAYS + 1) * DAY_MS;
+    clock.advance((TRIAL_DAYS + 1) * DAY_MS);
 
     const after = (await (await fetch(`${baseUrl}/api/me`, { headers: auth() })).json()) as {
       user: { plan: string };
@@ -132,7 +133,7 @@ describe("trial device fingerprint", () => {
   let store: MemoryBillingStore;
   let billing: BillingSetup;
   let authStore: ReturnType<typeof createMemoryAuthStore>;
-  let clock = Date.parse("2026-06-01T12:00:00Z");
+  const clock = fakeClock("2026-06-01T12:00:00Z");
 
   const account = (suffix: number) => `${String(suffix).repeat(8)}-${String(suffix).repeat(4)}-4${String(suffix).repeat(3)}-8${String(suffix).repeat(3)}-${String(suffix).repeat(12)}`;
 
@@ -151,7 +152,7 @@ describe("trial device fingerprint", () => {
 
   beforeAll(async () => {
     store = createMemoryBillingStore();
-    billing = createBillingFromEnv({ API_KEY_PEPPER: "test-pepper" }, { store, now: () => clock });
+    billing = createBillingFromEnv({ API_KEY_PEPPER: "test-pepper" }, { store, now: clock.now });
     authStore = createMemoryAuthStore();
     server = createServer({ rateLimitPerMinute: 0, billing, auth: { issuerUrl: ISSUER, store: authStore } });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
@@ -206,7 +207,7 @@ describe("trial device fingerprint", () => {
   });
 
   it("frees the device once every trial on it expired", async () => {
-    clock += (TRIAL_DAYS + 1) * DAY_MS;
+    clock.advance((TRIAL_DAYS + 1) * DAY_MS);
     const e = await tokenFor(account(5));
     expect((await startTrial(e, "machine-1")).status).toBe(201);
   });

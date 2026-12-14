@@ -10,6 +10,7 @@
   "dependencies": {
     "@architect-studio/core": "workspace:*",
     "@architect-studio/generators": "workspace:*",
-    "@architect-studio/validators": "workspace:*"
+    "@architect-studio/validators": "workspace:*",
+    "jszip": "^3.10.1"
   }
 }

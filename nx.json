@@ -9,6 +9,9 @@
     "sharedGlobals": ["{workspaceRoot}/tsconfig.base.json", "{workspaceRoot}/vitest.config.ts"]
   },
   "targetDefaults": {
+    "lint": {
+      "cache": true
+    },
     "typecheck": {
       "cache": true,
       "inputs": ["default", "^default"]

@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@architect-studio/core": "workspace:*",
-    "@architect-studio/packager": "workspace:*"
+    "@architect-studio/packager": "workspace:*",
+    "yaml": "^2.8.1"
   }
 }

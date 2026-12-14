@@ -92,7 +92,7 @@ Cheapest and most contained first, heaviest last: a pure calculation, then the s
 30. S3 - Prompt injection from scanned repositories
 31. S4 - Sandbox escape and resource exhaustion
 
-S1 to S4 are gates the owner asked for on 2026-12-11. They are built with the security routine and land before launch, not after it.
+S1 to S4 are gates the owner asked for on 2026-12-11. S1 shipped (`a3c452a`) and S2 shipped (2026-12-12) with row-level security on the five tenant tables. S3 and S4 are postponed: they are not in the active queue. The payment path stays closed behind `BILLING_ENABLED`, so P0.4 waits for the owner.
 
 ## Rules that every batch obeys
 
@@ -332,7 +332,8 @@ Done when that test exists and is green.
 Polar checkout, `order.paid` and `subscription.updated` webhooks, plan change, cancellation, and
 GitHub OAuth, all against local stubs. Real secrets stay outside the repository and outside CI.
 This is where the OAuth token is first stored encrypted and used once, which P1.6 later needs.
-Blocked on: the owner says which parts are stubbed.
+Blocked on: the payment path is closed behind `BILLING_ENABLED` (off by default), so checkout and the
+webhook answer `503 billing_disabled` until the owner turns billing on.
 Done when the end-to-end test runs in CI with the stubs and is green.
 
 ### P0.7 - Batch 10: hosted MCP for many tenants, keys and credits
@@ -637,7 +638,7 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 | G3 transactional email | 0.5 | done | efb52fb |
 | P0.5 8 quotas over HTTP and CLI | 0 | todo | - |
 | P0.6 9 quotas over MCP | 0 | todo | - |
-| P0.4 3.5 paid path against stubs | 0 | todo | - |
+| P0.4 3.5 paid path against stubs | 0 | blocked: payment path closed behind `BILLING_ENABLED` | - |
 | P0.7 10 hosted MCP, keys, credits | 0 | todo | - |
 | P0.8 11 secret gate and contract tests | 0 | todo | - |
 | G4 load and concurrency | 0.5 | todo | - |
@@ -659,9 +660,9 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 | P1.6 GitHub, Docker, Terraform | 1 | todo | - |
 | P1.7 log diagnosis and PDF | 1 | todo | - |
 | S1 webhook security | 0 | done | a3c452a |
-| S2 tenant isolation | 0 | done | - |
-| S3 prompt injection | 0 | todo | - |
-| S4 sandbox limits | 0 | todo | - |
+| S2 tenant isolation | 0 | done | shipped 2026-12-12 |
+| S3 prompt injection | 0 | postponed | - |
+| S4 sandbox limits | 0 | postponed | - |
 
 ## Steps from the owner
 
@@ -683,11 +684,16 @@ Read this before a batch starts. It says what only the owner can do, what the te
 
 ### What the tests cannot prove today
 - `quota-postgres.test.ts`, `tenancy-isolation.test.ts` and `webhook-idempotency.test.ts` need real services. CI starts Postgres and an S3 endpoint and runs them (2383e21); on a machine without the containers they skip with `skipped: no service`, and with `CI=true` they fail. Run `scripts/dev-services.sh` to make them local.
-- The paid path runs against the provider's test mode until the Polar products exist (P0.4).
+- The paid path does not run at all while `BILLING_ENABLED` is off; the checkout and webhook routes answer `503 billing_disabled`, so P0.4 is blocked, not waiting in the queue.
 - Nothing here: S2's policies run as `architect_app`, and `packages/db/tests/tenant-rls.test.ts` proves them against the real role.
 
 ### Lines that are stale
-- P0.4 is waiting on the queue, not on a decision.
+- P0.4 is blocked by the closed payment path (`BILLING_ENABLED` is off), not by a decision.
+- S3 and S4 are postponed, not queued.
+
+### Half-finished work
+Every unfinished branch is collected in one place: `wip/toplu` (`56ba9cc`). S2 shipped from that
+work; S3 and S4 stay there until the owner puts them back in the queue.
 
 ### Decisions made
 | Decision | Value | Date |
