@@ -25,7 +25,8 @@
     "docs:build": "node scripts/build-docs.mjs",
     "docs:serve": "node scripts/build-docs.mjs --serve",
     "db:generate": "drizzle-kit generate --config packages/db/drizzle.config.ts",
-    "db:migrate": "tsx packages/db/scripts/migrate.ts"
+    "db:migrate": "tsx packages/db/scripts/migrate.ts",
+    "db:app-role": "tsx packages/db/scripts/app-role.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1184.0",
