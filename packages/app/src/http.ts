@@ -103,6 +103,19 @@ export function sendJson(
 }
 
 /**
+ * The built-in interface pages. They are static and self-contained: no
+ * template engine, no assets, and never cached, so a deploy is visible at once.
+ */
+export function sendHtml(response: ServerResponse, status: number, body: string): void {
+  response.writeHead(status, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Content-Length": String(Buffer.byteLength(body)),
+    "Cache-Control": "no-store",
+  });
+  response.end(body);
+}
+
+/**
  * The caller's address. Behind a reverse proxy the socket address is the
  * proxy's, so `TRUST_PROXY=1` reads the first `X-Forwarded-For` entry instead;
  * without it the header is ignored and cannot be spoofed to dodge the limit.

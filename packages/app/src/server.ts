@@ -45,6 +45,7 @@ import {
   readFormBody,
   readJsonBody,
   readRawBody,
+  sendHtml,
   sendJson,
 } from "./http";
 import type { AuthStore, TenantProjectStore } from "@architect-studio/db";
@@ -55,6 +56,7 @@ import { isLoopbackHost, resolveListenHost } from "./listen-host";
 import { parseReverseRoots, resolveReversePath, ReversePathError } from "./reverse-guard";
 import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
 import { ENDPOINTS } from "./contract";
+import { CANVAS_PAGE } from "./canvas-page";
 import { PASSWORD_MIN_LENGTH, createAccountService, type AccountService } from "./accounts";
 import { createApiKeyRegistry } from "./api-keys";
 import { createAuthenticator, postgresTenantId, type AuthContext } from "./auth";
@@ -846,6 +848,16 @@ export function createServer(options: ServerOptions = {}) {
       if (request.method === "GET" && request.url === "/api/rea") {
         const detection = await detectRea(true);
         sendJson(response, 200, { detection });
+        return;
+      }
+
+      // The architecture canvas (FRONTEND.md §3). The page is static; every
+      // read and write it makes goes through the API routes above.
+      if (
+        request.method === "GET" &&
+        (pathname === "/canvas" || pathname === "/workspace" || pathname.startsWith("/workspace/"))
+      ) {
+        sendHtml(response, 200, CANVAS_PAGE);
         return;
       }
 
