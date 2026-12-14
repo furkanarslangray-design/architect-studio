@@ -15,18 +15,6 @@ alınır.
 
 ## 1. Veri sorumlusunun kimliği
 
-(KVKK m.10/a — GDPR md.13(1)(a))
-
-| Bilgi | Değer |
-|---|---|
-| Veri sorumlusu | Furkan Arslangray, şahıs şirketi |
-| Ticaret unvanı | ⟨DOLDUR: ticaret unvanı⟩ |
-| Kayıtlı adres | ⟨DOLDUR: kayıtlı adres⟩ |
-| Vergi dairesi ve numarası | ⟨DOLDUR: vergi dairesi / vergi numarası⟩ |
-| E-posta | furkanarslangray@gmail.com |
-| Veri koruma görevlisi | Atanmamıştır; yukarıdaki e-posta adresine yazın |
-| AB temsilcisi (GDPR md.27) | ⟨DOLDUR: AB temsilcisi ya da atanmadığı bilgisi⟩ |
-| VERBİS kaydı | ⟨DOLDUR: VERBİS sicil numarası ya da muafiyet dayanağı — teyit edilecek⟩ |
 
 ## 2. İşlenen kişisel veriler
 
