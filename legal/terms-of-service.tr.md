@@ -28,10 +28,12 @@ depoyu üretilmiş bir pakete çevirir: mimari belgesi, ADR'ler, OpenAPI, AsyncA
 sözleşmeleri, Mermaid diyagramı, görev paketleri ve deterministik bir ZIP. Aynı işlem hattı
 bulut hizmeti olarak ve komut satırı aracı olarak sunulur.
 
-2.2 **Planlar.** Hizmet Free, Pro, Team, Startup ve Business planlarında satılır. Her
-planın aylık kotası ve kredisi vardır. Satın aldığınız plan, kotası ve kredisi satın alma
-anındaki fiyatlandırma sayfasında yazar: ⟨DOLDUR: fiyatlandırma sayfası adresi⟩. Kota ve
-krediler kullanımla tükenir; fiyatlandırma sayfası aksini yazmıyorsa sonraki aya devretmez.
+2.2 **Planlar.** Bugün üç plan satıştadır: Free, Pro ve Team. Startup ve Business ürün
+modelinde vardır ama **henüz satışta değildir**: satın alınamaz ve bu metin onları satmaz.
+Her plan eylem başına aylık kota tanımlar; kota satın alma anındaki fiyatlandırma
+sayfasında yazar: ⟨DOLDUR: fiyatlandırma sayfası adresi⟩. Kota kullanımla tükenir;
+fiyatlandırma sayfası aksini yazmıyorsa sonraki aya devretmez. Kredi bakiyesi yoktur:
+kotalar aylık sayaçtır.
 
 2.3 **Ücretsiz plan ve deneme.** Free plan ve deneme süresi ücretsizdir, olduğu gibi
 sunulur, her zaman değiştirilebilir veya kaldırılabilir. 11. bölüm onlara tam olarak
@@ -94,8 +96,13 @@ vermez ve benzersizlik taahhüdü değildir.
 
 ## 6. Çıktıyı doğrulamak ve sonucuna katlanmak sizde
 
-6.1 **Doğruluk garantisi yok.** Çıktı, girdinizden ve bir dil modelinden otomatik olarak
-üretilir. Çıktının doğru, eksiksiz, güvenli, hatasız, bir amaca uygun veya herhangi bir
+6.1 **Doğruluk garantisi yok.** Çıktı, girdinizden şablonlar, üreticiler ve
+doğrulayıcılardan oluşan deterministik bir işlem hattıyla üretilir. Hizmetin kendisi
+hiçbir dil modelini çağırmaz ve hiçbir model sağlayıcı anahtarı taşımaz. Model yalnız tek
+hâlde kullanılır: istekle birlikte kendi sağlayıcı anahtarınızı ve temel adresinizi
+gönderdiğinizde (BYOK; HTTP API, MCP istemcisi veya CLI üzerinden). O durumda istek sizin
+hesabınız altında o sağlayıcıya gider, anahtarınız yalnız o çağrı için kullanılır ve
+saklanmaz. Çıktının doğru, eksiksiz, güvenli, hatasız, bir amaca uygun veya herhangi bir
 kanuna, düzenlemeye, standarda ya da üçüncü kişi hakkına uygun olduğunu garanti etmiyoruz.
 Üretilen kodda hata, güvensiz varsayılan, eskimiş bağımlılık veya yanlış varsayım olabilir.
 
@@ -119,8 +126,11 @@ Sağlayıcının kusurunu kabul eden bir sulh, yazılı onayımız olmadan yapı
 ## 7. Üçüncü taraf hizmetleri
 
 7.1 Hizmet üçüncü tarafları kullanır: ödeme ve abonelik için Polar, PostgreSQL veritabanı
-için Neon, barındırma için Render, dosya depolama için Cloudflare R2. Güncel liste
-[aydınlatma metnindedir](privacy-notice.tr.md).
+için Neon, barındırma için Render (bölge Frankfurt, Almanya), dosya depolama için
+Cloudflare R2 ve GitHub hesabıyla giriş için GitHub. Arayan web aramasını açtığında sorgu
+Tavily veya Brave'e gider. Güncel liste, bölgeler ve değişiklik usulüyle birlikte
+[alt işleyiciler belgesinde](sub-processors.tr.md) ve
+[aydınlatma metninde](privacy-notice.tr.md) yazar.
 
 7.2 Üçüncü taraf hizmetinden sorumlu değiliz. Bir üçüncü tarafın kesintisi, fiyat değişimi
 veya koşul değişimi bizim denetimimizde değildir. Böyle bir hizmetten doğan talebe 11.
@@ -145,7 +155,7 @@ Alımınıza uygulanan vergileri ödersiniz; gelirimize ilişkin vergiler hariç
 cayma hakkı veriyorsa, Hizmetin ifasına başlanması için bunu açıkça talep edersiniz ve
 dijital içerik ifa edildikten sonra cayma hakkının tükendiğini kabul edersiniz. Yani: ifa
 edilmiş bir fatura dönemi için iade yapılmaz; kanunun gerektirdiği veya bizim vermeyi
-seçtiğimiz hâller hariç. Kullanılmamış kredi ve kota iade edilmez.
+seçtiğimiz hâller hariç. Kullanılmamış kota iade edilmez.
 
 8.5 **Plan düşürme ve iptal.** Dilediğiniz zaman iptal edebilirsiniz. İptal sonraki
 tahsilatı durdurur; içinde bulunduğunuz dönem sonuna kadar sürer. Plan düşürme sonraki
@@ -293,9 +303,15 @@ Furkan Arslangray — furkanarslangray@gmail.com
 
 ---
 
-*Son güncelleme: 2026-12-14.*
+## 19. Kaynaklar ve durum
 
-*Bu metin [Common Paper Kullanım Koşulları](https://commonpaper.com/standards/terms-of-service)
-ve [Common Paper Bulut Hizmeti Sözleşmesi](https://commonpaper.com/standards/cloud-service-agreement)
-metinlerinden uyarlanmıştır; ikisi de [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-lisansıyla yayımlanır. Hukuki danışmanlık değildir; bkz. [README.md](README.md).*
+| Bilgi | Değer |
+|---|---|
+| Kaynak | [Common Paper Kullanım Koşulları](https://commonpaper.com/standards/terms-of-service) ve [Common Paper Bulut Hizmeti Sözleşmesi](https://commonpaper.com/standards/cloud-service-agreement) — yapı, sorumluluk sınırı, tazminat |
+| Kaynağın lisansı | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Bu metin | uyarlama; atıf ve lisans bağlantısı gerekir, uyarlamaya aynı lisans zorunlu değildir |
+| Son kontrol | 2026-12-14 |
+| Durum | **taslak — hukukçu onayı bekliyor**. Hukuki danışmanlık değildir. |
+| Yan belgeler | [aydınlatma metni](privacy-notice.tr.md), [ön bilgilendirme formu](pre-contract-information.tr.md), [cayma hakkı bildirimi](withdrawal-form.tr.md), [veri işleme sözleşmesi](dpa.tr.md) |
+
+*Son güncelleme: 2026-12-14.*

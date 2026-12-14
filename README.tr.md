@@ -84,7 +84,7 @@ Demo modu API anahtarı istemez. Node 24.22.1 ve pnpm 12.21.0 [`.nvmrc`](.nvmrc)
 | [`docs/security/`](docs/security/README.md) | tehdit modeli ve sır yönetimi |
 | [`docs/clients/`](docs/clients/README.md) | Claude Code, Claude Desktop, Cursor, VS Code |
 | [`docs/plan/`](docs/plan/README.md) | partiler, ilerleme günlüğü, yol haritası, görev playbook'ları, devir özeti ve bilinen konular |
-| [`legal/`](legal/README.md) | kullanım koşulları ve aydınlatma metni, Türkçe ve İngilizce |
+| [`legal/`](legal/README.md) | kullanım koşulları, aydınlatma metni, ön bilgilendirme formu, cayma formu, açık rıza, veri işleme sözleşmesi, alt işleyiciler ve üçüncü taraf lisansları; Türkçe ve İngilizce |
 | [`CHANGELOG.md`](CHANGELOG.md) | ne çıktı |
 
 Aşağıdaki bölümler uzun rehberdir: boru hattı, CLI, HTTP API, tersine mühendislik,

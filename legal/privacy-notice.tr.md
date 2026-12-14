@@ -34,7 +34,7 @@ alınır.
 |---|---|---|
 | Hesap verisi | e-posta adresi, parola özeti, hesap kimliği, plan | siz, kayıt sırasında |
 | Oturum verisi | oturum çerezi veya belirteci, IP adresi, tarayıcı bilgisi, son giriş zamanı | tarayıcınız |
-| Kullanım verisi | istekler, üretilen paketler, bayt ve jeton sayıları, kota ve kredi tüketimi | Hizmet |
+| Kullanım verisi | istekler, üretilen paketler, bayt ve jeton sayıları, kota tüketimi | Hizmet |
 | İçerik | gönderdiğiniz fikir, `ArchState` JSON, depo yolları ve alınan çıktı | siz |
 | Hata verisi | hata kayıtları, başarısız istek kimlikleri, süre bilgisi | Hizmet |
 | Ödeme verisi | abonelik kimliği, plan, fatura durumu — **kart bilgisi değil** | Polar, ödeme sağlayıcısı |
@@ -58,8 +58,13 @@ sonucu 5. bölümde yazılıdır.
 | Hizmet bildirimi: koşul değişikliği, güvenlik olayı | hukuki yükümlülük ve meşru menfaat | hukuki yükümlülük ve meşru menfaat, md.6(1)(c) ve (f) |
 | Anonimleştirilmiş sayılardan ürün geliştirme | meşru menfaat, m.5/2-f | meşru menfaat, md.6(1)(f) |
 
-İçeriğinizi model eğitmek için kullanmıyoruz ve kişisel veri satmıyoruz. Pazarlama
-iletisi yalnız siz istediyseniz gönderilir ve istediğiniz an durdurulabilir.
+İçeriğinizle model eğitmiyoruz ve kişisel veri satmıyoruz. Hizmetin kendi modeli yoktur ve
+sağlayıcı anahtarı taşımaz. Model yalnız kendi anahtarınızı ve temel adresinizi
+gönderdiğinizde (BYOK) çalışır: çağrı sunucumuzdan seçtiğiniz sağlayıcıya, oradaki kendi
+hesabınız altında gider; anahtarınız yalnız o çağrı için kullanılır ve saklanmaz. O
+sağlayıcı sizin seçtiğiniz veri işleyendir, bizim alt işleyicimiz değildir; onun kendi
+gizlilik koşulları geçerlidir. Pazarlama iletisi yalnız siz istediyseniz gönderilir ve
+istediğiniz an durdurulabilir.
 
 ## 4. Kişisel verilerin aktarıldığı kişiler ve aktarma amacı
 
@@ -68,9 +73,15 @@ iletisi yalnız siz istediyseniz gönderilir ve istediğiniz an durdurulabilir.
 | Tedarikçi | Rol | Aldığı veri | Bulunduğu yer |
 |---|---|---|---|
 | Neon | veritabanı | hesap, kullanım, içerik ve ödeme kayıtları | ⟨DOLDUR: bölge⟩ |
-| Render | barındırma | istekler, kayıtlar | ⟨DOLDUR: bölge⟩ |
+| Render | barındırma | istekler, kayıtlar | Frankfurt, Almanya |
 | Cloudflare R2 | dosya depolama | üretilen ZIP paketleri | ⟨DOLDUR: bölge⟩ |
 | Polar | ödeme ve abonelik | e-posta, abonelik kimliği, fatura verisi | ⟨DOLDUR: bölge⟩ |
+| GitHub | GitHub hesabıyla giriş (OAuth) | hesabın paylaştığı GitHub kimliği, e-posta, ad ve görsel | ⟨DOLDUR: bölge⟩ |
+| Tavily, Brave | web araması, yalnız arayan açtığında | arama sorgusu ve arayanın IP adresi | ⟨DOLDUR: bölge⟩ |
+
+Son satır yalnız `webSearch: true` gönderen istek için geçerlidir; web araması kapalıyken
+Hizmetten sorgu çıkmaz. Listenin tamamı, değişiklik usulü ve itiraz hakkıyla birlikte
+[alt işleyiciler belgesinde](sub-processors.tr.md) yazar.
 
 Bu tedarikçilerin her biri KVKK anlamında **veri işleyen**, GDPR md.28 anlamında
 **processor**'dır. Her biri yalnız talimatımızla veri işlemekle sınırlı bir veri işleme
@@ -103,7 +114,7 @@ ait veri göndermeyin.
 |---|---|
 | Hesap ve oturum verisi | hesap açık olduğu sürece, sonra 30 gün |
 | İçerik ve üretilen paketler | siz silene veya hesabı silene kadar, sonra 30 gün |
-| Kullanım, kota ve kredi kayıtları | 24 ay |
+| Kullanım ve kota kayıtları | 24 ay |
 | Hata ve istek kayıtları | 30 gün |
 | Fatura ve muhasebe kayıtları | Türk ticaret ve vergi hukukunun gerektirdiği 10 yıl |
 | Destek mesajları | son mesajdan sonra 3 yıl |
@@ -202,9 +213,15 @@ Furkan Arslangray — furkanarslangray@gmail.com
 
 ---
 
-*Son güncelleme: 2026-12-14.*
+## 15. Kaynaklar ve durum
 
-*Bu metin [Automattic legalmattic](https://github.com/Automattic/legalmattic) gizlilik
-metninden uyarlanmıştır ve
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) lisansı altındadır; uyarlama
-da aynı lisansla paylaşılır. Hukuki danışmanlık değildir; bkz. [README.md](README.md).*
+| Bilgi | Değer |
+|---|---|
+| Kaynak | [Automattic legalmattic, `Privacy-Policy.md`](https://github.com/Automattic/legalmattic) — bölüm iskeleti ve sade dil |
+| İkinci kaynak | KVKK tarafı için [Aydınlatma Yükümlülüğünün Yerine Getirilmesi Rehberi](https://www.kvkk.gov.tr/SharedFolderServer/CMSFiles/a569a068-c079-4189-b134-f57bc727af7d.pdf) ve [10.03.2018 tarihli, 30356 sayılı Tebliğ](https://www.kvkk.gov.tr/Icerik/4132/aydinlatma-yukumlulugunun-yerine-getirilmesinde-uyulacak-usul-ve-esaslar-hakkinda-teblig); GDPR tarafı için [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj) md.13 ve md.15-22 |
+| Kaynağın lisansı | legalmattic için [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); uyarlama aynı lisansla paylaşılır, atfı ve lisans bağlantısını koruyun |
+| Son kontrol | 2026-12-14 |
+| Durum | **taslak — hukukçu onayı bekliyor**. Hukuki danışmanlık değildir. |
+| Yan belgeler | [kullanım koşulları](terms-of-service.tr.md), [açık rıza metni](explicit-consent.tr.md), [veri işleme sözleşmesi](dpa.tr.md), [alt işleyiciler](sub-processors.tr.md) |
+
+*Son güncelleme: 2026-12-14.*

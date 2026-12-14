@@ -85,7 +85,7 @@ Demo mode needs no API key. Node 24.22.1 and pnpm 12.21.0 are pinned in
 | [`docs/security/`](docs/security/README.md) | threat model and secret management |
 | [`docs/clients/`](docs/clients/README.md) | Claude Code, Claude Desktop, Cursor, VS Code |
 | [`docs/plan/`](docs/plan/README.md) | batches, progress log, roadmap, mission playbooks, handover and known issues |
-| [`legal/`](legal/README.md) | terms of service and privacy notice, Turkish and English |
+| [`legal/`](legal/README.md) | terms of service, privacy notice, pre-contract form, withdrawal form, explicit consent, DPA, sub-processors and third-party licences, Turkish and English |
 | [`CHANGELOG.md`](CHANGELOG.md) | what shipped |
 
 The sections below are the long-form guide: pipeline, CLI, HTTP API, reverse engineering,

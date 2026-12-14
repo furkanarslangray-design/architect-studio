@@ -38,7 +38,7 @@ as KVKK article 10 and GDPR article 13 require.
 |---|---|---|
 | Account data | e-mail address, password hash, account identifier, plan | you, at sign-up |
 | Session data | session cookie or token, IP address, user agent, last sign-in time | your browser |
-| Usage data | requests, generated packages, bytes, token counts, quota and credit consumption | the Service |
+| Usage data | requests, generated packages, bytes, token counts, quota consumption | the Service |
 | Content | the idea, `ArchState` JSON, repository paths and generated output you send or receive | you |
 | Error data | stack traces, failed request identifiers, timing | the Service |
 | Billing data | subscription identifier, plan, invoice status — **no card data** | Polar, the payment provider |
@@ -60,8 +60,13 @@ decide to do so, and section 5 tells you what that means for you.
 | Send a service notice: a change to these terms, a security event | Legal obligation and legitimate interest | Legal obligation and legitimate interest, art. 6(1)(c) and (f) |
 | Improve the product from aggregated, de-identified numbers | Legitimate interest, art. 5(2)(f) | Legitimate interest, art. 6(1)(f) |
 
-We do not use your content to train a model, and we do not sell personal data. Marketing
-e-mail is sent only if you asked for it, and you can stop it at any time.
+We do not train a model on your content, and we do not sell personal data. The Service
+operates no model of its own and holds no provider key. A model runs only when you send
+your own key and base URL (BYOK): the call then goes from our server to the provider you
+chose, under your account at that provider, and your key is used for that call and never
+stored. That provider is your own processor choice, not our sub-processor, and its own
+privacy terms apply. Marketing e-mail is sent only if you asked for it, and you can stop it
+at any time.
 
 ## 4. Who receives your data
 
@@ -71,9 +76,15 @@ requires it.
 | Supplier | Role | What it receives | Where it is |
 |---|---|---|---|
 | Neon | database | account, usage, content and billing records | ⟨DOLDUR: region⟩ |
-| Render | hosting | requests, logs | ⟨DOLDUR: region⟩ |
+| Render | hosting | requests, logs | Frankfurt, Germany |
 | Cloudflare R2 | file storage | generated ZIP packages | ⟨DOLDUR: region⟩ |
 | Polar | payment and subscription | e-mail, subscription identifier, invoice data | ⟨DOLDUR: region⟩ |
+| GitHub | sign-in with a GitHub account (OAuth) | GitHub account id, e-mail, name and avatar the account shares | ⟨DOLDUR: region⟩ |
+| Tavily, Brave | web search, only when the caller turns it on | the search query and the caller's IP address | ⟨DOLDUR: region⟩ |
+
+The last row applies only to a request that sets `webSearch: true`; with web search off, no
+query leaves the Service. The full list, with the change procedure and the objection right,
+is in [sub-processors.en.md](sub-processors.en.md).
 
 Each supplier is a **processor** under the KVKK and under GDPR article 28. Each one is
 bound by a data processing agreement that limits it to our instructions. For the GDPR side
@@ -105,7 +116,7 @@ of children.
 |---|---|
 | Account and session data | while the account exists, then 30 days |
 | Content and generated packages | until you delete them or delete the account, then 30 days |
-| Usage, quota and credit records | 24 months |
+| Usage and quota records | 24 months |
 | Error and request logs | 30 days |
 | Billing and invoice records | 10 years, as Turkish commercial and tax law requires |
 | Support messages | 3 years after the last message |
@@ -195,9 +206,15 @@ Furkan Arslangray — furkanarslangray@gmail.com
 
 ---
 
-*Last updated: 2026-12-14.*
+## 15. Sources and status
 
-*Adapted from the [Automattic legalmattic](https://github.com/Automattic/legalmattic)
-privacy policy, which is licensed under
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This adaptation is shared
-under the same licence. It is not legal advice; see [README.md](README.md).*
+| Item | Value |
+|---|---|
+| Source | [Automattic legalmattic, `Privacy-Policy.md`](https://github.com/Automattic/legalmattic) — section skeleton and plain language |
+| Second source | [KVKK Aydınlatma Yükümlülüğünün Yerine Getirilmesi Rehberi](https://www.kvkk.gov.tr/SharedFolderServer/CMSFiles/a569a068-c079-4189-b134-f57bc727af7d.pdf) and the [Tebliğ of 10 March 2018, No. 30356](https://www.kvkk.gov.tr/Icerik/4132/aydinlatma-yukumlulugunun-yerine-getirilmesinde-uyulacak-usul-ve-esaslar-hakkinda-teblig) for the KVKK side, and the [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj) for articles 13 and 15-22 |
+| Licence of the source | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) for legalmattic; this adaptation is shared under the same licence, so keep the credit and the licence link |
+| Last checked | 2026-12-14 |
+| Status | **draft — awaiting legal review** (hukukçu onayı bekliyor). Not legal advice. |
+| Companion texts | [terms of service](terms-of-service.en.md), [explicit consent](explicit-consent.en.md), [DPA](dpa.en.md), [sub-processors](sub-processors.en.md) |
+
+*Last updated: 2026-12-14.*

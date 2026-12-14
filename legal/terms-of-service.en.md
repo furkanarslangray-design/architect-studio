@@ -28,11 +28,12 @@ existing repository into a generated package: an architecture document, ADRs, Op
 AsyncAPI and Prisma contracts, a Mermaid diagram, task packets and a deterministic ZIP.
 The same pipeline is available as a cloud service and as the command line tool.
 
-2.2 **Plans.** The Service is sold in the Free, Pro, Team, Startup and Business plans.
-Each plan sets a monthly quota and a number of credits. The plan you buy, its quotas and
-its credits are shown on the pricing page at the time of purchase:
-⟨DOLDUR: pricing page address⟩. Quotas and credits are consumed by use and do not carry
-over to the next month unless the pricing page says they do.
+2.2 **Plans.** Three plans are on sale today: Free, Pro and Team. Startup and Business
+are part of the product model but **not on sale yet**: they cannot be bought, and this
+document does not sell them. Each plan sets a monthly quota per action, shown on the
+pricing page at the time of purchase: ⟨DOLDUR: pricing page address⟩. A quota is
+consumed by use and does not carry over to the next month unless the pricing page says
+it does. There is no credit balance: quotas are monthly counters.
 
 2.3 **Free plan and trial.** The Free plan and any trial period are provided without a
 fee, as they are, and may be changed or withdrawn at any time. Section 11 applies to them
@@ -96,8 +97,12 @@ Service.
 
 ## 6. The Output is yours to verify, and yours to answer for
 
-6.1 **No guarantee of correctness.** The Output is produced by an automated system from
-your input and from a language model. We do not guarantee that the Output is correct,
+6.1 **No guarantee of correctness.** The Output is produced by a deterministic pipeline
+of templates, generators and validators from your input. The Service itself calls no
+language model and holds no model provider key. A model is used in one case only: when
+you send your own provider key and base URL with the request (BYOK, over the HTTP API, the
+MCP client or the CLI). Then the request goes to that provider under your account, your
+key is used for that call only and is never stored. We do not guarantee that the Output is correct,
 complete, secure, free of defects, fit for a purpose, or compliant with any law,
 regulation, standard or third-party right. Generated code can contain an error, an unsafe
 default, an outdated dependency or a wrong assumption.
@@ -123,8 +128,11 @@ Provider without our written consent.
 ## 7. Third-party services
 
 7.1 The Service uses third parties: Polar for payment and subscriptions, Neon for the
-PostgreSQL database, Render for hosting, and Cloudflare R2 for file storage. A current
-list is in the [privacy notice](privacy-notice.en.md).
+PostgreSQL database, Render for hosting (region Frankfurt, Germany), Cloudflare R2 for
+file storage, and GitHub for sign-in with a GitHub account. When the caller turns on web
+search, the query goes to Tavily or Brave. The current list, with regions and the change
+procedure, is in [sub-processors.en.md](sub-processors.en.md) and in the
+[privacy notice](privacy-notice.en.md).
 
 7.2 We are not responsible for a third-party service. An outage, a change of price or a
 change of terms at a third party is outside our control. Section 11 applies to any claim
@@ -150,7 +158,7 @@ immediately. Where the law gives you a right of withdrawal, you ask for it expli
 the Service starts to be supplied, and you accept that the right of withdrawal is lost
 once the digital content has been supplied. In other words: a refund is not available for
 a billing period that has already been supplied, except where the law requires it or where
-we choose to give one. Unused credits and unused quota are not refundable.
+we choose to give one. Unused quota is not refundable.
 
 8.5 **Downgrades and cancellation.** You may cancel at any time. Cancellation stops the
 next charge; the current period runs to its end. Downgrading a plan applies from the next
@@ -305,9 +313,15 @@ Furkan Arslangray — furkanarslangray@gmail.com
 
 ---
 
-*Last updated: 2026-12-14.*
+## 19. Sources and status
 
-*This document is an adaptation of the [Common Paper Terms of Service](https://commonpaper.com/standards/terms-of-service)
-and the [Common Paper Cloud Service Agreement](https://commonpaper.com/standards/cloud-service-agreement),
-both released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is not
-legal advice; see [README.md](README.md).*
+| Item | Value |
+|---|---|
+| Source | [Common Paper Terms of Service](https://commonpaper.com/standards/terms-of-service) and [Common Paper Cloud Service Agreement](https://commonpaper.com/standards/cloud-service-agreement) — structure, liability cap, indemnity |
+| Licence of the source | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| This document | adaptation, shared under the same terms; the source needs credit and a licence link, not the same licence on the adaptation |
+| Last checked | 2026-12-14 |
+| Status | **draft — awaiting legal review** (hukukçu onayı bekliyor). Not legal advice. |
+| Companion texts | [privacy notice](privacy-notice.en.md), [pre-contract information](pre-contract-information.en.md), [withdrawal form](withdrawal-form.en.md), [DPA](dpa.en.md) |
+
+*Last updated: 2026-12-14.*
