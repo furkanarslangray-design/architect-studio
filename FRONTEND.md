@@ -297,8 +297,8 @@ Plan başına aylık kota (`DEFAULT_QUOTAS`, `GET /api/me` aynı sayıları dön
 
 - `used` alanı `/api/me` içinde yoktur. Ekran yalnızca hakkı gösterir; bu oturumda bir `402`
   olduysa o yanıtın `used` değeri gösterilir. "Kalan" sayısı uydurulmaz.
-- **402 `payment_required`** gövdesi: `error`, `code`, `reason` (`quota_exhausted` \|
-  `plan_required`), `plan`, `action`, `limit`, `used`, `resetsAt`, `upgrade`, ve yapılandırıldıysa
+- **402 `payment_required`** gövdesi: `error`, `code`, `reason` (`credits_exhausted` \|
+  `quota_exhausted` \| `plan_required`), `plan`, `action`, `limit`, `used`, `resetsAt`, `upgrade`, ve yapılandırıldıysa
   `checkoutUrl` + `upgradeUrl`. `resetsAt` yerel tarih olarak yazılır; `sandbox: 0` ise sebep
   `plan_required` olur ve sıfırlanma tarihi gösterilmez.
 - **503 `billing_disabled`** gövdesi `{message: "billing_disabled", code: "billing_disabled"}`.

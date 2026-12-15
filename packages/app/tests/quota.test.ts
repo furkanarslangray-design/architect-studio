@@ -52,7 +52,7 @@ describe("entitlement gate", () => {
       expect(second.status).toBe(402);
       expect(await second.json()).toMatchObject({
         code: "payment_required",
-        reason: "quota_exhausted",
+        reason: "credits_exhausted",
         plan: "pro",
         action: "generate",
         limit: 1,

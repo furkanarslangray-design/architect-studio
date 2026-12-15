@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   apiKeys,
+  creditBalances,
+  creditLedger,
   processedWebhooks,
   oauthClients,
   oauthTokens,
@@ -24,6 +26,8 @@ describe("postgres schema", () => {
   it("exports every table the mission needs", () => {
     expect(Object.keys(schema).sort()).toEqual([
       "apiKeys",
+      "creditBalances",
+      "creditLedger",
       "oauthClients",
       "oauthTokens",
       "packages",
@@ -67,7 +71,7 @@ describe("postgres schema", () => {
   });
 
   it("cascades tenant-owned rows when a user is deleted", () => {
-    for (const table of [apiKeys, projects, oauthTokens, usageEvents]) {
+    for (const table of [apiKeys, projects, oauthTokens, usageEvents, creditBalances, creditLedger]) {
       const [foreignKey] = getTableConfig(table).foreignKeys;
       expect(foreignKey, `${getTableConfig(table).name} has no foreign key`).toBeDefined();
       expect(foreignKey.onDelete).toBe("cascade");

@@ -6,7 +6,14 @@
  * in the hosted schema.
  */
 
-import type { BillingStore, UserBillingState } from "@architect-studio/db";
+import {
+  assertCreditAmount,
+  assertCreditOperation,
+  type BillingStore,
+  type CreditEntry,
+  type CreditReason,
+  type UserBillingState,
+} from "@architect-studio/db";
 
 export interface MemoryBillingStore extends BillingStore {
   /** Delivery ids in arrival order, so a test can assert the ledger. */
@@ -25,6 +32,10 @@ export function createMemoryBillingStore(): MemoryBillingStore {
   const trialEmails = new Set<string>();
   /** Salted device hash per account; the raw id never reaches this store. */
   const trialDevices = new Map<string, string>();
+  /** Cached balances; the in-memory ledger below is the source of truth. */
+  const credits = new Map<string, number>();
+  const creditLedger: Array<CreditEntry & { userId: string }> = [];
+  let creditSeq = 0;
 
   return {
     get eventIds() {
@@ -101,6 +112,78 @@ export function createMemoryBillingStore(): MemoryBillingStore {
       usage.push({ userId: event.userId, tool: event.tool, units: event.units ?? 1, at: new Date() });
     },
 
+    async creditBalance(userId) {
+      return credits.get(userId) ?? 0;
+    },
+
+    async creditEntries(userId, limit = 100) {
+      const capped = Math.min(500, Math.max(1, Math.trunc(limit)));
+      return creditLedger
+        .filter((entry) => entry.userId === userId)
+        .slice(-capped)
+        .reverse()
+        .map(({ userId: _userId, ...entry }) => ({ ...entry }));
+    },
+
+    async spendCredits(input) {
+      assertCreditOperation(input.operation);
+      const amount = input.amount ?? 1;
+      assertCreditAmount(amount);
+      // No await inside this method: the check and the update run in one turn
+      // of the event loop, so parallel callers cannot both pass the check.
+      const balance = credits.get(input.userId) ?? 0;
+      if (balance < amount) return { ok: false, balance };
+      const next = balance - amount;
+      credits.set(input.userId, next);
+      creditLedger.push({
+        id: `credit-${++creditSeq}`,
+        userId: input.userId,
+        delta: -amount,
+        reason: "spend",
+        operation: input.operation,
+        requestId: input.requestId ?? null,
+        createdAt: new Date().toISOString(),
+      });
+      return { ok: true, balance: next };
+    },
+
+    async grantCredits(input) {
+      assertCreditAmount(input.amount);
+      const reason: CreditReason = input.reason ?? "grant";
+      if (reason !== "grant" && reason !== "adjust") {
+        throw new Error(`Unknown grant reason ${JSON.stringify(reason)}.`);
+      }
+      const next = (credits.get(input.userId) ?? 0) + input.amount;
+      credits.set(input.userId, next);
+      creditLedger.push({
+        id: `credit-${++creditSeq}`,
+        userId: input.userId,
+        delta: input.amount,
+        reason,
+        operation: null,
+        requestId: input.requestId ?? null,
+        createdAt: new Date().toISOString(),
+      });
+      return { balance: next };
+    },
+
+    async refundCredits(input) {
+      assertCreditAmount(input.amount);
+      assertCreditOperation(input.operation);
+      const next = (credits.get(input.userId) ?? 0) + input.amount;
+      credits.set(input.userId, next);
+      creditLedger.push({
+        id: `credit-${++creditSeq}`,
+        userId: input.userId,
+        delta: input.amount,
+        reason: "refund",
+        operation: input.operation,
+        requestId: input.requestId ?? null,
+        createdAt: new Date().toISOString(),
+      });
+      return { balance: next };
+    },
+
     get(userId) {
       const state = plans.get(userId);
       return state ? { ...state } : undefined;
@@ -117,6 +200,8 @@ export function createMemoryBillingStore(): MemoryBillingStore {
       trials.clear();
       trialEmails.clear();
       trialDevices.clear();
+      credits.clear();
+      creditLedger.length = 0;
     },
   };
 }

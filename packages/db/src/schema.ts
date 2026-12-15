@@ -12,7 +12,8 @@
  */
 
 import type { ArchState } from "@architect-studio/core";
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, check, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -200,6 +201,48 @@ export const usageEvents = pgTable(
   (table) => [index("usage_by_user").on(table.userId, table.createdAt)],
 );
 
+/**
+ * Cached credit balance per tenant. The ledger below is the source of truth; this
+ * row exists so a spend can be one conditional `UPDATE ... WHERE balance >= cost`
+ * in the same transaction as the ledger row, which makes concurrent spends safe.
+ */
+export const creditBalances = pgTable(
+  "credit_balance",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    balance: integer("balance").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check("credit_balance_nonnegative", sql`${table.balance} >= 0`)],
+);
+
+/** Append-only credit ledger: positive delta is a grant/refund, negative is a spend. */
+export const creditLedger = pgTable(
+  "credit_ledger",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    delta: integer("delta").notNull(),
+    reason: text("reason").notNull(),
+    operation: text("operation"),
+    requestId: text("request_id"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("credit_ledger_by_user").on(table.userId, table.createdAt),
+    check("credit_ledger_delta_nonzero", sql`${table.delta} <> 0`),
+    check("credit_ledger_reason_valid", sql`${table.reason} in ('grant', 'spend', 'refund', 'adjust')`),
+    check(
+      "credit_ledger_operation_valid",
+      sql`${table.operation} is null or ${table.operation} in ('generate', 'chat', 'reverse')`,
+    ),
+  ],
+);
+
 export const schema = {
   users,
   apiKeys,
@@ -211,4 +254,6 @@ export const schema = {
   oauthTokens,
   processedWebhooks,
   usageEvents,
+  creditBalances,
+  creditLedger,
 };

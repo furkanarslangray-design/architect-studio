@@ -26,6 +26,7 @@ export const ENDPOINTS = [
   { method: "POST", path: "/api/projects" },
   { method: "POST", path: "/api/sandbox" },
   { method: "GET", path: "/api/me" },
+  { method: "GET", path: "/api/credits" },
   { method: "POST", path: "/api/trial" },
   { method: "POST", path: "/api/billing/checkout" },
   { method: "POST", path: "/api/auth/register" },
@@ -130,6 +131,9 @@ export const archStateSchema = z
 // --- GET endpoints --------------------------------------------------------
 
 export const healthSchema = z.object({ ok: z.literal(true), version: z.string().min(1) });
+
+/** `GET /api/credits`: credit balance beside the monthly quota. */
+export const creditsSchema = z.object({ balance: z.number().int().nonnegative() }).passthrough();
 
 /** `GET /`: the API/MCP server answers with its identity and route list. */
 export const rootWelcomeSchema = z

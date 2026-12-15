@@ -12,21 +12,23 @@
 
 import { LruCache } from "@architect-studio/core";
 import { parsePlan } from "@architect-studio/db";
-import type { Plan, UsageStore } from "@architect-studio/db";
+import type { CreditStore, Plan, UsageStore } from "@architect-studio/db";
 
 import {
   ACTION_FOR_TOOL,
   DEFAULT_QUOTAS,
   evaluateQuota,
   periodStart,
+  type GateAllowed,
   type GateDecision,
   type QuotaTable,
   type ToolName,
 } from "./entitlements";
+import { CREDIT_COSTS, creditOperationForAction } from "./credits";
 import { POLAR_EVENT_NAMES, type Meter } from "./meter";
 
 export interface GateOptions {
-  store: UsageStore;
+  store: UsageStore & CreditStore;
   /** Defaults to `DEFAULT_QUOTAS`; the server passes `quotasFromEnv()`. */
   quotas?: QuotaTable;
   /** Polar checkout link a blocked client is pointed at. */
@@ -39,7 +41,10 @@ export interface GateOptions {
 }
 
 export interface Gate {
-  authorize(who: { userId?: string; plan?: Plan }, tool: ToolName): Promise<GateDecision>;
+  authorize(
+    who: { userId?: string; plan?: Plan; requestId?: string },
+    tool: ToolName,
+  ): Promise<GateDecision>;
   /** Call only after the tool succeeded; writes the row and queues the meter event. */
   record(userId: string, tool: ToolName, meta?: Record<string, unknown>): Promise<void>;
 }
@@ -113,8 +118,39 @@ export function createGate(options: GateOptions): Gate {
           now: now(),
           ...(options.checkoutUrl ? { checkoutUrl: options.checkoutUrl } : {}),
         });
-        // A refusal keeps the count; an allowed call reserves its own slot.
-        memo.set(key, decision.ok ? used + 1 : used);
+        if (decision.ok) {
+          // An allowed call reserves its own monthly slot.
+          memo.set(key, used + 1);
+          return decision;
+        }
+        // Quota is used up: try credits only for the three credit operations.
+        // `plan_required` (zero allowance) never reaches the credit fallback.
+        const operation = decision.reason === "quota_exhausted" ? creditOperationForAction(action) : undefined;
+        if (operation) {
+          const amount = CREDIT_COSTS[operation];
+          const spent = await options.store.spendCredits({
+            userId,
+            operation,
+            amount,
+            requestId: who.requestId ?? null,
+          });
+          if (spent.ok) {
+            memo.set(key, used);
+            const allowed: GateAllowed = {
+              ok: true,
+              via: "credit",
+              action,
+              operation,
+              creditsSpent: amount,
+              creditBalance: spent.balance,
+            };
+            return allowed;
+          }
+          memo.set(key, used);
+          return { ...decision, reason: "credits_exhausted" };
+        }
+        // A refusal keeps the count.
+        memo.set(key, used);
         return decision;
       });
     },

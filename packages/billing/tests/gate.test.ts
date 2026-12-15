@@ -33,7 +33,7 @@ describe("entitlement gate", () => {
     const blocked = await gate.authorize({ userId: USER, plan: "free" }, "architect_generate");
     expect(blocked).toEqual({
       ok: false,
-      reason: "quota_exhausted",
+      reason: "credits_exhausted",
       tool: "architect_generate",
       plan: "free",
       action: "generate",
@@ -88,7 +88,7 @@ describe("entitlement gate", () => {
     expect(await gate.authorize({ userId: USER, plan: "pro" }, "architect_generate")).toEqual({ ok: true });
     expect(await gate.authorize({ userId: USER, plan: "pro" }, "architect_generate")).toMatchObject({
       ok: false,
-      reason: "quota_exhausted",
+      reason: "credits_exhausted",
       limit: 2,
       used: 2,
       upgrade: "team",
@@ -117,7 +117,7 @@ describe("entitlement gate", () => {
     expect(await gate.authorize({ userId: USER, plan: "free" }, "architect_generate")).toEqual({ ok: true });
     expect(await gate.authorize({ userId: USER, plan: "free" }, "architect_generate")).toMatchObject({
       ok: false,
-      reason: "quota_exhausted",
+      reason: "credits_exhausted",
       used: 50,
     });
   });

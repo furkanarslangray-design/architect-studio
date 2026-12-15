@@ -23,10 +23,14 @@ two disagree, so only one of them can change alone.
 - `GET /api/me` returns `quotas` for the caller's plan, so the interface and the API read the same
   numbers. `upgradeFor` walks the plan order: `free → pro → team → startup → business`, and
   `business` is the top, so it upgrades to itself.
+- When the monthly quota is used up, `generate`, `chat` and `reverse` spend credits if the
+  account has any; when credits are also gone the refusal reason is `credits_exhausted`.
+  Balance and costs: [`credits.md`](credits.md).
 - A plan string that is not one of the five (`byok`, `managed`) is refused with an
   `UnknownPlanError` that names the value and the known plans. It is never read as `free`.
 - `402 payment_required` carries `plan`, `upgrade`, `action`, `limit`, `used`, `resetsAt` and, when
-  `POLAR_CHECKOUT_URL` is set, `checkoutUrl` and `upgradeUrl`.
+  `POLAR_CHECKOUT_URL` is set, `checkoutUrl` and `upgradeUrl`. `reason` is `quota_exhausted`
+  (sandbox boundary), `credits_exhausted` (quota and credits both used up) or `plan_required`.
 
 The `402` body shape is documented with its MCP twin in [`mcp.md`](mcp.md); the interface contract
 is in [`../../FRONTEND.md`](../../FRONTEND.md).

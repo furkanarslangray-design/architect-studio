@@ -76,7 +76,7 @@ describe("GET /api/me for five plans", () => {
       expect(await second.json()).toMatchObject({
         error: expect.any(String),
         code: "payment_required",
-        reason: "quota_exhausted",
+        reason: "credits_exhausted",
         plan: "startup",
         action: "generate",
         limit: 1,

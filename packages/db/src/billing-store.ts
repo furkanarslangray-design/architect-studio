@@ -10,9 +10,21 @@
  *    transition is a single update — no joins, no vendor round-trip.
  */
 
-import { and, eq, gt, gte, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, isNotNull, isNull, ne, sql } from "drizzle-orm";
 
 import * as schema from "./schema";
+import {
+  assertCreditAmount,
+  assertCreditOperation,
+  type CreditEntry,
+  type CreditGrantInput,
+  type CreditOperation,
+  type CreditReason,
+  type CreditRefundInput,
+  type CreditSpendInput,
+  type CreditSpendResult,
+  type CreditStore,
+} from "./credit-store";
 import { createTenantDatabase } from "./tenant";
 import { parsePlan } from "./types";
 import type { Plan, UserBillingState } from "./types";
@@ -44,7 +56,7 @@ export interface WebhookApplyResult {
   applied: boolean;
 }
 
-export interface BillingStore extends UsageStore {
+export interface BillingStore extends UsageStore, CreditStore {
   /**
    * Records one webhook delivery. Resolves `true` for a new event id and
    * `false` when it was already applied (a replay must be a no-op).
@@ -120,6 +132,43 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
   // Loaded here so an sqlite-only deployment never opens a socket.
   const tenants = createTenantDatabase({ connectionString, max: options.max ?? DEFAULT_POOL_SIZE });
   const db = tenants.db;
+
+  function creditUserId(userId: string): string | undefined {
+    const id = userId?.trim() ?? "";
+    return UUID_PATTERN.test(id) ? id : undefined;
+  }
+
+  async function addCredits(
+    userId: string,
+    amount: number,
+    reason: CreditReason,
+    operation: CreditOperation | null,
+    requestId: string | null,
+  ): Promise<{ balance: number }> {
+    return tenants.withTenant(userId, async (tx) => {
+      const rows = await tx
+        .insert(schema.creditBalances)
+        .values({ userId, balance: amount })
+        .onConflictDoUpdate({
+          target: schema.creditBalances.userId,
+          set: {
+            balance: sql`${schema.creditBalances.balance} + ${amount}`,
+            updatedAt: new Date(),
+          },
+        })
+        .returning({ balance: schema.creditBalances.balance });
+      const balance = rows[0]?.balance;
+      if (balance === undefined) throw new Error("Credit balance update returned no row.");
+      await tx.insert(schema.creditLedger).values({
+        userId,
+        delta: amount,
+        reason,
+        operation,
+        requestId,
+      });
+      return { balance };
+    });
+  }
 
   return {
     async recordEvent(event) {
@@ -302,6 +351,104 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
           meta: event.meta ?? null,
         }),
       );
+    },
+
+    async creditBalance(userId) {
+      const id = creditUserId(userId);
+      if (!id) return 0;
+      const rows = await tenants.withTenant(id, (tx) =>
+        tx
+          .select({ balance: schema.creditBalances.balance })
+          .from(schema.creditBalances)
+          .where(eq(schema.creditBalances.userId, id))
+          .limit(1),
+      );
+      return rows[0]?.balance ?? 0;
+    },
+
+    async creditEntries(userId, limit = 100) {
+      const id = creditUserId(userId);
+      if (!id) return [];
+      const capped = Math.min(500, Math.max(1, Math.trunc(limit)));
+      const rows = await tenants.withTenant(id, (tx) =>
+        tx
+          .select({
+            id: schema.creditLedger.id,
+            delta: schema.creditLedger.delta,
+            reason: schema.creditLedger.reason,
+            operation: schema.creditLedger.operation,
+            requestId: schema.creditLedger.requestId,
+            createdAt: schema.creditLedger.createdAt,
+          })
+          .from(schema.creditLedger)
+          .where(eq(schema.creditLedger.userId, id))
+          .orderBy(desc(schema.creditLedger.createdAt), desc(schema.creditLedger.id))
+          .limit(capped),
+      );
+      return rows.map((row): CreditEntry => ({
+        id: row.id,
+        delta: row.delta,
+        reason: row.reason as CreditReason,
+        operation: (row.operation ?? null) as CreditOperation | null,
+        requestId: row.requestId ?? null,
+        createdAt: toIso(row.createdAt) ?? "",
+      }));
+    },
+
+    async spendCredits(input: CreditSpendInput): Promise<CreditSpendResult> {
+      assertCreditOperation(input.operation);
+      const amount = input.amount ?? 1;
+      assertCreditAmount(amount);
+      const id = creditUserId(input.userId);
+      if (!id) return { ok: false, balance: 0 };
+      return tenants.withTenant(id, async (tx) => {
+        // The WHERE clause is the atomicity boundary: a concurrent update on the
+        // same balance row waits for this transaction, then re-checks the balance.
+        const rows = await tx
+          .update(schema.creditBalances)
+          .set({
+            balance: sql`${schema.creditBalances.balance} - ${amount}`,
+            updatedAt: new Date(),
+          })
+          .where(and(eq(schema.creditBalances.userId, id), gte(schema.creditBalances.balance, amount)))
+          .returning({ balance: schema.creditBalances.balance });
+        const row = rows[0];
+        if (!row) {
+          const current = await tx
+            .select({ balance: schema.creditBalances.balance })
+            .from(schema.creditBalances)
+            .where(eq(schema.creditBalances.userId, id))
+            .limit(1);
+          return { ok: false, balance: current[0]?.balance ?? 0 };
+        }
+        await tx.insert(schema.creditLedger).values({
+          userId: id,
+          delta: -amount,
+          reason: "spend",
+          operation: input.operation,
+          requestId: input.requestId ?? null,
+        });
+        return { ok: true, balance: row.balance };
+      });
+    },
+
+    async grantCredits(input: CreditGrantInput) {
+      assertCreditAmount(input.amount);
+      const reason = input.reason ?? "grant";
+      if (reason !== "grant" && reason !== "adjust") {
+        throw new Error(`Unknown grant reason ${JSON.stringify(reason)}.`);
+      }
+      const id = creditUserId(input.userId);
+      if (!id) throw new Error("Credit grant needs a valid user id.");
+      return addCredits(id, input.amount, reason, null, input.requestId ?? null);
+    },
+
+    async refundCredits(input: CreditRefundInput) {
+      assertCreditAmount(input.amount);
+      assertCreditOperation(input.operation);
+      const id = creditUserId(input.userId);
+      if (!id) throw new Error("Credit refund needs a valid user id.");
+      return addCredits(id, input.amount, "refund", input.operation, input.requestId ?? null);
     },
 
     close: () => tenants.close(),

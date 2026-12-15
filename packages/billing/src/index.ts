@@ -44,6 +44,8 @@ export type {
 export { createGate } from "./gate";
 export type { Gate, GateOptions } from "./gate";
 
+export { CREDIT_COSTS, creditCostFor, creditOperationForAction } from "./credits";
+
 export { POLAR_EVENT_NAMES, createMeter, createPolarIngest, meterFromEnv } from "./meter";
 
 export { BILLING_DISABLED_BODY, billingEnabled } from "./switch";

@@ -35,6 +35,7 @@ on a loopback server and fails if the router stops serving it
 | POST | `/api/projects/{id}/restore/{revisionId}` | Restored revision |
 | POST | `/api/sandbox` | Sandbox verification result |
 | GET | `/api/me` | `{ user, trial, quotas }` for the caller |
+| GET | `/api/credits` | `{ balance }` credit balance for the caller (spent after the monthly quota) |
 | POST | `/api/trial` | `201 { plan: "pro", trial }`; `409` (`trial_unavailable` / `device_used`) if already claimed |
 | POST | `/api/auth/register` | `201 { user, csrfToken }` + `Set-Cookie`; `409 email_taken` |
 | POST | `/api/auth/login` | `200 { user, csrfToken }` + `Set-Cookie`; `401 invalid_credentials`, `429 rate_limited` |
@@ -66,7 +67,8 @@ the check is a deterrent rather than a boundary:
 [`../security/privacy.md`](../security/privacy.md).
 
 The five plans, their monthly allowance per action, the `ARCHITECT_QUOTA_<PLAN>_<ACTION>`
-overrides and the plan order `upgradeFor` walks: [`quotas.md`](quotas.md).
+overrides and the plan order `upgradeFor` walks: [`quotas.md`](quotas.md). Credits sit beside
+the monthly quota and are spent only after it runs out: [`credits.md`](credits.md).
 
 The seven transactional messages, which event sends each one, the `MAIL_*`
 settings and the capture file path: [`mail.md`](mail.md).

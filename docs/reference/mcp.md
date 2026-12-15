@@ -99,8 +99,9 @@ sonucu şu sözleşmeyle döner — istemciler buna göre dallanmalıdır:
 }
 ```
 
-- `reason`: `quota_exhausted` (aylık kota bitti), `plan_required` (araç bu planda yok) veya
-  `unauthenticated`.
+- `reason`: `credits_exhausted` (aylık kota ve kredi bakiyesi bitti), `quota_exhausted`
+  (kredi kapsamı dışındaki aylık sınır), `plan_required` (araç bu planda yok) veya
+  `unauthenticated`. Kredi davranışı: [`credits.md`](credits.md).
 - `checkoutUrl` yalnızca `POLAR_CHECKOUT_URL` tanımlıysa bulunur; `upgrade` bir üst planı adlandırır.
 
 HTTP yüzeyinde aynı karar `402` ile döner ve gövdesi

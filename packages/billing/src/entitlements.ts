@@ -82,10 +82,20 @@ export function quotasFromEnv(env: NodeJS.ProcessEnv = process.env): QuotaTable 
   return table;
 }
 
-export type GateReason = "quota_exhausted" | "plan_required" | "unauthenticated";
+export type GateReason =
+  | "quota_exhausted"
+  | "credits_exhausted"
+  | "plan_required"
+  | "unauthenticated";
 
 export interface GateAllowed {
   ok: true;
+  /** Set only when the call is paid from credits after the monthly quota ran out. */
+  via?: "quota" | "credit";
+  action?: QuotaAction;
+  operation?: "generate" | "chat" | "reverse";
+  creditsSpent?: number;
+  creditBalance?: number;
 }
 
 export interface GateDenied {
@@ -192,5 +202,7 @@ export function gateMessage(decision: GateDenied): string {
       return decision.limit !== undefined
         ? `The monthly allowance of ${decision.limit} calls is used up.`
         : "The monthly allowance is used up.";
+    case "credits_exhausted":
+      return "The monthly allowance and the credit balance are used up.";
   }
 }

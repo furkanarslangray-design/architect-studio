@@ -79,7 +79,7 @@ suite(`quota gate under parallel load (postgres)${unavailable ? ` — skipped: n
     );
 
     const allowed = decisions.filter((decision) => decision.ok);
-    const refused = decisions.filter((decision) => !decision.ok && decision.reason === "quota_exhausted");
+    const refused = decisions.filter((decision) => !decision.ok && decision.reason === "credits_exhausted");
     expect(allowed).toHaveLength(limit);
     expect(refused).toHaveLength(PARALLEL - limit);
 
@@ -111,6 +111,6 @@ suite(`quota gate under parallel load (postgres)${unavailable ? ` — skipped: n
     // A restart (no memo) must read the same number from the ledger and refuse.
     const fresh = createGate({ store, quotas: tinyQuotas(limit) });
     const after = await fresh.authorize({ userId, plan: "free" }, TOOL);
-    expect(after).toMatchObject({ ok: false, reason: "quota_exhausted", used: limit, limit });
+    expect(after).toMatchObject({ ok: false, reason: "credits_exhausted", used: limit, limit });
   });
 });

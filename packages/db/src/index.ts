@@ -56,6 +56,17 @@ export type {
   UserBillingState,
 } from "./types";
 export { createPostgresBillingStore } from "./billing-store";
+export { CREDIT_OPERATIONS, CREDIT_REASONS, assertCreditAmount, assertCreditOperation } from "./credit-store";
+export type {
+  CreditEntry,
+  CreditGrantInput,
+  CreditOperation,
+  CreditReason,
+  CreditRefundInput,
+  CreditSpendInput,
+  CreditSpendResult,
+  CreditStore,
+} from "./credit-store";
 export type {
   BillingStore,
   PostgresBillingStoreOptions,

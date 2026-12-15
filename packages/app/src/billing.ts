@@ -41,6 +41,7 @@ import { createPostgresBillingStore, type BillingStore, type Plan } from "@archi
 import type { StartTrialResult, TrialState } from "@architect-studio/db";
 
 import { assertNoEphemeralFallback } from "./config";
+import { logger } from "./logger";
 
 export { MAX_DEVICE_ID_LENGTH } from "@architect-studio/billing";
 export { BILLING_DISABLED_BODY, gateMessage, paymentRequiredBody };
@@ -60,9 +61,14 @@ export interface BillingSetup {
    * set; the checkout route then answers 503 instead of sending a dead link.
    */
   checkoutUrl?: string;
-  authorize(who: { userId?: string; plan?: Plan }, tool: ToolName): Promise<GateDecision>;
+  authorize(
+    who: { userId?: string; plan?: Plan; requestId?: string },
+    tool: ToolName,
+  ): Promise<GateDecision>;
   /** Call only after a tool succeeded. */
   record(userId: string, tool: ToolName, meta?: Record<string, unknown>): Promise<void>;
+  /** Current credit balance; credits are spent only after the monthly quota. */
+  credits(userId: string): Promise<number>;
   /**
    * The plan that applies right now. An expired trial is downgraded to `free`
    * on read — no cron, and data is untouched because only the plan changes.
@@ -147,8 +153,29 @@ export function createBillingFromEnv(
     enabled,
     handle: handler?.handle,
     checkoutUrl,
-    authorize: (who, tool) => gate.authorize(who, tool),
+    authorize: async (who, tool) => {
+      const decision = await gate.authorize(who, tool);
+      if (decision.ok && decision.via === "credit") {
+        // One structured line per credit spend; the request id ties it to the
+        // usage row and the Polar idempotency key.
+        logger.info(
+          {
+            event: "credit_spend",
+            userId: who.userId,
+            tool,
+            action: decision.action,
+            operation: decision.operation,
+            creditsSpent: decision.creditsSpent,
+            creditBalance: decision.creditBalance,
+            requestId: who.requestId ?? null,
+          },
+          "credits spent",
+        );
+      }
+      return decision;
+    },
     record: (userId, tool, meta) => gate.record(userId, tool, meta),
+    credits: (userId) => store.creditBalance(userId),
     planFor: async (userId, fallback = "free") => {
       try {
         const state = await store.getPlan(userId);

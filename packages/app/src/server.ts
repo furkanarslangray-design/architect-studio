@@ -119,6 +119,7 @@ const PROTECTED_PATHS = new Set([
   "/api/chat",
   "/api/sandbox",
   "/api/me",
+  "/api/credits",
   "/api/trial",
 ]);
 const PROTECTED_PREFIXES = ["/api/reverse", "/api/projects"];
@@ -701,6 +702,10 @@ export function createServer(options: ServerOptions = {}) {
         return projectStore.store.forUser(userId);
       };
 
+      /** One id per request; a retry that reuses it cannot double-bill. */
+      const header = request.headers["x-request-id"];
+      const requestId = (Array.isArray(header) ? header[0] : header)?.trim() || randomUUID();
+
       /**
        * The gate every metered route calls before doing work. Authentication has
        * already run (401 wins over 402), so this only answers "allowed" or sends
@@ -711,15 +716,11 @@ export function createServer(options: ServerOptions = {}) {
         // The plan is read per request so an expired trial is enforced here,
         // not whenever a token happened to be minted.
         const plan = await billing.planFor(context.userId, context.plan);
-        const decision = await billing.authorize({ userId: context.userId, plan }, tool);
+        const decision = await billing.authorize({ userId: context.userId, plan, requestId }, tool);
         if (decision.ok) return true;
         sendJson(response, 402, { error: gateMessage(decision), ...paymentRequiredBody(decision) });
         return false;
       };
-
-      /** One id per request; a retry that reuses it cannot double-bill. */
-      const header = request.headers["x-request-id"];
-      const requestId = (Array.isArray(header) ? header[0] : header)?.trim() || randomUUID();
 
       /**
        * Usage is written only after a successful call and only once the response
@@ -754,6 +755,12 @@ export function createServer(options: ServerOptions = {}) {
           trial: { endsAt, active: endsAt ? Date.parse(endsAt) > billing.now() : false },
           quotas: billing.quotas(plan),
         });
+        return;
+      }
+
+      if (pathname === "/api/credits" && request.method === "GET") {
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        sendJson(response, 200, { balance: await billing.credits(context.userId) });
         return;
       }
 
@@ -803,7 +810,7 @@ export function createServer(options: ServerOptions = {}) {
           storage: objectStore,
           presignSeconds,
           billing: {
-            authorize: (tool) => billing.authorize({ userId: context.userId, plan }, tool),
+            authorize: (tool) => billing.authorize({ userId: context.userId, plan, requestId }, tool),
             record: (tool, meta) => billing.record(context.userId, tool, meta),
           },
         });
