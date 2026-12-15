@@ -84,8 +84,10 @@ Demo modu API anahtarı istemez. Node 24.22.1 ve pnpm 12.21.0 [`.nvmrc`](.nvmrc)
 | [`docs/security/`](docs/security/README.md) | tehdit modeli ve sır yönetimi |
 | [`docs/clients/`](docs/clients/README.md) | Claude Code, Claude Desktop, Cursor, VS Code |
 | [`docs/plan/`](docs/plan/README.md) | partiler, ilerleme günlüğü, yol haritası, görev playbook'ları, devir özeti ve bilinen konular |
-| [`legal/`](legal/README.md) | kullanım koşulları, aydınlatma metni, ön bilgilendirme formu, cayma formu, açık rıza, veri işleme sözleşmesi, alt işleyiciler ve üçüncü taraf lisansları; Türkçe ve İngilizce |
+| [`archive/legal/`](archive/legal/README.md) | arşivdeki hukuk metinleri (şu an yayında değil): kullanım koşulları, aydınlatma metni, ön bilgilendirme formu, cayma formu, açık rıza, veri işleme sözleşmesi, alt işleyiciler ve üçüncü taraf lisansları; Türkçe ve İngilizce |
 | [`CHANGELOG.md`](CHANGELOG.md) | ne çıktı |
+
+Hukuk metinleri şu an arşivde, yayında değil; ürün oturunca yeniden yazılacak.
 
 Aşağıdaki bölümler uzun rehberdir: boru hattı, CLI, HTTP API, tersine mühendislik,
 projeler, sandbox, MCP, yapılandırma, testler ve sorun giderme.
@@ -905,7 +907,7 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
   satırlarında tutulur.
 - **Veritabanı başına tek uygulama süreci.** Yerel kalıcılık bir SQLite dosyasıdır (WAL,
   birden çok yazar süreç için güvenli); barındırılan kurulumda kalıcılık Postgres'tir ve
-  Drizzle migrasyonları `pnpm db:migrate` ya da açılışta `ARCHITECT_MIGRATE=1` ile uygulanır.
+  Drizzle migrasyonları `pnpm db:migrate` ya da konteyner giriş noktasındaki `predeploy` adımıyla uygulanır.
   Kümeleme veya lider seçimi yoktur: veritabanı başına proxy arkasında tek sunucu çalıştırın.
 - **Barındırılan indirmeler nesne depolama ister.** `S3_BUCKET` varsa paket içerik adresli
   anahtarla yüklenir ve presigned URL döner; yoksa ZIP yerel bir yola yazılır, indirme

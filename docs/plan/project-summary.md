@@ -10,7 +10,7 @@ Yeni geliştirici devir teslim notu. Son güncelleme: 2026-12-14.
 güvenlik sertleştirmesi, sınırlı önbellekler, hesaplar, beş planlı kota modeli, Polar
 ödeme yolu, kiracı izolasyonu, sandbox sınırları ve tuval arayüzü tamamlandı. Depo bir MCP
 sunucusu, HTTP API, CLI ve `/canvas` tuval sayfası olarak çalışır; hukuki metinler
-[`legal/`](../../legal/README.md) altındadır. test/typecheck/check:links yeşil.
+[`archive/legal/`](../../archive/legal/README.md) altındadır (şu an arşivde, yayında değil). test/typecheck/check:links yeşil.
 
 ```bash
 pnpm install
@@ -300,8 +300,9 @@ idea / ArchState / repository
   `source_url` + `retrieved_at` taşır; talimat benzeri satırlar `[flagged]` ile işaretlenir.
 - **Sandbox sınırları (S4):** 30 sn bütçe süreç grubunu sonlandırır, çıktı 256 KiB'te durur,
   `bwrap` `--noroot --caps.drop=all --seccomp` ile çalışır, API anahtarı alt sürece geçmez.
-- **Hukuki metinler:** `legal/` altında dört metin (TR + EN) ve `legal/README.md`;
+- **Hukuki metinler:** `archive/legal/` altında dört metin (TR + EN) ve `archive/legal/README.md`;
   doldurulacak alanlar `⟨DOLDUR⟩` olarak işaretli.
+- **Hukuk metinleri durumu:** hukuk metinleri 2026-12-15'te arşive alındı; ürün oturunca yeniden ele alınacak.
 - **Kredi defteri yoktur:** kotalar aylık sayaçtır (`packages/billing/src/plans.ts`); bakiye
   ucu ve kredi rezervasyonu bu sürümde yok.
 

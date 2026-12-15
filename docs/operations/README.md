@@ -34,8 +34,8 @@ Release images are published on a `v*` tag as
 ## Migrations
 
 - **Postgres (hosted):** the Drizzle schema lives in `packages/db`. Generate SQL
-  with `pnpm db:generate` and apply it with `pnpm db:migrate`, or set
-  `ARCHITECT_MIGRATE=1` to apply at boot. Migrations never run inside a request
+  with `pnpm db:generate` and apply it with `pnpm db:migrate`, or let the container
+  entrypoint's `predeploy` step apply it at boot. Migrations never run inside a request
   handler.
 - **SQLite (local):** the store tracks `PRAGMA user_version` and applies its
   ordered migrations on open

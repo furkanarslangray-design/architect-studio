@@ -85,8 +85,10 @@ Demo mode needs no API key. Node 24.22.1 and pnpm 12.21.0 are pinned in
 | [`docs/security/`](docs/security/README.md) | threat model and secret management |
 | [`docs/clients/`](docs/clients/README.md) | Claude Code, Claude Desktop, Cursor, VS Code |
 | [`docs/plan/`](docs/plan/README.md) | batches, progress log, roadmap, mission playbooks, handover and known issues |
-| [`legal/`](legal/README.md) | terms of service, privacy notice, pre-contract form, withdrawal form, explicit consent, DPA, sub-processors and third-party licences, Turkish and English |
+| [`archive/legal/`](archive/legal/README.md) | archived legal texts (not currently published): terms of service, privacy notice, pre-contract form, withdrawal form, explicit consent, DPA, sub-processors and third-party licences, Turkish and English |
 | [`CHANGELOG.md`](CHANGELOG.md) | what shipped |
+
+The legal texts are archived for now and are not published; they will be rewritten once the product settles.
 
 The sections below are the long-form guide: pipeline, CLI, HTTP API, reverse engineering,
 projects, sandboxes, MCP, configuration, tests and troubleshooting.
@@ -997,7 +999,7 @@ the code, the README is wrong — fix the README in the same change.
   with `DATABASE_URL` each user's projects, usage and plan live in their own Postgres rows.
 - **One application process per database.** Local persistence is a SQLite file (WAL, safe
   for several writer processes); hosted persistence is Postgres with Drizzle migrations,
-  applied by `pnpm db:migrate` or at boot with `ARCHITECT_MIGRATE=1`. There is no
+  applied by `pnpm db:migrate` or by the container entrypoint's `predeploy` step. There is no
   clustering or leader election: run one server instance per database behind a proxy.
 - **Hosted downloads need object storage.** With `S3_BUCKET` a package is uploaded under a
   content-addressed key and returned as a presigned URL; without it the ZIP is written to a

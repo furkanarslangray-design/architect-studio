@@ -648,7 +648,7 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 | P2.2 data export and deletion | 2 | todo | - |
 | P2.4 support path | 2 | todo | - |
 | P0.2 5a documentation depth | 0 | todo | - |
-| P2.1 terms and privacy | 2 | done — `legal/` in Turkish and English; lawyer review open | c4f9e94 |
+| P2.1 terms and privacy | 2 | archived — `archive/legal/` in Turkish and English; rewrite when product settles | c4f9e94 |
 | G5 README and pricing page | 0.5 | todo | - |
 | P2.5 status page | 2 | todo | - |
 | P0.3 5b release 2.5.0 | 0 | todo | - |

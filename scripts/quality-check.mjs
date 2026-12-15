@@ -57,6 +57,10 @@ function walk(dir, filter, collected = []) {
 }
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
 const lineOf = (text, index) => text.slice(0, index).split("\n").length;
+// One source for the legal tree: active `legal/` wins, otherwise `archive/legal/`.
+const LEGAL_DIR = existsSync("legal") ? "legal" : "archive/legal";
+const LEGAL_ARCHIVED = LEGAL_DIR !== "legal" || !existsSync(LEGAL_DIR);
+const LEGAL_STATUS = "Hukuk metinleri arşivde (`archive/legal`); şu an yayında değil, hukuk metinleri ürün oturunca yeniden yazılacak.";
 const isWordChar = (char) => /[A-Za-z0-9_$]/.test(char);
 function hasWord(text, word) {
   let index = 0;
@@ -91,13 +95,25 @@ function hasFromBase(text, base) {
   });
 }
 
-const findings = { hard: [], warn: [] };
+const findings = { hard: [], warn: [], info: [] };
 function addHard(file, line, message, files = [file]) {
   findings.hard.push({ file: normalize(file), line: line || 1, message, files: files.map(normalize) });
 }
 function addWarn(file, line, message, files = [file]) {
   findings.warn.push({ file: normalize(file), line: line || 1, message, files: files.map(normalize) });
 }
+function addInfo(file, line, message, files = [file]) {
+  findings.info.push({ file: normalize(file), line: line || 1, message, files: files.map(normalize) });
+}
+function addLegalHard(file, line, message, files = [file]) {
+  if (LEGAL_ARCHIVED) addInfo(file, line, message, files);
+  else addHard(file, line, message, files);
+}
+function addLegalWarn(file, line, message, files = [file]) {
+  if (LEGAL_ARCHIVED) addInfo(file, line, message, files);
+  else addWarn(file, line, message, files);
+}
+if (LEGAL_ARCHIVED) addInfo(`${LEGAL_DIR}/README.md`, 1, LEGAL_STATUS);
 const markdown = walk(".", (f) => f.endsWith(".md") && !f.startsWith("docs/reports/"));
 const tsFiles = walk("packages", (f) => f.endsWith(".ts"));
 const srcFiles = tsFiles.filter((f) => /\/src\//.test(f));
@@ -173,26 +189,31 @@ function counterpart(file) {
   if (file.endsWith(".en.md")) return file.replace(/\.en\.md$/, ".tr.md");
   return null;
 }
+const legalReadme = normalize(join(LEGAL_DIR, "README.md"));
+const legalArchiveReadme = normalize(join(LEGAL_DIR, "archive/README.md"));
 for (const file of allFiles) {
-  if (file === "legal/README.md" || file === "legal/archive/README.md") continue;
+  if (file === legalReadme || file === legalArchiveReadme) continue;
   if (!(file.endsWith(".tr.md") || file.endsWith(".en.md") || file.endsWith("README.en.md"))) continue;
   const pair = counterpart(file);
-  if (pair && !existsSync(pair)) addHard(file, 1, `TR/EN çifti eksik: ${pair} yok.`, [file, pair]);
+  if (pair && !existsSync(pair)) {
+    if (LEGAL_ARCHIVED && file.startsWith(`${LEGAL_DIR}/`)) addInfo(file, 1, `TR/EN çifti eksik: ${pair} yok.`, [file, pair]);
+    else addHard(file, 1, `TR/EN çifti eksik: ${pair} yok.`, [file, pair]);
+  }
 }
-const legalFiles = walk("legal", (f) => f.endsWith(".md"));
+const legalFiles = walk(LEGAL_DIR, (f) => f.endsWith(".md"));
 for (const file of legalFiles) {
-  if (file === "legal/README.md") continue;
+  if (file === legalReadme) continue;
   const text = read(file);
   const mdl = text.split(/\r?\n/);
   if (!/(Yürürlük tarihi|Effective date)\s*:/.test(text)) {
-    addHard(file, 1, "Başlıkta yürürlük tarihi satırı eksik.");
+    addLegalHard(file, 1, "Başlıkta yürürlük tarihi satırı eksik.");
   }
   const placeholders = mdl.map((line, i) => (line.includes("⟨DOLDUR") ? i + 1 : 0)).filter(Boolean);
   if (placeholders.length > 0) {
-    addWarn(file, placeholders[0], `Doldurulmamış ⟨DOLDUR⟩ alanı: ${placeholders.length} satır (${placeholders.slice(0, 6).join(", ")}${placeholders.length > 6 ? ", …" : ""}).`);
+    addLegalWarn(file, placeholders[0], `Doldurulmamış ⟨DOLDUR⟩ alanı: ${placeholders.length} satır (${placeholders.slice(0, 6).join(", ")}${placeholders.length > 6 ? ", …" : ""}).`);
   }
   if (!/(^|\n)#{1,2}\s+.*(Kaynaklar ve durum|Sources and status)/.test(text)) {
-    addWarn(file, 1, "“Kaynaklar ve durum” bölümü yok.");
+    addLegalWarn(file, 1, "“Kaynaklar ve durum” bölümü yok.");
   }
 }
 
@@ -399,6 +420,7 @@ const dedup = (list) => {
 };
 const hard = dedup(findings.hard.filter(keep)).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
 const warn = dedup(findings.warn.filter(keep)).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+const info = dedup(findings.info.filter(keep)).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
 
 mkdirSync(join(ROOT, "docs/reports"), { recursive: true });
 const reportFile = "docs/reports/quality.md";
@@ -407,7 +429,7 @@ const report = [
   "",
   `- Kapsam: **${scope === "full" ? "tam depo" : "değişen dosyalar"}**.`,
   `- Üretim tarihi: ${new Date().toISOString().slice(0, 10)}.`,
-  `- Kesin hata: **${hard.length}** · Uyarı: **${warn.length}**.`,
+  `- Kesin hata: **${hard.length}** · Uyarı: **${warn.length}** · Bilgi: **${info.length}**.`,
   "",
   "Kontroller: kırık iç bağlantılar (`check:links`), Mermaid çizimi (`mermaid.parse`), TR/EN çiftleri, ⟨DOLDUR⟩ ve yürürlük tarihi, TODO/FIXME, kullanılmayan dosya/export, testsiz public fonksiyon, çakışan sabitler, yutulan istisna, kopyala-yapıştır bloğu, erişilebilirlik.",
   "",
@@ -427,18 +449,27 @@ else {
   report.push("|---|---|---|");
   for (const item of warn) report.push(`| \`${item.file}\` | ${item.line} | ${item.message.replace(/\|/g, "\\|")} |`);
 }
+report.push("", "## Bilgi", "");
+if (info.length === 0) report.push("Yok.");
+else {
+  report.push("| Dosya | Satır | Not |");
+  report.push("|---|---|---|");
+  for (const item of info) report.push(`| \`${item.file}\` | ${item.line} | ${item.message.replace(/\|/g, "\\|")} |`);
+}
 report.push("");
 writeFileSync(join(ROOT, reportFile), report.join("\n"));
 
-console.log(`quality: ${scope} — ${hard.length} hard, ${warn.length} warn → ${reportFile}`);
+console.log(`quality: ${scope} — ${hard.length} hard, ${warn.length} warn, ${info.length} info → ${reportFile}`);
 for (const item of hard) console.log(`  HARD ${item.file}:${item.line} ${item.message}`);
 for (const item of warn) console.log(`  WARN ${item.file}:${item.line} ${item.message}`);
+for (const item of info) console.log(`  INFO ${item.file}:${item.line} ${item.message}`);
 
 if (process.env.GITHUB_STEP_SUMMARY) {
   const summary = [
     `## Quality (${scope})`,
     `- Hard errors: **${hard.length}**`,
     `- Warnings: **${warn.length}**`,
+    `- Info: **${info.length}**`,
     "",
     ...hard.slice(0, 20).map((item) => `- **${item.file}:${item.line}** — ${item.message}`),
   ];

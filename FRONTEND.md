@@ -438,11 +438,13 @@ ile etkin dile göre yazılır. `{ad}` yer tutucuları çevrilmiş parçalarla b
 
 ## 11. İlgili belgeler
 
+Hukuk metinleri şu an arşivde, yayında değil; ürün oturunca yeniden yazılacak.
+
 | Belge | Ne anlatır |
 | --- | --- |
-| [`legal/README.md`](legal/README.md) | kullanım koşulları ve aydınlatma metinleri, lisanslar, doldurulacak `⟨DOLDUR⟩` alanları |
-| [`legal/terms-of-service.tr.md`](legal/terms-of-service.tr.md) | kullanım koşulları; çıktının doğrulanması ve sorumluluk sınırı |
-| [`legal/privacy-notice.tr.md`](legal/privacy-notice.tr.md) | KVKK aydınlatma metni; hesap, oturum, kullanım ve ödeme verisi |
+| [`archive/legal/README.md`](archive/legal/README.md) | kullanım koşulları ve aydınlatma metinleri, lisanslar, doldurulacak `⟨DOLDUR⟩` alanları |
+| [`archive/legal/terms-of-service.tr.md`](archive/legal/terms-of-service.tr.md) | kullanım koşulları; çıktının doğrulanması ve sorumluluk sınırı |
+| [`archive/legal/privacy-notice.tr.md`](archive/legal/privacy-notice.tr.md) | KVKK aydınlatma metni; hesap, oturum, kullanım ve ödeme verisi |
 | [`CHANGELOG.md`](CHANGELOG.md) | sürüm sürüm ne çıktı; `## [2.6.0]` bu turun tuvalini anlatır |
 | [`docs/plan/project-summary.md`](docs/plan/project-summary.md) | devir notu: ne tamamlandı, hangi sayılar ölçüldü |
 

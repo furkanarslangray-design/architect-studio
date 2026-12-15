@@ -131,12 +131,10 @@ set is enforced at boot — see
 | `UPDATE_CORPUS` | unset | `1` refreshes the packager golden snapshot |
 | `DATABASE_URL` | unset | Owner connection: migrations and role setup |
 | `APP_DATABASE_URL` | unset | App role (`architect_app`); required when `DATABASE_URL` is set |
-| `ARCHITECT_MIGRATE` | unset | `1` applies Drizzle migrations at boot |
 | `TEST_DATABASE_URL` | unset | Gates the real-Postgres tests |
 | `OAUTH_ISSUER_URL` | unset | Public origin; enables OAuth |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | unset | GitHub OAuth app |
 | `API_KEY_PEPPER` | unset | Extra secret for API-key hashing |
-| `MCP_STATEFUL` | unset | `1` enables sessionful `/mcp` |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` | unset | Object storage (`auto` region for R2) |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | unset | Object storage credentials |
 | `S3_PRESIGN_TTL_SECONDS` | `86400` | Download-link lifetime (max 7 days) |

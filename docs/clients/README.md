@@ -23,7 +23,7 @@ for JSON-RPC; diagnostics go to stderr.
 
 The four tools and their inputs are documented in
 [`../reference/mcp.md`](../reference/mcp.md). The hosted transport
-(`POST /mcp`, stateless by default, `MCP_STATEFUL=1` for sessions) is described
+(`POST /mcp`, stateless: one server and transport per request) is described
 there too.
 
 Run `pnpm architect init . --client <claude|cursor|opencode|all>` in a target

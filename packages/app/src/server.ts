@@ -1104,8 +1104,10 @@ export function createServer(options: ServerOptions = {}) {
         locale = normalizeLocale(typeof body.locale === "string" ? body.locale : request.headers["accept-language"], locale);
         const taskOptions = readTaskOptions(body);
         const result = await buildFromBody(body, { ...taskOptions, locale });
+        const envSandbox = process.env.SANDBOX?.trim();
+        const defaultSandbox: SandboxType = envSandbox && isSandboxType(envSandbox) ? envSandbox : "auto";
         const requested: SandboxType =
-          body.sandbox === undefined ? "auto" : isSandboxType(body.sandbox) ? body.sandbox : "auto";
+          body.sandbox === undefined ? defaultSandbox : isSandboxType(body.sandbox) ? body.sandbox : "auto";
         if (body.sandbox !== undefined && !isSandboxType(body.sandbox)) {
           throw new HttpError(400, {
             key: "error.sandboxUnavailable",
