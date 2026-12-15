@@ -1,41 +1,47 @@
 # gitleaks: secret scanning for this repository.
 #
-# The default rule set is used as-is. Nothing below adds or weakens a rule; the
-# only thing it does is skip three kinds of path, where a token-shaped string is
-# part of the documentation, not a credential:
+# Every default rule from the shipped rule set is used as-is. Nothing here adds,
+# weakens or disables a rule, and no folder is skipped: a credential in `docs/`,
+# in a README or in a test file is reported like anywhere else.
 #
-# 1. `docs/` — the docs quote example keys on purpose (`POLAR_ACCESS_TOKEN=`, a
-#    sample session secret) so an operator knows what to fill in. They are not
-#    real values and none of them is usable.
-# 2. `**/*.md` — the same reason for the top-level README files and for the
-#    release notes, which sit outside `docs/`.
-# 3. `packages/**/tests/**` — fixtures. A signature test needs a fixed secret
-#    string to prove that a wrong secret is refused, and a metering test needs a
-#    token-shaped string to prove it is redacted from a log.
+# gitleaks 8.24.3 reads one top-level `[allowlist]` block, and that block has no
+# `targetRules` or `condition` field. A rule-scoped or commit-scoped exception
+# must therefore use `[[rules]]` or `.gitleaksignore`; it cannot live here.
 #
-# This is a path allowlist, not a value allowlist: a credential that appears in a
-# scanned source file is still reported, and a real secret must be removed, not
-# added here. If a real value ever lands under one of these paths, treat it as a
-# live leak: rotate it first, then rewrite the history.
+# A finding is skipped below only when the matched value is recognisably not a
+# real secret: a placeholder someone is meant to replace, or the fixed fixture a
+# test needs in order to prove it is refused. The match is on the value, not on
+# the path, so a real key pasted into the same file is still reported.
+#
+# A leak in the history is not handled here. It has one entry in
+# `.gitleaksignore`, by fingerprint. A real secret must be rotated and the
+# history rewritten; never add it below.
 
 title = "architect-studio"
 
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Example keys in docs and markdown, and fixed fixtures in test suites."
-paths = [
-  '''^docs/''',
-  '''\.md$''',
-  '''^packages/.*/tests/''',
-]
-
-# Anahtar 2026-12-14'te Polar panelinden iptal edildi, geçmiş yeniden yazılamıyor.
-# Tek ölü değer: 0a3edfd commit'inin `.env.example:26` satırı, yalnız
-# generic-api-key kuralı. Başka dosya, commit ya da kural kapsam dışı.
 [allowlist]
-description = "Revoked Polar token in .env.example at commit 0a3edfd only."
-commits = ["0a3edfd8575b9bbe08e0d9ad1f3dedbc5d453f1d"]
-paths = ['''^\.env\.example$''']
-targetRules = ["generic-api-key"]
+description = "Placeholder values and the fixed fixture the packager test needs."
+regexTarget = "secret"
+regexes = [
+  # A whole value that is plainly a placeholder.
+  '''(?i)^(example|sample|placeholder|dummy|fake|redacted|changeme|change-me|replace-me|tbd|todo|none|null)$''',
+  # ...or one built from a placeholder word: your-token, sample_key, dummy-secret.
+  '''(?i)(^|[-_])(example|sample|placeholder|dummy|fake|redacted|changeme|replace)([-_]|$)''',
+  # A value the writer left for the operator to fill in.
+  '''^<[^>]+>$''',
+  # A value that is only one repeated character: xxxxxxxx, ********, ........
+  '''^(?:x{4,}|X{4,}|\*{4,}|\.{4,}|0{4,})$''',
+  # The packager test asserts that a key of this shape reaches the props object.
+  '''^sk-test-secret-12345678$''',
+]
+stopwords = [
+  "example",
+  "sample",
+  "placeholder",
+  "dummy",
+  "redacted",
+  "changeme",
+]

@@ -1,0 +1,9 @@
+# One fingerprint per line. This is the narrow form: it hides one finding, in one
+# file, on one line, of one commit -- not a commit, not a path, not a rule.
+#
+# The Polar sandbox token in `.env.example:26` of 0a3edfd was revoked in the
+# Polar dashboard on 2026-12-14. The history is public and is not rewritten, so
+# the finding stays in the past and is listed here once.
+#
+# Format: <commit>:<path>:<rule-id>:<line>
+0a3edfd8575b9bbe08e0d9ad1f3dedbc5d453f1d:.env.example:generic-api-key:26
