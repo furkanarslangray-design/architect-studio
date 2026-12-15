@@ -57,6 +57,39 @@ function walk(dir, filter, collected = []) {
 }
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
 const lineOf = (text, index) => text.slice(0, index).split("\n").length;
+const isWordChar = (char) => /[A-Za-z0-9_$]/.test(char);
+function hasWord(text, word) {
+  let index = 0;
+  while (true) {
+    index = text.indexOf(word, index);
+    if (index === -1) return false;
+    const before = index === 0 ? "" : text[index - 1];
+    const after = text[index + word.length] ?? "";
+    if (!isWordChar(before) && !isWordChar(after)) return true;
+    index += word.length;
+  }
+}
+function countWord(text, word) {
+  let count = 0;
+  let index = 0;
+  while (true) {
+    index = text.indexOf(word, index);
+    if (index === -1) return count;
+    const before = index === 0 ? "" : text[index - 1];
+    const after = text[index + word.length] ?? "";
+    if (!isWordChar(before) && !isWordChar(after)) count += 1;
+    index += word.length;
+  }
+}
+function hasBracedExport(text, word) {
+  return [...text.matchAll(/export\s*\{([^}]*)\}/g)].some((match) => hasWord(match[1], word));
+}
+function hasFromBase(text, base) {
+  return [...text.matchAll(/from\s+["']([^"']+)["']/g)].some((match) => {
+    const part = match[1].split("/").pop();
+    return part === base || part === `${base}.ts`;
+  });
+}
 
 const findings = { hard: [], warn: [] };
 function addHard(file, line, message, files = [file]) {
@@ -203,13 +236,8 @@ for (const file of srcFiles) {
   if (ENTRYPOINT.test(file)) continue;
   const base = file.split("/").pop().replace(/\.ts$/, "");
   if (base.endsWith(".test")) continue;
-  const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const imported = corpusText.some((entry) => {
-    if (entry.file === file) return false;
-    const importRe = new RegExp(`(?:from|import)\\s+["'][^"']*(?:/|\\./)${escaped}(?:\\.ts)?["']`);
-    const starRe = new RegExp(`export\\s+\\*\\s+from\\s+["'][^"']*(?:/|\\./)${escaped}["']`);
-    return importRe.test(entry.text) || starRe.test(entry.text);
-  });
+  const endings = [`./${base}"`, `./${base}'`, `/${base}"`, `/${base}'`, `./${base}.ts"`, `./${base}.ts'`, `/${base}.ts"`, `/${base}.ts'`];
+  const imported = corpusText.some((entry) => entry.file !== file && endings.some((ending) => entry.text.includes(ending)));
   if (!imported) addWarn(file, 1, "Hiçbir dosya bu modülü içe aktarmıyor (kullanılmayan dosya olabilir).");
 }
 
@@ -224,8 +252,7 @@ for (const file of srcFiles) {
   }
 }
 function occurrences(name) {
-  const regex = new RegExp(`\\b${name.replace(/[$]/g, "\\$")}\\b`, "g");
-  return (corpusAll.match(regex) ?? []).length + (corpusText.some((e) => e.text.includes(name)) ? 0 : 0);
+  return countWord(corpusAll, name);
 }
 for (const def of exportedDefs) {
   if (def.name.startsWith("_")) continue;
@@ -242,20 +269,19 @@ function isPublic(file, name) {
   if (/packages\/app\/src\/(server|contract|pipeline|config)\.ts$/.test(file)) return true;
   if (file.endsWith("/src/index.ts")) {
     const pkg = file.split("/").slice(0, 2).join("/");
-    return testFiles.concat(srcFiles).some((f) => f !== file && f.startsWith(`${pkg}/`) && new RegExp(`\\b${name}\\b`).test(read(f)));
+    return testFiles.concat(srcFiles).some((f) => f !== file && f.startsWith(`${pkg}/`) && hasWord(read(f), name));
   }
   const pkg = file.split("/").slice(0, 2).join("/");
   const index = indexTexts.find((entry) => entry.file === `${pkg}/src/index.ts`);
   if (!index) return false;
   const base = file.split("/").pop().replace(/\.ts$/, "");
-  const exported = new RegExp(`(?:export\\s+\\{[^}]*\\b${name}\\b|from\\s+["'][^"']*(?:/|\\./)${base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["'])`);
-  return exported.test(index.text) || new RegExp(`export\\s+\\{[^}]*\\b${name}\\b`).test(index.text);
+  return hasBracedExport(index.text, name) || hasFromBase(index.text, base);
 }
 for (const def of exportedDefs) {
   if (def.kind !== "function") continue;
   if (!/\/src\//.test(def.file)) continue;
   if (!isPublic(def.file, def.name)) continue;
-  if (!new RegExp(`\\b${def.name}\\b`).test(testsText)) {
+  if (!hasWord(testsText, def.name)) {
     addWarn(def.file, def.line, `Testte geçmeyen public fonksiyon: \`${def.name}\`.`);
   }
 }

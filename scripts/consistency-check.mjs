@@ -121,9 +121,14 @@ const salePlanNames = new Set(salePlans.map((p) => p[0].toUpperCase() + p.slice(
 // Required production env comes from config.ts.
 const configText = existsSync("packages/app/src/config.ts") ? read("packages/app/src/config.ts") : "";
 function constArray(text, name) {
-  const match = new RegExp(`export const ${name}[^=]*=\\s*\\[([\\s\\S]*?)\\]\\s*as const`).exec(text);
-  if (!match) return [];
-  return [...match[1].matchAll(/["']([A-Z][A-Z0-9_]+)["']/g)].map((m) => m[1]);
+  const marker = `export const ${name}`;
+  const start = text.indexOf(marker);
+  if (start === -1) return [];
+  const open = text.indexOf("[", text.indexOf("=", start));
+  const close = text.indexOf("] as const", open);
+  if (open === -1 || close === -1) return [];
+  const body = text.slice(open + 1, close);
+  return [...body.matchAll(/["']([A-Z][A-Z0-9_]+)["']/g)].map((m) => m[1]);
 }
 const REQUIRED_ENV = [...constArray(configText, "PRODUCTION_REQUIRED_ENV"), ...constArray(configText, "BILLING_REQUIRED_ENV")];
 

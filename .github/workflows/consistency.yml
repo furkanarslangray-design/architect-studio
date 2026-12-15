@@ -42,19 +42,25 @@ jobs:
       - name: Determine scope and changed files
         id: scope
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_SCOPE: ${{ inputs.scope }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
           set -u
           scope="changed"
           : > /tmp/changed.txt
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            scope="${{ inputs.scope }}"
-          elif [ "${{ github.event_name }}" = "pull_request" ]; then
-            git fetch --no-tags origin "${{ github.base_ref }}" >/dev/null 2>&1 || true
-            git diff --name-only "origin/${{ github.base_ref }}...HEAD" > /tmp/changed.txt 2>/dev/null || true
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            scope="$INPUT_SCOPE"
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags origin "$BASE_REF" >/dev/null 2>&1 || true
+            git diff --name-only "origin/$BASE_REF...HEAD" > /tmp/changed.txt 2>/dev/null || true
           else
-            before="${{ github.event.before }}"
+            before="$BEFORE_SHA"
             if [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$before^{commit}" 2>/dev/null; then
-              git diff --name-only "$before..${{ github.sha }}" > /tmp/changed.txt
+              git diff --name-only "$before..$HEAD_SHA" > /tmp/changed.txt
             else
               git diff --name-only HEAD~1..HEAD > /tmp/changed.txt 2>/dev/null || true
             fi
@@ -67,9 +73,10 @@ jobs:
         shell: bash
         env:
           CHANGED_FILES: ${{ steps.scope.outputs.files }}
+          SCOPE: ${{ steps.scope.outputs.scope }}
         run: |
           set +e
-          if [ "${{ steps.scope.outputs.scope }}" = "full" ]; then
+          if [ "$SCOPE" = "full" ]; then
             node scripts/consistency-check.mjs --scope full
           else
             args=()
@@ -86,7 +93,8 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file docs/reports/consistency.md
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR_NUMBER" --body-file docs/reports/consistency.md
 
       - name: Fail on hard contradictions
         if: steps.check.outputs.code != '0'
