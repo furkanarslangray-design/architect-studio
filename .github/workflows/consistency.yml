@@ -1,0 +1,95 @@
+name: Consistency
+
+# Cross-reads code (plans, quotas, env, routes, version) against docs and the
+# legal texts. No dependencies, no network, no AI key.
+#
+# First run: trigger manually with scope=full. After that, push and pull
+# request runs only look at the changed files and the files they are compared
+# with.
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Kapsam: full (tüm depo) ya da changed (değişen dosyalar)"
+        type: choice
+        options: [full, changed]
+        default: full
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: consistency-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  consistency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Determine scope and changed files
+        id: scope
+        shell: bash
+        run: |
+          set -u
+          scope="changed"
+          : > /tmp/changed.txt
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            scope="${{ inputs.scope }}"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags origin "${{ github.base_ref }}" >/dev/null 2>&1 || true
+            git diff --name-only "origin/${{ github.base_ref }}...HEAD" > /tmp/changed.txt 2>/dev/null || true
+          else
+            before="${{ github.event.before }}"
+            if [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$before^{commit}" 2>/dev/null; then
+              git diff --name-only "$before..${{ github.sha }}" > /tmp/changed.txt
+            else
+              git diff --name-only HEAD~1..HEAD > /tmp/changed.txt 2>/dev/null || true
+            fi
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          { echo "files<<EOF"; cat /tmp/changed.txt; echo "EOF"; } >> "$GITHUB_OUTPUT"
+
+      - name: Run consistency check
+        id: check
+        shell: bash
+        env:
+          CHANGED_FILES: ${{ steps.scope.outputs.files }}
+        run: |
+          set +e
+          if [ "${{ steps.scope.outputs.scope }}" = "full" ]; then
+            node scripts/consistency-check.mjs --scope full
+          else
+            args=()
+            while IFS= read -r file; do
+              [ -n "$file" ] && args+=(--changed-file "$file")
+            done <<< "$CHANGED_FILES"
+            node scripts/consistency-check.mjs --scope changed "${args[@]}"
+          fi
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: PR comment
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file docs/reports/consistency.md
+
+      - name: Fail on hard contradictions
+        if: steps.check.outputs.code != '0'
+        run: |
+          echo "consistency: hard contradiction(s) found; see docs/reports/consistency.md and the job summary." >&2
+          exit 1

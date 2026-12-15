@@ -473,7 +473,7 @@ function renderPage(page) {
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="topbar">
-  <button class="menu" id="menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+  <button class="menu" id="menu" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">☰</button>
   <a class="brand" href="${relUrl(page.out, "index.html")}">${SITE_NAME}</a>
   <button class="search-button" id="search-open">
     <span>Search docs</span><kbd>⌘K</kbd>

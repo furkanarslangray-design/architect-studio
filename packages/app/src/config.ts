@@ -66,10 +66,6 @@ export function allowsEphemeralState(env: NodeJS.ProcessEnv = process.env): bool
 }
 
 /**
- * Every required variable that is unset or blank, in a stable order. Empty
- * outside production, which is what keeps local and test behaviour identical.
- */
-/**
  * Everything the current mode needs, in a stable order: the base list, plus the
  * provider variables only while the payment path is on.
  */
