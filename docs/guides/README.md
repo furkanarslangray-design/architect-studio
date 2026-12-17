@@ -3,6 +3,8 @@
 Task-shaped walkthroughs. Each one names the command, what it produces and the
 reference page that has the details, so nothing here duplicates the README.
 
+- [Launch checklist](launch-checklist.md): what is done and what still blocks
+launch, from deploy to UI and legal.
 - [What Architect Studio solves](what-it-solves.md): who it is for, the problem,
 the flow from idea to verified agent package, differences and limits.
 
