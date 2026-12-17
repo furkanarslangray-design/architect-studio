@@ -1,6 +1,6 @@
 # CI/CD pipelines
 
-Three workflows live in `.github/workflows/`. Each one has a single owner job,
+Seven workflows live in `.github/workflows/`. Each one has a single owner job,
 a pinned runtime and a timeout; everything else in the repository is checked by
 `pnpm check:links` and `pnpm nx affected` locally.
 
@@ -9,6 +9,10 @@ a pinned runtime and a timeout; everything else in the repository is checked by
 | [`ci.yml`](../../.github/workflows/ci.yml) | every push to `main`, every pull request | nothing | 20 min/job |
 | [`release.yml`](../../.github/workflows/release.yml) | a `v*` tag push | `ghcr.io/<owner>/architect-studio` image + GitHub release | 30 min (image), 10 min (rest) |
 | [`docs.yml`](../../.github/workflows/docs.yml) | `main` pushes that touch `docs/**`, `scripts/build-docs.mjs` or itself; manual dispatch | GitHub Pages site | 15 min (build), 10 min (deploy) |
+| [`consistency.yml`](../../.github/workflows/consistency.yml) | `main` pushes, pull requests, weekly schedule (`23 4 * * 1`), manual dispatch | PR comment + `docs/reports/consistency.md` | 10 min |
+| [`quality.yml`](../../.github/workflows/quality.yml) | `main` pushes, pull requests, weekly schedule (`41 4 * * 1`), manual dispatch | PR comment + `docs/reports/quality.md` | 20 min |
+| [`codeql.yml`](../../.github/workflows/codeql.yml) | `main` pushes, pull requests, weekly schedule (`17 3 * * 1`) | CodeQL alerts | 20 min |
+| [`semgrep.yml`](../../.github/workflows/semgrep.yml) | `main` pushes, pull requests, weekly schedule (`43 4 * * 4`), manual dispatch | nothing (fails the run) | 15 min |
 
 ## Permissions and secrets
 
@@ -17,6 +21,10 @@ a pinned runtime and a timeout; everything else in the repository is checked by
 | `ci.yml` | `contents: read` | none |
 | `release.yml` | `contents: write`, `packages: write` | `GITHUB_TOKEN` (built in; used for ghcr login and the release) |
 | `docs.yml` | `contents: read`, `pages: write`, `id-token: write` | none (OIDC handles the Pages deployment) |
+| `consistency.yml` | `contents: read`, `pull-requests: write` | none (`GITHUB_TOKEN` is built in for the PR comment) |
+| `quality.yml` | `contents: read`, `pull-requests: write` | none (`GITHUB_TOKEN` is built in for the PR comment) |
+| `codeql.yml` | `security-events: write`, `contents: read` | none |
+| `semgrep.yml` | `contents: read` | none (CLI runs without a registry token) |
 
 No workflow reads a model key, a database URL or a Polar token. Application
 secrets belong to the deployed service, never to CI.

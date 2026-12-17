@@ -1,7 +1,7 @@
 # Kod ve belge kalite raporu
 
 - Kapsam: **tam depo**.
-- Üretim tarihi: 2026-12-15.
+- Üretim tarihi: 2026-12-17.
 - Kesin hata: **0** · Uyarı: **51** · Bilgi: **19**.
 
 Kontroller: kırık iç bağlantılar (`check:links`), Mermaid çizimi (`mermaid.parse`), TR/EN çiftleri, ⟨DOLDUR⟩ ve yürürlük tarihi, TODO/FIXME, kullanılmayan dosya/export, testsiz public fonksiyon, çakışan sabitler, yutulan istisna, kopyala-yapıştır bloğu, erişilebilirlik.
@@ -14,7 +14,7 @@ Yok.
 
 | Dosya | Satır | Bulgu |
 |---|---|---|
-| `AGENTS.md` | 65 | Yarım kalmış işareti: \| `quality.yml` \| `typecheck` + kalite kontrolleri (link, Mermaid, TR/EN, placeholder, TODO, erişilebilirlik); tam/parça |
+| `AGENTS.md` | 65 | Yarım kalmış işareti: \| `quality.yml` \| `typecheck` + kalite kontrolleri (link, Mermaid, TR/EN, placeholder, TODO, erişilebilirlik); main/sche |
 | `packages/app/src/canvas-page.ts` | 691 | Hata yutuluyor: boş `catch` bloğu. |
 | `packages/app/src/config.ts` | 59 | Testte geçmeyen public fonksiyon: `isProduction`. |
 | `packages/app/src/config.ts` | 72 | Testte geçmeyen public fonksiyon: `requiredEnv`. |
@@ -23,7 +23,7 @@ Yok.
 | `packages/app/src/config.ts` | 106 | Testte geçmeyen public fonksiyon: `assertNoEphemeralFallback`. |
 | `packages/app/src/contract.ts` | 37 | Kullanılmayan export: `ERROR_CODES`. |
 | `packages/app/src/contract.ts` | 136 | Kullanılmayan export: `creditsSchema`. |
-| `packages/app/src/jobs.ts` | 109 | Hata yutuluyor: boş `catch` bloğu. |
+| `packages/app/src/jobs.ts` | 112 | Hata yutuluyor: boş `catch` bloğu. |
 | `packages/app/src/store.ts` | 459 | Hata yutuluyor: boş `catch` bloğu. |
 | `packages/billing/src/credits.ts` | 19 | Testte geçmeyen public fonksiyon: `creditOperationForAction`. |
 | `packages/billing/src/credits.ts` | 23 | Testte geçmeyen public fonksiyon: `creditCostFor`. |
@@ -31,7 +31,7 @@ Yok.
 | `packages/billing/src/entitlements.ts` | 195 | Testte geçmeyen public fonksiyon: `gateMessage`. |
 | `packages/billing/src/meter.ts` | 67 | Hata yutuluyor: boş `catch` bloğu. |
 | `packages/billing/src/meter.ts` | 140 | Testte geçmeyen public fonksiyon: `createPolarIngest`. |
-| `packages/billing/src/meter.ts` | 153 | Testte geçmeyen public fonksiyon: `meterFromEnv`. |
+| `packages/billing/src/meter.ts` | 156 | Testte geçmeyen public fonksiyon: `meterFromEnv`. |
 | `packages/core/src/ids.ts` | 3 | Testte geçmeyen public fonksiyon: `slugify`. |
 | `packages/core/src/ids.ts` | 27 | Testte geçmeyen public fonksiyon: `padNumber`. |
 | `packages/core/src/ids.ts` | 31 | Kullanılmayan export: `uniqueIds`. |

@@ -57,6 +57,34 @@ function walk(dir, filter, collected = []) {
 }
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
 const lineOf = (text, index) => text.slice(0, index).split("\n").length;
+/** Markdown table cell: escapes backslashes and pipes in a single pass. */
+function escapeTableCell(value) {
+  let out = "";
+  for (const char of String(value)) {
+    if (char === "\\") out += "\\\\";
+    else if (char === "|") out += "\\|";
+    else if (char === "\n" || char === "\r") out += " ";
+    else out += char;
+  }
+  return out;
+}
+/** Drops HTML tags in a single pass; the result never contains a `<`. */
+function stripTags(value) {
+  let out = "";
+  let inTag = false;
+  for (const char of String(value)) {
+    if (char === "<") {
+      inTag = true;
+      continue;
+    }
+    if (char === ">") {
+      inTag = false;
+      continue;
+    }
+    if (!inTag) out += char;
+  }
+  return out;
+}
 // One source for the legal tree: active `legal/` wins, otherwise `archive/legal/`.
 const LEGAL_DIR = existsSync("legal") ? "legal" : "archive/legal";
 const LEGAL_ARCHIVED = LEGAL_DIR !== "legal" || !existsSync(LEGAL_DIR);
@@ -388,7 +416,7 @@ for (const file of new Set(htmlSources)) {
   const text = read(file);
   for (const match of text.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
     const attrs = match[1];
-    const inner = match[2].replace(/<[^>]*>/g, "").replace(/&[a-z#0-9]+;/gi, "").trim();
+    const inner = stripTags(match[2]).replace(/&[a-z#0-9]+;/gi, "").trim();
     const hasName = /aria-label=|aria-labelledby=|\btitle=/.test(attrs) || /[A-Za-zÇĞİÖŞÜçğıöşü0-9]/.test(inner);
     if (!hasName) addHard(file, lineOf(text, match.index ?? 0), "İkon butonunun erişilebilir adı yok (`aria-label` ya da metin).");
   }
@@ -440,21 +468,21 @@ if (hard.length === 0) report.push("Yok.");
 else {
   report.push("| Dosya | Satır | Bulgu |");
   report.push("|---|---|---|");
-  for (const item of hard) report.push(`| \`${item.file}\` | ${item.line} | ${item.message.replace(/\|/g, "\\|")} |`);
+  for (const item of hard) report.push(`| \`${item.file}\` | ${item.line} | ${escapeTableCell(item.message)} |`);
 }
 report.push("", "## Uyarılar", "");
 if (warn.length === 0) report.push("Yok.");
 else {
   report.push("| Dosya | Satır | Bulgu |");
   report.push("|---|---|---|");
-  for (const item of warn) report.push(`| \`${item.file}\` | ${item.line} | ${item.message.replace(/\|/g, "\\|")} |`);
+  for (const item of warn) report.push(`| \`${item.file}\` | ${item.line} | ${escapeTableCell(item.message)} |`);
 }
 report.push("", "## Bilgi", "");
 if (info.length === 0) report.push("Yok.");
 else {
   report.push("| Dosya | Satır | Not |");
   report.push("|---|---|---|");
-  for (const item of info) report.push(`| \`${item.file}\` | ${item.line} | ${item.message.replace(/\|/g, "\\|")} |`);
+  for (const item of info) report.push(`| \`${item.file}\` | ${item.line} | ${escapeTableCell(item.message)} |`);
 }
 report.push("");
 writeFileSync(join(ROOT, reportFile), report.join("\n"));

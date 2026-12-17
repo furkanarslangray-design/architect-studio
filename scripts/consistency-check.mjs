@@ -57,6 +57,34 @@ function walk(dir, filter, collected = []) {
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
 const lines = (file) => read(file).split(/\r?\n/);
 const lineOf = (text, index) => text.slice(0, index).split("\n").length;
+/** Markdown table cell: escapes backslashes and pipes in a single pass. */
+function escapeTableCell(value) {
+  let out = "";
+  for (const char of String(value)) {
+    if (char === "\\") out += "\\\\";
+    else if (char === "|") out += "\\|";
+    else if (char === "\n" || char === "\r") out += " ";
+    else out += char;
+  }
+  return out;
+}
+/** Drops HTML tags in a single pass; the result never contains a `<`. */
+function stripTags(value) {
+  let out = "";
+  let inTag = false;
+  for (const char of String(value)) {
+    if (char === "<") {
+      inTag = true;
+      continue;
+    }
+    if (char === ">") {
+      inTag = false;
+      continue;
+    }
+    if (!inTag) out += char;
+  }
+  return out;
+}
 // One source for the legal tree: active `legal/` wins, otherwise `archive/legal/`.
 const LEGAL_DIR = existsSync("legal") ? "legal" : "archive/legal";
 const LEGAL_ARCHIVED = LEGAL_DIR !== "legal" || !existsSync(LEGAL_DIR);
@@ -349,13 +377,15 @@ function recordDocEnv(name, file, line) {
   DOCUMENTED_ENV.get(name).push({ file, line });
 }
 
-const envDocFiles = [
-  "README.md",
-  "README.tr.md",
-  "docs/reference/README.md",
-  "docs/reference/mail.md",
-  ...walk("docs/operations", (f) => f.endsWith(".md")),
-];
+// Current docs are discovered from the repository instead of a fixed list, so a
+// new page that names an env variable, endpoint or stale file is checked too.
+const currentDocFiles = () =>
+  walk(".", (f) => {
+    if (!f.endsWith(".md")) return false;
+    if (["AGENTS.md", "FRONTEND_SPEC.md", "CHANGELOG.md", "STATE.md", "packages/cli/README.md"].includes(f)) return false;
+    return !/^(docs\/(reports|superpowers|plan)|archive|design)\/?/.test(f);
+  });
+const envDocFiles = currentDocFiles();
 for (const file of new Set(envDocFiles)) {
   if (!existsSync(file)) continue;
   const mdl = lines(file);
@@ -374,7 +404,7 @@ for (const file of new Set(envDocFiles)) {
     if (/^\s*\|?\s*[-:|\s]+\|?\s*$/.test(line)) continue;
     const first = line.trim().replace(/^\||\|$/g, "").split("|")[0] ?? "";
     for (const match of first.matchAll(/`([A-Z][A-Z0-9_<>-]+|ARCHITECT_QUOTA_[^`]*)`/g)) {
-      recordDocEnv(match[1].replace(/<[^>]+>.*/, ""), file, i + 1);
+      recordDocEnv(stripTags(match[1]), file, i + 1);
       if (match[1].startsWith("ARCHITECT_QUOTA_")) recordDocEnv("ARCHITECT_QUOTA_", file, i + 1);
     }
   }
@@ -422,7 +452,7 @@ for (const [name, refs] of CODE_ENV) {
 // Routes vs documented endpoints
 // ---------------------------------------------------------------------------
 
-const endpointDocFiles = ["FRONTEND.md", "docs/reference/README.md", "docs/getting-started/local-vs-hosted.md", "README.md", "README.tr.md"];
+const endpointDocFiles = currentDocFiles();
 for (const file of endpointDocFiles) {
   if (!existsSync(file)) continue;
   const text = read(file);
@@ -580,7 +610,7 @@ for (const file of legalMarkdown) {
 }
 
 // Stale references to files that no longer exist in current docs.
-for (const file of ["README.md", "README.tr.md", "FRONTEND.md"]) {
+for (const file of currentDocFiles()) {
   if (!existsSync(file)) continue;
   const text = read(file);
   for (const match of text.matchAll(/`([A-Za-z0-9_./-]+\.(?:md|json|ts|mjs|yaml|yml))`/g)) {
@@ -642,7 +672,7 @@ if (hardSorted.length === 0) report.push("Yok.");
 else {
   report.push("| Dosya | Satır | Bulgu |");
   report.push("|---|---|---|");
-  for (const item of hardSorted) report.push(`| \`${item.file}\` | ${item.line} | ${item.message.replace(/\|/g, "\\|")} |`);
+  for (const item of hardSorted) report.push(`| \`${item.file}\` | ${item.line} | ${escapeTableCell(item.message)} |`);
 }
 report.push("");
 report.push("## Uyarılar");
@@ -651,7 +681,7 @@ if (warnSorted.length === 0) report.push("Yok.");
 else {
   report.push("| Dosya | Satır | Bulgu |");
   report.push("|---|---|---|");
-  for (const item of warnSorted) report.push(`| \`${item.file}\` | ${item.line} | ${item.message.replace(/\|/g, "\\|")} |`);
+  for (const item of warnSorted) report.push(`| \`${item.file}\` | ${item.line} | ${escapeTableCell(item.message)} |`);
 }
 report.push("");
 report.push("## Bilgi");
@@ -660,7 +690,7 @@ if (infoSorted.length === 0) report.push("Yok.");
 else {
   report.push("| Dosya | Satır | Not |");
   report.push("|---|---|---|");
-  for (const item of infoSorted) report.push(`| \`${item.file}\` | ${item.line} | ${item.message.replace(/\|/g, "\\|")} |`);
+  for (const item of infoSorted) report.push(`| \`${item.file}\` | ${item.line} | ${escapeTableCell(item.message)} |`);
 }
 report.push("");
 writeFileSync(join(ROOT, reportFile), report.join("\n"));

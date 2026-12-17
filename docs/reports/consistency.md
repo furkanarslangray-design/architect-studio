@@ -1,7 +1,7 @@
 # Tutarsızlık raporu
 
-- Kapsam: **tam depo** (219 kaynak + tüm belgeler).
-- Üretim tarihi: 2026-12-15.
+- Kapsam: **tam depo** (220 kaynak + tüm belgeler).
+- Üretim tarihi: 2026-12-17.
 - Kesin çelişki: **0** · Uyarı: **1** · Bilgi: **34**.
 
 Kaynak gerçek: `package.json`, `packages/billing/src/*`, `packages/app/src/config.ts`, `packages/app/src/server.ts`, `.env.example`, `render.yaml`. Belge ve hukuk metinleri bunlarla karşılaştırıldı.
@@ -14,7 +14,7 @@ Yok.
 
 | Dosya | Satır | Bulgu |
 |---|---|---|
-| `packages/app/src/logger.ts` | 16 | Kod LOG_LEVEL değişkenini okuyor; .env.example ve ortam tablosunda yok (isteğe bağlı). |
+| `docs/reference/state-versioning.md` | 60 | Belge docs/state-versioning.md dosyasına başvuruyor; dosya yok. |
 
 ## Bilgi
 
