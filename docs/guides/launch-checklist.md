@@ -78,6 +78,17 @@ Durum: 2026-12-17. Bir madde ancak doğrulandıktan sonra işaretlenir.
 - [ ] Docs sitesi ve README lansman sürümünü gösteriyor
 - [ ] Duyuru metni ve ilk kullanıcı yönlendirmesi hazır
 
+## 10. Lansman sonrası mimari riskler
+
+Bunlar bugünü bozmaz, büyüme adımında karşımıza çıkar.
+
+- [ ] Rate limit, oturumlar ve iş kuyruğu bellekte; tek süreç varsayımı. İkinci instance açılmadan önce DB'ye ya da Redis'e taşınmalı
+- [ ] Sandbox prod container'ında (Podman/Docker yoksa) sessizce atlanıyor; prodda yoksa açıkça "doğrulanamadı" demeli
+- [ ] Migration'lar deploy'da otomatik çalışmıyor; deploy'a adım ya da açılışta şema sürümü kontrolü eklenmeli
+- [ ] Kota ve kredi iki ayrı defter; aynı işlemde ve idempotent düşmeli, sandbox kullanımı da sayılmalı
+- [ ] RLS ve `withTenant` disiplini kurala bağlı; tarama testi yeni tabloları kendiliğinden kapsamıyor
+- [ ] Yedek ve geri yükleme hiç denenmedi (Neon ve R2)
+
 ## Açık kararlar
 
 | Karar | Durum | Not |
