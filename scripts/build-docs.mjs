@@ -37,6 +37,8 @@ const SECTIONS = [
   { dir: "security", label: "Security" },
   { dir: "clients", label: "Clients" },
   { dir: "plan", label: "Plan and progress" },
+  { dir: "adr", label: "Decisions (ADR)" },
+  { dir: "reports", label: "Reports" },
   { dir: "superpowers", label: "Historical design" },
 ];
 

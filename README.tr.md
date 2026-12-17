@@ -66,6 +66,18 @@ pnpm dev                # nx run app:dev → tuval: http://127.0.0.1:3000/canvas
 Demo modu API anahtarı istemez. Node 24.22.1 ve pnpm 12.21.0 [`.nvmrc`](.nvmrc) ile
 `devEngines.runtime` içinde sabitlidir; npm yolu ve tüm bayraklar aşağıda.
 
+npm paketi `archstudio`'dur (`packages/cli`, `bin/archstudio.mjs`, `dist/cli.mjs`).
+`pnpm build:cli` paket demetini derler, `pnpm check:npx` tarball'ı paketleyip gerçek
+`archstudio` komutunu çalıştırır, `npx archstudio --version` paket sürümünü yazar.
+
+### Yapılandırılmış loglar
+
+Sunucu pino ile satır başına tek JSON nesnesi yazar ve `LOG_LEVEL` değerine uyar
+(testte `silent`, geliştirmede `debug`, diğerlerinde `info`). Her istek `x-request-id`
+başlığını okur ya da üretir, aynı değeri yanıt başlığı olarak döner ve child logger'a
+bağlar; gizli alanlar ile `*_KEY` / `*_SECRET` / `*_TOKEN` anahtarları maskelenir ve
+logger kapanışta flush edilir. Ayrıntı: [`docs/reference/logging.md`](docs/reference/logging.md).
+
 ![Terminal: pnpm architect doctor sapma olmadığını raporlar, ardından pnpm generate 23 dosyalık bir paket üretir; metrikler 18/18, doğrulama ok](docs/assets/terminal-demo.svg)
 
 ![Hareketli demo: generate komutu, gerçek paket çıktısı ve açılan out/package dosya ağacı](docs/assets/demo.svg)

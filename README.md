@@ -67,6 +67,18 @@ pnpm dev                # nx run app:dev → canvas at http://127.0.0.1:3000/can
 Demo mode needs no API key. Node 24.22.1 and pnpm 12.21.0 are pinned in
 [`.nvmrc`](.nvmrc) and `devEngines.runtime`; the npm path and every flag are below.
 
+The npm package is `archstudio` (`packages/cli`, `bin/archstudio.mjs`, `dist/cli.mjs`).
+`pnpm build:cli` builds the bundle, `pnpm check:npx` packs it and runs the real
+`archstudio` bin, and `npx archstudio --version` prints the package version.
+
+### Structured logs
+
+The server logs one JSON object per line with pino and respects `LOG_LEVEL`
+(`silent` in tests, `debug` in development, `info` otherwise). Each request reads or
+generates `x-request-id`, returns it as a response header and binds it to a child
+logger; secret fields and `*_KEY` / `*_SECRET` / `*_TOKEN` keys are redacted, and
+the logger flushes on shutdown. Details: [`docs/reference/logging.md`](docs/reference/logging.md).
+
 ![Terminal: pnpm architect doctor reports no drift, then pnpm generate writes a 23-file package with metrics 18/18 and validation ok](docs/assets/terminal-demo.svg)
 
 ![Animated demo: the generate command, its real package output, and the extracted out/package file tree](docs/assets/demo.svg)

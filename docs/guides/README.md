@@ -3,6 +3,9 @@
 Task-shaped walkthroughs. Each one names the command, what it produces and the
 reference page that has the details, so nothing here duplicates the README.
 
+- [What Architect Studio solves](what-it-solves.md): who it is for, the problem,
+the flow from idea to verified agent package, differences and limits.
+
 ## Idea → package
 
 ```bash
