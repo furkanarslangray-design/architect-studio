@@ -13,6 +13,7 @@ import {
   REVERSE_CACHE_VERSION,
   writeCache,
 } from "../src/cache";
+import { repoToStateCached } from "../src";
 
 let root: string;
 let cacheDir: string;
@@ -127,6 +128,35 @@ describe("cache entries", () => {
     const stored = JSON.parse(readFileSync(cachePath(cacheDir, key), "utf8"));
     writeFileSync(cachePath(cacheDir, key), JSON.stringify({ ...stored, version: REVERSE_CACHE_VERSION + 1 }));
     expect(readCache(cacheDir, key)).toBeUndefined();
+  });
+
+  it("does not cache model replies from the network", async () => {
+    let calls = 0;
+    const fetchImpl = (async () => {
+      calls += 1;
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({ summary: "model summary", findings: [] }),
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }) as unknown as typeof fetch;
+    const model = {
+      apiKey: "test-key",
+      baseUrl: "https://example.test/v1",
+      fetchImpl,
+    };
+    const first = await repoToStateCached(join(root, "app"), { cache: { dir: cacheDir }, model });
+    expect(first.model?.summary).toBe("model summary");
+    const second = await repoToStateCached(join(root, "app"), { cache: { dir: cacheDir }, model });
+    expect(second.cacheHit).toBe(false);
+    expect(calls).toBe(2);
   });
 
   it("honours ARCHITECT_CACHE_DIR and REVERSE_CACHE", () => {

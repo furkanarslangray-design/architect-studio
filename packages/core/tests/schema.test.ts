@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ChatModelReplySchema, ModelReplyError, parseModelReply } from "../src/schema";
+import { ChatModelReplySchema, ModelReplyError, extractModelJson, parseModelReply } from "../src/schema";
 
 const state = {
   version: 1,
@@ -34,6 +34,15 @@ describe("model reply schemas", () => {
       /reply/,
     );
     expect(() => parseModelReply(ChatModelReplySchema, JSON.stringify({ state }), "chat")).toThrow(ModelReplyError);
+  });
+
+  it("extracts fenced JSON without regex backtracking", () => {
+    expect(extractModelJson("```json\n{\"ok\":true}\n```")).toEqual({ ok: true });
+    expect(extractModelJson("Here:\n```\n{\"ok\":true}\n```")).toEqual({ ok: true });
+    const hostile = "```" + " ".repeat(50_000) + "no close";
+    const started = Date.now();
+    expect(extractModelJson(hostile)).toBeUndefined();
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 
   it("does not trust free text", () => {

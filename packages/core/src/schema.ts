@@ -27,11 +27,30 @@ export const ChatModelReplySchema = z.object({
 });
 export type ChatModelReply = z.infer<typeof ChatModelReplySchema>;
 
+/**
+ * Returns the body of the first fenced block, or undefined when no closing
+ * fence exists. Linear scan only: a regex with nested quantifiers can
+ * backtrack quadratically on a model reply full of backticks and spaces.
+ */
+function fencedBlock(content: string): string | undefined {
+  const open = content.indexOf("```");
+  if (open === -1) return undefined;
+  let cursor = open + 3;
+  if (content.slice(cursor, cursor + 4).toLowerCase() === "json") cursor += 4;
+  while (cursor < content.length) {
+    const char = content[cursor];
+    if (char === " " || char === "\t" || char === "\r" || char === "\n") cursor += 1;
+    else break;
+  }
+  const close = content.indexOf("```", cursor);
+  if (close === -1) return undefined;
+  return content.slice(cursor, close);
+}
+
 /** Parse a JSON payload given as text; fenced JSON is tolerated, prose is not. */
 export function extractModelJson(content: string): unknown {
   const trimmed = content.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1]! : trimmed;
+  const candidate = fencedBlock(trimmed) ?? trimmed;
   const start = candidate.indexOf("{");
   const end = candidate.lastIndexOf("}");
   if (start === -1 || end === -1 || end <= start) return undefined;

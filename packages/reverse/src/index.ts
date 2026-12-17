@@ -899,7 +899,10 @@ export async function repoToStateCached(
   options: ReverseOptions = {},
 ): Promise<CachedReverseResult> {
   const resolvedRoot = resolve(root);
-  const enabled = options.cache?.enabled !== false && isReverseCacheEnabled();
+  const modelRequested = Boolean(options.model?.apiKey);
+  // A model reply is an external HTTP response and is not deterministic, so it
+  // is never written to the on-disk cache. Only deterministic scans are cached.
+  const enabled = !modelRequested && options.cache?.enabled !== false && isReverseCacheEnabled();
   const dir = options.cache?.dir ?? reverseCacheDir();
   const onPhase = options.onPhase ?? (() => {});
 
@@ -912,7 +915,6 @@ export async function repoToStateCached(
       key = fingerprintKey(digestContents(resolvedRoot, scanned.files), {
         root: resolvedRoot,
         useRea: options.useRea === true,
-        model: options.model?.apiKey ? options.model.model ?? "gpt-4o-mini" : undefined,
         maxFiles: options.maxFiles,
         maxDepth: options.maxDepth,
         ignore: options.ignore,
@@ -930,11 +932,13 @@ export async function repoToStateCached(
   }
 
   const runOptions = scanned ? { ...options, inventory: scanned } : options;
+  if (modelRequested) {
+    const modelResult = await repoToStateWithModel(resolvedRoot, runOptions);
+    return { ...modelResult, cacheHit: false };
+  }
   const result = options.useRea === true
     ? await repoToStateWithRea(resolvedRoot, runOptions)
-    : options.model?.apiKey
-      ? await repoToStateWithModel(resolvedRoot, runOptions)
-      : repoToState(resolvedRoot, runOptions);
+    : repoToState(resolvedRoot, runOptions);
 
   if (enabled && key) {
     rememberResult(key, result);
