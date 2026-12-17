@@ -1,6 +1,8 @@
 import { validateState } from "@architect-studio/core";
 import {
-  safeParseState,
+  ChatModelReplySchema,
+  parseModelReply,
+  requestModelCompletion,
   sanitizeState,
   type ArchEdge,
   type ArchNode,
@@ -12,8 +14,6 @@ import {
   type Protocol,
 } from "@architect-studio/core";
 import type { Locale } from "@architect-studio/core";
-import { trimTrailingSlashes } from "@architect-studio/core";
-import { extractJson } from "./llm";
 
 /**
  * Conversational architecture editing.
@@ -709,45 +709,31 @@ async function applyLlm(
   message: string,
   options: Required<Pick<ChatOptions, "apiKey">> & ChatOptions,
 ): Promise<{ state: ArchState; reply: string }> {
-  const endpoint = `${trimTrailingSlashes(options.baseUrl ?? "https://api.openai.com/v1")}/chat/completions`;
-  const fetchImpl = options.fetchImpl ?? fetch;
-  const model = options.model ?? "gpt-4o-mini";
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 45_000);
+  let content: string;
   try {
-    const response = await fetchImpl(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${options.apiKey}` },
-      body: JSON.stringify({
-        model,
+    content = await requestModelCompletion(
+      {
+        system: CHAT_SYSTEM_PROMPT,
+        user: `Instruction: ${message}\n\nCurrent ArchState:\n${JSON.stringify(state)}`,
+      },
+      {
+        apiKey: options.apiKey,
+        baseUrl: options.baseUrl,
+        model: options.model,
+        fetchImpl: options.fetchImpl,
         temperature: 0.1,
-        messages: [
-          { role: "system", content: CHAT_SYSTEM_PROMPT },
-          { role: "user", content: `Instruction: ${message}\n\nCurrent ArchState:\n${JSON.stringify(state)}` },
-        ],
-      }),
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error(`LLM request failed with status ${response.status}`);
-    const payload = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    const content = payload.choices?.[0]?.message?.content ?? "";
-    const parsed = extractJson(content) as { reply?: unknown; state?: unknown } | null;
-    if (!parsed || typeof parsed !== "object" || parsed.state === undefined) {
-      throw new Error("LLM returned an invalid chat payload");
-    }
-    const parsedState = sanitizeState(parseJsonState(parsed.state));
-    if (validateState(parsedState.state).length > 0) throw new Error("LLM returned an invalid architecture state");
-    const reply = typeof parsed.reply === "string" && parsed.reply.trim() ? parsed.reply.trim() : "Architecture updated.";
-    return { state: parsedState.state, reply };
-  } finally {
-    clearTimeout(timer);
+        timeoutMs: 45_000,
+      },
+    );
+  } catch (error) {
+    if (error instanceof Error && /^LLM /.test(error.message)) throw error;
+    throw new Error("LLM request failed");
   }
-}
-
-function parseJsonState(value: unknown): ArchState {
-  const parsed = safeParseState(value);
-  if (!parsed.success) throw new Error("LLM returned an invalid architecture state");
-  return parsed.data;
+  const parsed = parseModelReply(ChatModelReplySchema, content, "chat");
+  const parsedState = sanitizeState(parsed.state);
+  if (validateState(parsedState.state).length > 0) throw new Error("LLM returned an invalid architecture state");
+  const reply = parsed.reply.trim() ? parsed.reply.trim() : "Architecture updated.";
+  return { state: parsedState.state, reply };
 }
 
 /**

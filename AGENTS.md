@@ -88,7 +88,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `packages/billing` | Plan/kota motoru, Polar webhook, deneme, kullanım ölçer; `src/index.ts` | Plan, kota, ödeme işlerinde |
 | `packages/cli` | Yayınlanacak `archstudio` npm sarmalı (`bin/archstudio.mjs`, `dist/cli.mjs`) | CLI paketleme/sürümünde |
 | `packages/cloud` | S3/R2 nesne deposu ve imzalı indirme linki; `src/index.ts` | Depolama/indirme işlerinde |
-| `packages/core` | `ArchState` şeması/göçü, metrik, tokenizer, metin, görev paketi; `src/index.ts` | State sözleşmesi ve çekirdek yardımcılar |
+| `packages/core` | `ArchState` şeması/göçü, metrik, tokenizer, metin, görev paketi; `src/index.ts`; `src/prompt.ts` model prompt ağ geçidi + `<untrusted_repo_content>` sarmalayıcı + sır redaksiyonu; `src/schema.ts` model cevabı Zod şemaları | State sözleşmesi, model prompt ağ geçidi ve çekirdek yardımcılar |
 | `packages/db` | Drizzle şeması, Postgres store'ları, RLS, migration; `src/index.ts`, `src/schema.ts` | Veritabanı/kalıcılık işlerinde |
 | `packages/generators` | OpenAPI, AsyncAPI, Prisma, Mermaid ve doküman üreticileri; `src/index.ts` | Üretilen paket içeriği |
 | `packages/mcp` | Dört MCP aracı (stdio + HTTP); `src/index.ts`, `src/tools.ts`, `src/security.ts` | MCP araç/güvenlik işlerinde |

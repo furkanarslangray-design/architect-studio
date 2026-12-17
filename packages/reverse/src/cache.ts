@@ -34,6 +34,8 @@ export interface CacheKeyOptions {
   /** Resolved repository root: two checkouts with identical content must not share an entry. */
   root?: string;
   useRea?: boolean;
+  /** Model id when an optional model pass shapes the result. */
+  model?: string;
   maxFiles?: number;
   maxDepth?: number;
   ignore?: string[];
@@ -66,9 +68,9 @@ export function fingerprintKey(entries: FingerprintEntry[], options: CacheKeyOpt
   hash.update(`v${options.version ?? REVERSE_CACHE_VERSION}\n`);
   hash.update(`root=${resolve(options.root ?? ".")}\n`);
   hash.update(
-    `useRea=${options.useRea === true};maxFiles=${options.maxFiles ?? ""};maxDepth=${
-      options.maxDepth ?? ""
-    };ignore=${[...(options.ignore ?? [])].sort().join(",")}\n`,
+    `useRea=${options.useRea === true};model=${options.model ?? ""};maxFiles=${
+      options.maxFiles ?? ""
+    };maxDepth=${options.maxDepth ?? ""};ignore=${[...(options.ignore ?? [])].sort().join(",")}\n`,
   );
   const sorted = [...entries].sort((left, right) => left.relativePath.localeCompare(right.relativePath));
   for (const entry of sorted) {

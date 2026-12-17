@@ -332,6 +332,9 @@ export function createServer(options: ServerOptions = {}) {
     const reverseOptions = {
       ...reverseOptionsFrom(body, reverseQueue.timeoutMs, reverseCacheDir),
       onPhase: (phase: ReversePhase) => jobs.emit(job.id, phase),
+      onModelPaths: (paths: string[]) => {
+        logger.info({ paths }, "reverse scan paths sent to model");
+      },
     };
     void reverseQueue
       .run(() => repoToStateCached(target, reverseOptions), { jobId: job.id })
@@ -1070,7 +1073,12 @@ export function createServer(options: ServerOptions = {}) {
 
         try {
           const result = await reverseQueue.run(() =>
-            repoToStateCached(target, reverseOptionsFrom(body, reverseQueue.timeoutMs, reverseCacheDir)),
+            repoToStateCached(target, {
+              ...reverseOptionsFrom(body, reverseQueue.timeoutMs, reverseCacheDir),
+              onModelPaths: (paths: string[]) => {
+                logger.info({ paths }, "reverse scan paths sent to model");
+              },
+            }),
           );
           sendJson(response, 200, reversePayload(result));
           noteUsage("architect_reverse_engineer");
@@ -1418,6 +1426,15 @@ function reverseOptionsFrom(
     maxFiles: typeof body.maxFiles === "number" ? body.maxFiles : undefined,
     maxDepth: typeof body.maxDepth === "number" ? body.maxDepth : undefined,
     ...(timeoutMs > 0 ? { rea: { timeoutMs } } : {}),
+    ...(typeof body.apiKey === "string" && body.apiKey.length > 0
+      ? {
+          model: {
+            apiKey: body.apiKey,
+            baseUrl: typeof body.baseUrl === "string" && body.baseUrl.length > 0 ? body.baseUrl : undefined,
+            model: typeof body.model === "string" && body.model.length > 0 ? body.model : undefined,
+          },
+        }
+      : {}),
     ...(body.cache === false
       ? { cache: { enabled: false } }
       : cacheDir
@@ -1435,6 +1452,7 @@ function reversePayload(result: CachedReverseResult) {
     warnings: result.warnings,
     scannedFiles: result.scannedFiles,
     cacheHit: result.cacheHit,
+    ...(result.model ? { model: result.model } : {}),
     ...(result.rea
       ? {
           rea: {
