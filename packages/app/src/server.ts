@@ -71,6 +71,7 @@ import {
 import { gateMessage, paymentRequiredBody, type ToolName } from "./billing";
 import { assertNoEphemeralFallback, assertProductionReady, isProduction } from "./config";
 import { flushLogger, logger } from "./logger";
+import { captureError as defaultCaptureError, type ErrorReporter } from "./observability";
 import {
   createMailerFromEnv,
   type MailMessage,
@@ -206,6 +207,8 @@ export interface ServerOptions {
   auth?: ServerAuthOptions;
   /** Overrides the mail sender (tests use capture mode in a temp directory). */
   mail?: MailSender;
+  /** Overrides error reporting (tests can inject a recorder). */
+  captureError?: ErrorReporter;
 }
 
 export interface ServerAuthOptions {
@@ -316,6 +319,7 @@ export function createServer(options: ServerOptions = {}) {
   });
   const accounts: AccountService = createAccountService({ store: authStore, sessions });
   const mail: MailSender = options.mail ?? createMailerFromEnv(process.env);
+  const reportError: ErrorReporter = options.captureError ?? defaultCaptureError;
   const authenticator = createAuthenticator({
     issuerUrl: issuerUrl || undefined,
     apiKeys,
@@ -329,6 +333,7 @@ export function createServer(options: ServerOptions = {}) {
     body: Record<string, unknown>,
     onDone?: () => void,
     onFailed?: () => void,
+    requestId?: string,
   ) => {
     const reverseOptions = {
       ...reverseOptionsFrom(body, reverseQueue.timeoutMs, reverseCacheDir),
@@ -344,9 +349,19 @@ export function createServer(options: ServerOptions = {}) {
         onDone?.();
       })
       .catch((error: unknown) => {
+        const code = error instanceof ReverseQueueError ? error.code : "reverse_failed";
         jobs.finish(job.id, "error", {
-          code: error instanceof ReverseQueueError ? error.code : "reverse_failed",
+          code,
           message: error instanceof Error ? error.message : "unknown error",
+        });
+        void reportError(error, {
+          ...(requestId ? { requestId } : {}),
+          jobId: job.id,
+          route: "/api/reverse/jobs",
+          method: "POST",
+          statusCode: 500,
+          code,
+          source: "reverse_job",
         });
         onFailed?.();
       });
@@ -359,6 +374,7 @@ export function createServer(options: ServerOptions = {}) {
   const server = createHttpServer(async (request, response) => {
     let locale = normalizeLocale(request.headers["accept-language"]);
     let requestId = "";
+    let route = "/";
     let requestLog = logger;
     try {
       applySecurityHeaders(response);
@@ -369,6 +385,7 @@ export function createServer(options: ServerOptions = {}) {
       requestLog = logger.child({ requestId });
 
       const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+      route = pathname;
       const redirectTo = (location: string) => {
         response.writeHead(302, { Location: location, "Cache-Control": "no-store" });
         response.end();
@@ -385,7 +402,17 @@ export function createServer(options: ServerOptions = {}) {
       const sendMail = (message: Omit<MailMessage, "locale"> & { template: MailTemplateId }) => {
         void mail
           .send({ ...message, locale: mailLocale(locale) })
-          .catch(() => undefined);
+          .catch((error: unknown) => {
+            requestLog.error({ err: error, code: "mail_failed" }, "mail send failed");
+            void reportError(error, {
+              ...(requestId ? { requestId } : {}),
+              route: "mail.send",
+              method: "POST",
+              statusCode: 500,
+              code: "mail_failed",
+              source: "mail",
+            });
+          });
       };
 
       /** 201 for a new account, 200 for a sign-in; both set the session cookie. */
@@ -1020,6 +1047,7 @@ export function createServer(options: ServerOptions = {}) {
               failed: true,
               reason: "killed_or_failed",
             }),
+          requestId,
         );
         return;
       }
@@ -1294,8 +1322,17 @@ export function createServer(options: ServerOptions = {}) {
       }
       // One structured line per failed request, tied to its request id.
       const fields = { err: error, code, status };
-      if (status >= 500) requestLog.error(fields, "request failed");
-      else requestLog.warn(fields, "request failed");
+      if (status >= 500) {
+        requestLog.error(fields, "request failed");
+        void reportError(error, {
+          ...(requestId ? { requestId } : {}),
+          route,
+          method: request.method ?? "GET",
+          statusCode: status,
+          code,
+          source: "http",
+        });
+      } else requestLog.warn(fields, "request failed");
 
       if (error instanceof OAuthError) {
         sendJson(response, error.status, error.toJSON(), error.headers);

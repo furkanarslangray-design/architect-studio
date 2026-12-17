@@ -79,6 +79,11 @@ generates `x-request-id`, returns it as a response header and binds it to a chil
 logger; secret fields and `*_KEY` / `*_SECRET` / `*_TOKEN` keys are redacted, and
 the logger flushes on shutdown. Details: [`docs/reference/logging.md`](docs/reference/logging.md).
 
+For error tracking beyond logs, set optional `SENTRY_DSN` and the server sends
+redacted events (request id, route, method, status, version, environment) to the
+Sentry envelope API with plain `fetch`; without it nothing leaves the process.
+Details: [`docs/reference/observability.md`](docs/reference/observability.md).
+
 ![Terminal: pnpm architect doctor reports no drift, then pnpm generate writes a 23-file package with metrics 18/18 and validation ok](docs/assets/terminal-demo.svg)
 
 ![Animated demo: the generate command, its real package output, and the extracted out/package file tree](docs/assets/demo.svg)

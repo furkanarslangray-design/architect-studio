@@ -22,6 +22,7 @@ import { join } from "node:path";
 import pRetry from "p-retry";
 
 import { logger } from "../logger";
+import { captureError } from "../observability";
 
 import {
   TEMPLATES,
@@ -171,6 +172,15 @@ export function createMailer(options: MailerOptions): MailSender {
       return { ok: true, id: file };
     } catch {
       log({ template: message.template, code: "capture_write_failed", messageId });
+      void captureError(new Error("mail capture failed: capture_write_failed"), {
+        source: "mail",
+        route: "mail.send",
+        method: "POST",
+        statusCode: 500,
+        messageId,
+        template: message.template,
+        code: "capture_write_failed",
+      });
       return { ok: false, code: "capture_write_failed" };
     }
   }
@@ -217,6 +227,15 @@ export function createMailer(options: MailerOptions): MailSender {
     } catch {
       // Template and code only: an address, a name or a token must never appear.
       log({ template: message.template, code, messageId });
+      void captureError(new Error(`mail delivery failed: ${code}`), {
+        source: "mail",
+        route: "mail.send",
+        method: "POST",
+        statusCode: status ?? 503,
+        messageId,
+        template: message.template,
+        code,
+      });
       return { ok: false, code, ...(status !== undefined ? { status } : {}) };
     }
   }
@@ -229,6 +248,15 @@ export function createMailer(options: MailerOptions): MailSender {
       const body = renderTemplate(message.template, message.locale, message.data ?? {});
       if (carriesSecret([body.subject, body.text, ...Object.values(message.data ?? {})])) {
         log({ template: message.template, code: "secret_in_message", messageId });
+        void captureError(new Error("mail refused: secret_in_message"), {
+          source: "mail",
+          route: "mail.send",
+          method: "POST",
+          statusCode: 400,
+          messageId,
+          template: message.template,
+          code: "secret_in_message",
+        });
         return { ok: false, code: "secret_in_message" };
       }
       const at = now();

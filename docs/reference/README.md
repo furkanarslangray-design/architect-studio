@@ -103,6 +103,12 @@ unless `force` is set. Inputs, the `created` / `changed` / `unchanged` /
 `skipped` result, the determinism digest and the stable error codes:
 [`clone.md`](clone.md).
 
+## Observability
+
+Error capture beyond logs — `captureError`, the zero-dependency Sentry envelope
+transport, optional `SENTRY_*` variables, redaction and the process/mail/reverse
+bindings: [`observability.md`](observability.md).
+
 ## `ArchState`
 
 The versioned contract, migration rules and what `validateState` enforces:
@@ -148,4 +154,7 @@ set is enforced at boot — see
 | `ARCHITECT_QUOTA_<PLAN>_<ACTION>` | built-in table | Overrides a monthly quota |
 | `SESSION_SECRET` | per-process random | Signs the session cookie; required in production |
 | `LOG_LEVEL` | `silent` in test, `debug` in development, `info` otherwise | Pino log level |
+| `SENTRY_DSN` | unset | Optional Sentry envelope endpoint for error capture; unset = no network |
+| `SENTRY_ENVIRONMENT` | `NODE_ENV`, else `development` | Error event environment tag |
+| `SENTRY_RELEASE` | `architect-studio@<SERVICE_VERSION>` | Error event release |
 | `ARCHITECT_ALLOW_EPHEMERAL_STATE` | unset | `1` allows memory-backed state in production |

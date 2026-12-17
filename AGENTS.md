@@ -106,6 +106,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `pipeline.ts` | Fikir/state/depo → önizleme → paket hattı | Üretim hattı değişince |
 | `llm.ts` | BYOK model çağrısı; anahtar yalnız istekle gelir, saklanmaz | Model/chat davranışı |
 | `logger.ts` | Pino JSON log; `LOG_LEVEL`, `requestId` child logger, `redact`, `flushLogger`; `docs/reference/logging.md` | Loglama değişince |
+| `observability.ts` | `captureError`, sıfır bağımlılıklı Sentry envelope gönderimi, `SENTRY_*`, gizleme, süreç/mail/reverse bağlama noktaları; `docs/reference/observability.md` | Hata izleme değişince |
 | `billing.ts` | Billing store/gate/meter bağlantısı, deneme (14 gün) | Ödeme yolu veya deneme |
 | `auth.ts` | İstekteki API anahtarı/OAuth kimliğini `AuthContext`e çevirir | Kimlik doğrulama |
 | `accounts.ts`, `auth-store.ts`, `sessions.ts`, `oauth.ts`, `api-keys.ts` | Kayıt/giriş, store seçimi, imzalı oturum çerezi, OAuth 2.1, kişisel anahtarlar | Hesap/oturum/oturum açma |
@@ -154,7 +155,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `docs/README.md` | Docs ağacının indeksi ve yayın adresi | Belge ararken ilk durak |
 | `docs/getting-started/` | Kurulum, ilk üretim, ilk MCP bağlantısı, local–hosted farkı | Kurulum/dağıtım şekli |
 | `docs/guides/` | Uçtan uca kullanım rehberleri (fikir→paket, repo→state, sohbet, sandbox); projenin neyi çözdüğü `what-it-solves.md` | Kullanım akışı |
-| `docs/reference/` | Uçlar, MCP araçları, `ArchState`, ortam değişkenleri, kotalar, krediler (`credits.md`), loglama (`logging.md`), mail, clone | API/env/şema/kredi/log başvurusu |
+| `docs/reference/` | Uçlar, MCP araçları, `ArchState`, ortam değişkenleri, kotalar, krediler (`credits.md`), loglama (`logging.md`), hata izleme (`observability.md`), mail, clone | API/env/şema/kredi/log/gözlemlenebilirlik başvurusu |
 | `docs/architecture.md` | Bileşen, istek ve kiracı veri yolu diyagramları | Mimari sorular |
 | `docs/operations/` | Dağıtım, migration, yedek, sağlık, test, CI/CD | Operasyon/CI işlerinde |
 | `docs/security/` | Tehdit modeli, gizlilik, sır yönetimi, release build | Güvenlik işlerinde |
