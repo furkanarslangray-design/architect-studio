@@ -88,14 +88,14 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `packages/billing` | Plan/kota motoru, Polar webhook, deneme, kullanım ölçer; `src/index.ts` | Plan, kota, ödeme işlerinde |
 | `packages/cli` | Yayınlanacak `archstudio` npm sarmalı (`bin/archstudio.mjs`, `dist/cli.mjs`) | CLI paketleme/sürümünde |
 | `packages/cloud` | S3/R2 nesne deposu ve imzalı indirme linki; `src/index.ts` | Depolama/indirme işlerinde |
-| `packages/core` | `ArchState` şeması/göçü, metrik, tokenizer, metin, görev paketi; `src/index.ts`; `src/prompt.ts` model prompt ağ geçidi + `<untrusted_repo_content>` sarmalayıcı + sır redaksiyonu; `src/schema.ts` model cevabı Zod şemaları | State sözleşmesi, model prompt ağ geçidi ve çekirdek yardımcılar |
+| `packages/core` | `ArchState` şeması/göçü, metrik, tokenizer, metin, görev paketi; `src/index.ts`; `src/prompt.ts` model prompt ağ geçidi + `<untrusted_repo_content>` sarmalayıcı + sır redaksiyonu; `src/schema.ts` model cevabı Zod şemaları; `src/sandbox.ts` sabit container/kaynak limitleri; `src/scan.ts` sınırlı repo tarayıcı (5.000 dosya, 1 MB, derinlik 12, symlink yok) | State sözleşmesi, model prompt ağ geçidi, sandbox/tarama sınırları ve çekirdek yardımcılar |
 | `packages/db` | Drizzle şeması, Postgres store'ları, RLS, migration; `src/index.ts`, `src/schema.ts` | Veritabanı/kalıcılık işlerinde |
 | `packages/generators` | OpenAPI, AsyncAPI, Prisma, Mermaid ve doküman üreticileri; `src/index.ts` | Üretilen paket içeriği |
 | `packages/mcp` | Dört MCP aracı (stdio + HTTP); `src/index.ts`, `src/tools.ts`, `src/security.ts` | MCP araç/güvenlik işlerinde |
 | `packages/nx-plugin` | Yerel Nx paket üreticisi; `src/index.ts`, `generators/package/generator.ts` | Yeni workspace paketi üretirken |
 | `packages/packager` | Deterministik ZIP paketi ve rapor; `src/index.ts`, `src/build-package.ts` | Paket çıktısı/reproducibility |
 | `packages/reverse` | Depo analizi, REA köprüsü, clone, önbellek; `src/index.ts` | Tersine mühendislik işlerinde |
-| `packages/sandbox` | Sandbox sürücüleri (temp-dir/bwrap/podman/docker/firejail/systemd-run); `src/index.ts` | Çalıştırma/doğrulama işlerinde |
+| `packages/sandbox` | Sandbox sürücüleri (temp-dir/bwrap/podman/docker/firejail/systemd-run); `src/index.ts` sabit container bayrakları, AbortSignal zaman aşımı, kaynak limiti hataları | Çalıştırma/doğrulama işlerinde |
 | `packages/test-utils` | Testler için ortak yardımcılar ve fikstürler; `src/index.ts` | Test altyapısı işlerinde |
 | `packages/validators` | Çıktı doğrulama ve self-heal; `src/index.ts`, `src/self-heal.ts` | Doğrulama kuralları işlerinde |
 ### `packages/app/src/` (önemli dosyalar)

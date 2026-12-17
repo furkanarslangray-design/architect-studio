@@ -23,6 +23,77 @@ import {
 export { SANDBOX_TYPES, isSandboxType } from "./types";
 export type { IsolationLevel, SandboxId, SandboxType } from "./types";
 
+/** Fixed resource limits; callers cannot widen them. */
+export const SANDBOX_TIMEOUT_MS = 30_000;
+export const CONTAINER_LIMITS = {
+  memory: "512m",
+  cpus: "0.5",
+  pidsLimit: 64,
+  tmpfsBytes: 64 * 1024 * 1024,
+  tmpfs: "/tmp:rw,noexec,nosuid,size=64m",
+} as const;
+export const CONTAINER_SANDBOX_FLAGS = [
+  `--memory=${CONTAINER_LIMITS.memory}`,
+  `--cpus=${CONTAINER_LIMITS.cpus}`,
+  `--pids-limit=${CONTAINER_LIMITS.pidsLimit}`,
+  "--network=none",
+  "--read-only",
+  "--tmpfs",
+  CONTAINER_LIMITS.tmpfs,
+] as const;
+
+export class SandboxTimeoutError extends Error {
+  readonly code = "sandbox_timeout";
+  readonly limitMs: number;
+
+  constructor(timeoutMs: number = SANDBOX_TIMEOUT_MS) {
+    super(`Sandbox job timed out after ${timeoutMs}ms and its process tree was killed.`);
+    this.name = "SandboxTimeoutError";
+    this.limitMs = timeoutMs;
+  }
+}
+
+export class SandboxResourceError extends Error {
+  readonly code = "sandbox_resource_limit";
+  readonly limit: "memory" | "pids" | "disk";
+
+  constructor(limit: "memory" | "pids" | "disk", message: string) {
+    super(message);
+    this.name = "SandboxResourceError";
+    this.limit = limit;
+  }
+}
+
+function classifySandboxFailure(
+  result: SandboxRunResult,
+  timeoutMs: number,
+): SandboxTimeoutError | SandboxResourceError | undefined {
+  if (result.timedOut) return new SandboxTimeoutError(timeoutMs);
+  const output = result.stderr.toLowerCase();
+  if (/out of memory|oom|memory limit|cannot allocate memory|allocation failed/.test(output)) {
+    return new SandboxResourceError(
+      "memory",
+      `Sandbox job exceeded the memory limit ${CONTAINER_LIMITS.memory} and was killed.`,
+    );
+  }
+  if ((result.driver === "docker" || result.driver === "podman") && result.exitCode === 137) {
+    return new SandboxResourceError(
+      "memory",
+      `Sandbox job exceeded the memory limit ${CONTAINER_LIMITS.memory} and was killed.`,
+    );
+  }
+  if (/pids limit|fork: retry|resource temporarily unavailable/.test(output)) {
+    return new SandboxResourceError(
+      "pids",
+      `Sandbox job exceeded the pids limit ${CONTAINER_LIMITS.pidsLimit} and was killed.`,
+    );
+  }
+  if (/no space left on device|disk quota/.test(output)) {
+    return new SandboxResourceError("disk", "Sandbox job exceeded the writable tmpfs limit of 64 MB and was killed.");
+  }
+  return undefined;
+}
+
 export interface SandboxAvailability {
   id: SandboxId;
   label: string;
@@ -217,10 +288,26 @@ function exec(
     child.stderr?.on("data", (chunk: Buffer) => {
       stderr = append(stderr, chunk);
     });
+    const timeoutSignal =
+      options.timeoutMs === undefined ? AbortSignal.timeout(30_000) : AbortSignal.timeout(options.timeoutMs);
+    const onAbort = () => {
+      if (settled) return;
+      timedOut = true;
+      options.onTimeout?.();
+      killProcessTree(child);
+      // `close` usually follows at once; this 250 ms net only guarantees the
+      // caller is never held past its budget when a grandchild survives.
+      setTimeout(() => {
+        void finish(null);
+      }, 250).unref?.();
+    };
+    timeoutSignal.addEventListener("abort", onAbort, { once: true });
+    if (timeoutSignal.aborted) onAbort();
+
     child.on("error", (error) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      timeoutSignal.removeEventListener("abort", onAbort);
       resolvePromise({
         code: null,
         stdout,
@@ -233,7 +320,7 @@ function exec(
     const finish = async (code: number | null) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      timeoutSignal.removeEventListener("abort", onAbort);
       if (options.cleanup) {
         try {
           await options.cleanup();
@@ -253,21 +340,6 @@ function exec(
     child.on("close", (code) => {
       void finish(code);
     });
-
-    const timer = setTimeout(
-      () => {
-        timedOut = true;
-        options.onTimeout?.();
-        killProcessTree(child);
-        // `close` usually follows at once; this 250 ms net only guarantees the
-        // caller is never held past its budget when a grandchild survives.
-        setTimeout(() => {
-          void finish(null);
-        }, 250).unref?.();
-      },
-      options.timeoutMs ?? 30_000,
-    );
-    timer.unref?.();
   });
 }
 
@@ -394,9 +466,19 @@ function containerDriver(id: "podman" | "docker", label: string): SandboxDriver 
       const binary = findBinary(id);
       if (!binary) throw new Error(`${id} is not installed`);
       const name = `architect-sandbox-${process.pid}-${Date.now().toString(36)}`;
-      const args = ["run", "--rm", "--name", name];
-      if (!spec.network) args.push("--network", "none");
-      args.push("--workdir", "/workspace", "--volume", `${spec.workspace}:/workspace:z`);
+      // Fixed flags: memory, CPU, pids, network, read-only root and a 64 MB
+      // writable tmpfs. `spec.network` cannot widen the network boundary.
+      const args = [
+        "run",
+        "--rm",
+        "--name",
+        name,
+        ...CONTAINER_SANDBOX_FLAGS,
+        "--workdir",
+        "/workspace",
+        "--volume",
+        `${spec.workspace}:/workspace:rw`,
+      ];
       for (const [key, value] of Object.entries(spec.env ?? {})) {
         args.push("--env", `${key}=${value}`);
       }
@@ -552,6 +634,8 @@ export async function runInSandbox(request: SandboxRequest): Promise<SandboxRun>
       },
       timeoutMs,
     });
+    const failure = classifySandboxFailure(executed, timeoutMs);
+    if (failure) throw failure;
     return {
       ...executed,
       workspace: request.keepWorkspace ? workspace : "",

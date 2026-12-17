@@ -118,12 +118,18 @@ export function createReverseQueue(options: ReverseQueueOptions = {}): ReverseQu
     async run<T>(task: (signal: AbortSignal) => Promise<T>, meta?: ReverseQueueRunMeta): Promise<T> {
       await acquire(meta);
       const controller = new AbortController();
-      let timer: ReturnType<typeof setTimeout> | undefined;
+      if (timeoutMs <= 0) {
+        try {
+          return await task(controller.signal);
+        } finally {
+          release();
+        }
+      }
+      const timeoutSignal = AbortSignal.timeout(timeoutMs);
+      let onAbort: (() => void) | undefined;
       try {
-        if (timeoutMs <= 0) return await task(controller.signal);
-
         const expired = new Promise<never>((_, reject) => {
-          timer = setTimeout(() => {
+          onAbort = () => {
             controller.abort();
             logger.warn(
               { code: "reverse_timeout", jobId: meta?.jobId ?? null, timeoutMs },
@@ -135,13 +141,13 @@ export function createReverseQueue(options: ReverseQueueOptions = {}): ReverseQu
                 `reverse engineering exceeded ${Math.ceil(timeoutMs / 1000)}s`,
               ),
             );
-          }, timeoutMs);
-          timer.unref?.();
+          };
+          timeoutSignal.addEventListener("abort", onAbort, { once: true });
+          if (timeoutSignal.aborted) onAbort();
         });
-
         return await Promise.race([task(controller.signal), expired]);
       } finally {
-        if (timer) clearTimeout(timer);
+        if (onAbort) timeoutSignal.removeEventListener("abort", onAbort);
         release();
       }
     },

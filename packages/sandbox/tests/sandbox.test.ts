@@ -12,6 +12,7 @@ import {
   runInSandbox,
   SANDBOX_TYPES,
   SandboxUnavailableError,
+  SandboxTimeoutError,
   verifyPackage,
 } from "../src";
 
@@ -143,15 +144,15 @@ describe("sandbox drivers", () => {
     expect(() => normalizeSandboxType("qemu")).toThrow(/Unsupported sandbox/);
   });
 
-  it("times out a hanging command", async () => {
-    const run = await runInSandbox({
-      sandbox: "temp-dir",
-      command: process.execPath,
-      args: ["-e", "setTimeout(() => {}, 60000)"],
-      timeoutMs: 1500,
-    });
-    expect(run.timedOut).toBe(true);
-    expect(run.exitCode).toBeNull();
+  it("times out a hanging command with a clear error", async () => {
+    await expect(
+      runInSandbox({
+        sandbox: "temp-dir",
+        command: process.execPath,
+        args: ["-e", "setTimeout(() => {}, 60000)"],
+        timeoutMs: 1500,
+      }),
+    ).rejects.toBeInstanceOf(SandboxTimeoutError);
   });
 
   it("writes nested files for the package check", async () => {

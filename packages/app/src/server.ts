@@ -328,6 +328,7 @@ export function createServer(options: ServerOptions = {}) {
     target: string,
     body: Record<string, unknown>,
     onDone?: () => void,
+    onFailed?: () => void,
   ) => {
     const reverseOptions = {
       ...reverseOptionsFrom(body, reverseQueue.timeoutMs, reverseCacheDir),
@@ -347,6 +348,7 @@ export function createServer(options: ServerOptions = {}) {
           code: error instanceof ReverseQueueError ? error.code : "reverse_failed",
           message: error instanceof Error ? error.message : "unknown error",
         });
+        onFailed?.();
       });
   };
   // An unauthenticated path reader must never be reachable from the network
@@ -1008,7 +1010,17 @@ export function createServer(options: ServerOptions = {}) {
           status: `/api/reverse/jobs/${job.id}`,
           events: `/api/reverse/jobs/${job.id}/events`,
         });
-        startReverseJob(job, target, body, () => noteUsage("architect_reverse_engineer"));
+        startReverseJob(
+          job,
+          target,
+          body,
+          () => noteUsage("architect_reverse_engineer"),
+          () =>
+            noteUsage("architect_reverse_engineer", {
+              failed: true,
+              reason: "killed_or_failed",
+            }),
+        );
         return;
       }
 
@@ -1083,6 +1095,13 @@ export function createServer(options: ServerOptions = {}) {
           sendJson(response, 200, reversePayload(result));
           noteUsage("architect_reverse_engineer");
         } catch (error) {
+          const countedFailure = !(error instanceof ReverseQueueError && error.code === "reverse_busy");
+          if (countedFailure) {
+            noteUsage("architect_reverse_engineer", {
+              failed: true,
+              reason: error instanceof ReverseQueueError ? error.code : "scan_failed",
+            });
+          }
           if (error instanceof ReverseQueueError) {
             if (error.code === "reverse_busy") {
               throw new HttpError(429, {
@@ -1137,6 +1156,9 @@ export function createServer(options: ServerOptions = {}) {
         } catch (error) {
           const { SandboxUnavailableError } = await import("@architect-studio/sandbox");
           if (error instanceof SandboxUnavailableError) throw error;
+          // A killed or timed-out run still spent a slot; record it so a
+          // hostile job cannot retry for free.
+          noteUsage("architect_sandbox", { sandbox: requested, failed: true });
           throw new HttpError(400, {
             key: "error.sandboxFailed",
             vars: { detail: error instanceof Error ? error.message : "unknown error" },

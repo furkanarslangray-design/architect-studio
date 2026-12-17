@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
-import { LruCache, trimDashes, validateState } from "@architect-studio/core";
+import { LruCache, SCAN_LIMITS, scanRepository, trimDashes, validateState } from "@architect-studio/core";
 import {
   parseModelReply,
   requestModelCompletion,
@@ -100,8 +100,6 @@ const IGNORED_DIRECTORIES = new Set([
   ".vscode",
 ]);
 
-const MAX_FILE_BYTES = 512 * 1024;
-
 export interface ReverseFile {
   path: string;
   relativePath: string;
@@ -111,70 +109,16 @@ export interface ReverseFile {
 
 type ScannedFile = ReverseFile;
 
-/** Bounds the report on huge trees; the tail is summarised instead of listed. */
-const MAX_SKIPPED_ENTRIES = 200;
-
 function scan(root: string, options: ReverseOptions): { files: ScannedFile[]; skipped: string[] } {
-  const files: ScannedFile[] = [];
-  const skipped: string[] = [];
-  const maxFiles = options.maxFiles ?? 2500;
-  const maxDepth = options.maxDepth ?? 8;
-  const ignored = new Set([...IGNORED_DIRECTORIES, ...(options.ignore ?? [])]);
-  const noteSkip = (value: string) => {
-    if (skipped.length < MAX_SKIPPED_ENTRIES) skipped.push(value);
-    else if (skipped.length === MAX_SKIPPED_ENTRIES) skipped.push("…more entries omitted");
-  };
-
-  const walk = (directory: string, depth: number) => {
-    if (files.length >= maxFiles || depth > maxDepth) return;
-    let entries;
-    try {
-      entries = readdirSync(directory, { withFileTypes: true });
-    } catch {
-      noteSkip(relative(root, directory) || ".");
-      return;
-    }
-    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-      if (files.length >= maxFiles) return;
-      if (entry.name.startsWith(".") && !["github", "env.example"].includes(entry.name.replace(/^\./, ""))) {
-        if (entry.isDirectory()) continue;
-      }
-      const fullPath = join(directory, entry.name);
-      if (entry.isSymbolicLink()) {
-        noteSkip(relative(root, fullPath));
-        continue;
-      }
-      if (entry.isDirectory()) {
-        if (ignored.has(entry.name)) {
-          noteSkip(relative(root, fullPath));
-          continue;
-        }
-        walk(fullPath, depth + 1);
-        continue;
-      }
-      if (!entry.isFile()) continue;
-      let size = 0;
-      let mtimeMs = 0;
-      try {
-        // One stat per file: size is capped here and mtime feeds the cache key,
-        // so a warm run does not repeat the syscall.
-        const stats = statSync(fullPath);
-        size = stats.size;
-        mtimeMs = stats.mtimeMs;
-      } catch {
-        noteSkip(relative(root, fullPath));
-        continue;
-      }
-      if (size > MAX_FILE_BYTES) {
-        noteSkip(relative(root, fullPath));
-        continue;
-      }
-      files.push({ path: fullPath, relativePath: relative(root, fullPath).split(sep).join("/"), size, mtimeMs });
-    }
-  };
-
-  walk(root, 0);
-  return { files, skipped };
+  const explicitSmallerLimit =
+    options.maxFiles !== undefined && options.maxFiles < SCAN_LIMITS.maxFiles;
+  const result = scanRepository(root, {
+    maxFiles: options.maxFiles,
+    maxDepth: options.maxDepth,
+    ignore: options.ignore,
+    truncateAtFileLimit: explicitSmallerLimit,
+  });
+  return { files: result.files, skipped: result.skipped };
 }
 
 interface PackageJson {

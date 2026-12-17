@@ -69,9 +69,14 @@ function register(
       const decision = await billing.authorize(name);
       if (!decision.ok) return paymentRequiredFailure(decision);
       const result = await handler(args);
-      // Only a successful call is billable; a metering failure never fails one.
-      if (!result.isError) {
-        await billing.record(name, { durationMs: Date.now() - startedAt }).catch(() => undefined);
+      const text = result.content?.map((item) => item.text).join(" ") ?? "";
+      const killedOrTimedOut = /timed out|timeout|aborted|killed|memory limit|file limit|scan stopped|exceeded/i.test(text);
+      // A successful call is billable; so is a killed/aborted run, otherwise a
+      // hostile job could retry for free. A metering failure never fails a call.
+      if (!result.isError || killedOrTimedOut) {
+        await billing
+          .record(name, { durationMs: Date.now() - startedAt, ...(result.isError ? { failed: true } : {}) })
+          .catch(() => undefined);
       }
       return result;
     },

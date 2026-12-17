@@ -25,7 +25,7 @@ export const LIMITS = {
   outputBytes: 64 * 1024 * 1024,
   previewTimeoutMs: 30_000,
   generateTimeoutMs: 120_000,
-  reverseTimeoutMs: 60_000,
+  reverseTimeoutMs: 30_000,
   /** Expensive tools (reverse scans, package builds) run this many at once. */
   maxConcurrentTools: 2,
 } as const;
@@ -294,16 +294,18 @@ function assertNoSymlinks(absolute: string): void {
 }
 
 export async function withTimeout<T>(work: Promise<T>, ms: number, label: string): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
+  const signal = AbortSignal.timeout(ms);
+  let onAbort: (() => void) | undefined;
   try {
     return await Promise.race([
       work,
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new McpToolError("timeout", `${label} timed out after ${ms} ms.`)), ms);
-        timer.unref?.();
+        onAbort = () => reject(new McpToolError("timeout", `${label} timed out after ${ms} ms.`));
+        signal.addEventListener("abort", onAbort, { once: true });
+        if (signal.aborted) onAbort();
       }),
     ]);
   } finally {
-    if (timer) clearTimeout(timer);
+    if (onAbort) signal.removeEventListener("abort", onAbort);
   }
 }
