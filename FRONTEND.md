@@ -301,6 +301,7 @@ ZIP yanıtının başlıkları: `Content-Type: application/zip`,
 | Uç | Gövde | Yanıt |
 | --- | --- | --- |
 | `GET /api/me` | — | `user`, `trial`, `quotas` (bkz. §6.1) |
+| `GET /api/quota` | — | `200 {plan, period: {start, end}, resetsAt, quota: {generate, chat, reverse, sandbox}, credits: {balance}, usage: {daily, weekly}}`; her kota `{limit, used, remaining}` |
 | `POST /api/billing/checkout` | — | `200 {checkoutUrl}`; `503 billing_disabled`; `503 checkout_unavailable` |
 | `POST /api/trial` | `email?`, `deviceId?` | `201 {plan: "pro", trial: {endsAt, active: true, days: 14}}` |
 | `GET /api/version` | — | `200 {name, version, tokenizer, locales[]}` |
@@ -315,8 +316,12 @@ Plan başına aylık kota (`DEFAULT_QUOTAS`, `GET /api/me` aynı sayıları dön
 | `startup` | 70,000 | 35,000 | 7,000 | 7,000 |
 | `business` | 150,000 | 75,000 | 15,000 | 15,000 |
 
-- `used` alanı `/api/me` içinde yoktur. Ekran yalnızca hakkı gösterir; bu oturumda bir `402`
-  olduysa o yanıtın `used` değeri gösterilir. "Kalan" sayısı uydurulmaz.
+- Plan ekranı `GET /api/quota` kullanır: plan, aylık kota (`limit`, `used`, `remaining`), kredi
+  bakiyesi (`credits.balance`), sıfırlanma tarihi (`resetsAt`, sonraki ayın ilk UTC anı) ve son 24
+  saat / son 7 gün toplam kullanımı (`usage.daily`, `usage.weekly`) tek yanıtta gelir. Aylık kota
+  ile kredi bakiyesi yan yana gösterilir; krediler yalnız aylık kota dolunca harcanır.
+- `used` alanı `/api/me` içinde yoktur; ekran `/api/me` yanıtındaki yalnız hakkı gösterir. Aylık
+  kullanım ve kalan hak için `/api/quota` okunur. "Kalan" sayısı uydurulmaz.
 - **402 `payment_required`** gövdesi: `error`, `code`, `reason` (`credits_exhausted` \|
   `quota_exhausted` \| `plan_required`), `plan`, `action`, `limit`, `used`, `resetsAt`, `upgrade`, ve yapılandırıldıysa
   `checkoutUrl` + `upgradeUrl`. `resetsAt` yerel tarih olarak yazılır; `sandbox: 0` ise sebep
@@ -365,6 +370,7 @@ Genel kurallar:
 - Hata metni ne olduğunu ve ne yapılacağını söyler; `code` değeri teknik ayrıntı olarak `<details>`
   içinde durur.
 - `402` ve `503` yanıtları bandı açar ve kullanıcıyı plan ekranına bağlar.
+- `GET /api/quota` oturum ister: oturumsuz istek `401 unauthorized` döner.
 - İstek sürerken düğme yükleniyor durumuna geçer ve tekrar gönderilmez.
 - Başarılı yazmadan sonra toast 6 saniye kalır, `aria-live="polite"` ile duyurulur.
 

@@ -56,6 +56,7 @@ import { isLoopbackHost, resolveListenHost } from "./listen-host";
 import { parseReverseRoots, resolveReversePath, ReversePathError } from "./reverse-guard";
 import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
 import { ENDPOINTS, canvasSaveRequestSchema, workspaceWriteSchema } from "./contract";
+import { periodEnd, periodStart } from "@architect-studio/billing";
 import { CANVAS_PAGE } from "./canvas-page";
 import { PASSWORD_MIN_LENGTH, createAccountService, type AccountService } from "./accounts";
 import { createApiKeyRegistry } from "./api-keys";
@@ -134,6 +135,7 @@ const PROTECTED_PATHS = new Set([
   "/api/sandbox",
   "/api/me",
   "/api/credits",
+  "/api/quota",
   "/api/trial",
 ]);
 const PROTECTED_PREFIXES = ["/api/reverse", "/api/projects", "/api/workspaces"];
@@ -811,6 +813,49 @@ export function createServer(options: ServerOptions = {}) {
       if (pathname === "/api/credits" && request.method === "GET") {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
         sendJson(response, 200, { balance: await billing.credits(context.userId) });
+        return;
+      }
+
+      if (pathname === "/api/quota" && request.method === "GET") {
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        const plan = await billing.planFor(context.userId, context.plan);
+        const limits = billing.quotas(plan);
+        const nowMs = billing.now();
+        const start = periodStart(nowMs);
+        const resetsAt = periodEnd(nowMs).toISOString();
+        const daySince = new Date(nowMs - 24 * 60 * 60 * 1000);
+        const weekSince = new Date(nowMs - 7 * 24 * 60 * 60 * 1000);
+        const actions = [
+          ["generate", "architect_generate"],
+          ["chat", "architect_chat"],
+          ["reverse", "architect_reverse_engineer"],
+          ["sandbox", "architect_sandbox"],
+        ] as const;
+        const quota = {} as Record<
+          (typeof actions)[number][0],
+          { limit: number; used: number; remaining: number }
+        >;
+        let dailyUsed = 0;
+        let weeklyUsed = 0;
+        for (const [action, tool] of actions) {
+          const limit = limits[action];
+          const used = await billing.countUsage(context.userId, tool, start);
+          quota[action] = { limit, used, remaining: Math.max(0, limit - used) };
+          dailyUsed += await billing.countUsage(context.userId, tool, daySince);
+          weeklyUsed += await billing.countUsage(context.userId, tool, weekSince);
+        }
+        const balance = await billing.credits(context.userId);
+        sendJson(response, 200, {
+          plan,
+          period: { start: start.toISOString(), end: resetsAt },
+          resetsAt,
+          quota,
+          credits: { balance },
+          usage: {
+            daily: { used: dailyUsed, since: daySince.toISOString() },
+            weekly: { used: weeklyUsed, since: weekSince.toISOString() },
+          },
+        });
         return;
       }
 

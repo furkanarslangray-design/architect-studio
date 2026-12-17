@@ -43,6 +43,7 @@ on a loopback server and fails if the router stops serving it
 | POST | `/api/sandbox` | Sandbox verification result |
 | GET | `/api/me` | `{ user, trial, quotas }` for the caller |
 | GET | `/api/credits` | `{ balance }` credit balance for the caller (spent after the monthly quota) |
+| GET | `/api/quota` | `{ plan, period, resetsAt, quota: {limit, used, remaining}, credits: {balance}, usage: {daily, weekly} }` in one response |
 | POST | `/api/trial` | `201 { plan: "pro", trial }`; `409` (`trial_unavailable` / `device_used`) if already claimed |
 | POST | `/api/auth/register` | `201 { user, csrfToken }` + `Set-Cookie`; `409 email_taken` |
 | POST | `/api/auth/login` | `200 { user, csrfToken }` + `Set-Cookie`; `401 invalid_credentials`, `429 rate_limited` |
@@ -63,6 +64,11 @@ must send its `csrfToken` (from the sign-in response or `GET /api/me`) in `X-CSR
 on every write, or the request is `403 csrf_failed`. A bearer token is unchanged. A
 project owned by another account answers `403 forbidden`, and only an id nobody owns is
 `404`.
+
+`GET /api/quota` is the single plan/quota summary: the effective plan, monthly quota per action
+with `limit`, `used` and `remaining`, the credit balance beside it, the next UTC month reset
+(`resetsAt`) and total usage for the last 24 hours and 7 days. `GET /api/me` keeps its original
+shape; the interface can read both and shows credits next to the monthly quota.
 
 `POST /api/trial` takes an optional `email` and an optional client-chosen
 `deviceId`. The server keeps only a salted HMAC of the device id, refuses a

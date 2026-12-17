@@ -107,7 +107,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `llm.ts` | BYOK model çağrısı; anahtar yalnız istekle gelir, saklanmaz | Model/chat davranışı |
 | `logger.ts` | Pino JSON log; `LOG_LEVEL`, `requestId` child logger, `redact`, `flushLogger`; `docs/reference/logging.md` | Loglama değişince |
 | `observability.ts` | `captureError`, sıfır bağımlılıklı Sentry envelope gönderimi, `SENTRY_*`, gizleme, süreç/mail/reverse bağlama noktaları; `docs/reference/observability.md` | Hata izleme değişince |
-| `billing.ts` | Billing store/gate/meter bağlantısı, deneme (14 gün) | Ödeme yolu veya deneme |
+| `billing.ts` | Billing store/gate/meter bağlantısı, kullanım sayımı, deneme (14 gün); `/api/quota` özeti | Ödeme yolu, kota özeti veya deneme |
 | `auth.ts` | İstekteki API anahtarı/OAuth kimliğini `AuthContext`e çevirir | Kimlik doğrulama |
 | `accounts.ts`, `auth-store.ts`, `sessions.ts`, `oauth.ts`, `api-keys.ts` | Kayıt/giriş, store seçimi, imzalı oturum çerezi, OAuth 2.1, kişisel anahtarlar | Hesap/oturum/oturum açma |
 | `web-search.ts` | Tavily/Brave anahtarlı arama, anahtarsız DuckDuckGo yedeği | Web araması değişince |
@@ -121,7 +121,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 ### `packages/billing/src/` ve `packages/db`
 | Yol | Ne yapar | Ne zaman bakılır |
 |---|---|---|
-| `billing/src/entitlements.ts` | `DEFAULT_QUOTAS`, kota kararı, plan sırası, 402 gövdesi | Kota/plan tablosu |
+| `billing/src/entitlements.ts` | `DEFAULT_QUOTAS`, kota kararı, plan sırası, dönem başlangıcı/sonu, 402 gövdesi | Kota/plan tablosu |
 | `billing/src/plans.ts` | Polar ürün → plan eşlemesi ve abonelik geçişleri | Plan/abonelik değişince |
 | `billing/src/switch.ts` | `BILLING_ENABLED` ana anahtarı | Ödeme yolu açılıp kapanınca |
 | `billing/src/gate.ts` | Ortak hak denetimi: aylık kota → kredi → 402 (`credits_exhausted`) | Yetki/kota/kredi reddi |

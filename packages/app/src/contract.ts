@@ -29,6 +29,7 @@ export const ENDPOINTS = [
   { method: "POST", path: "/api/sandbox" },
   { method: "GET", path: "/api/me" },
   { method: "GET", path: "/api/credits" },
+  { method: "GET", path: "/api/quota" },
   { method: "POST", path: "/api/trial" },
   { method: "POST", path: "/api/billing/checkout" },
   { method: "POST", path: "/api/auth/register" },
@@ -136,6 +137,29 @@ export const healthSchema = z.object({ ok: z.literal(true), version: z.string().
 
 /** `GET /api/credits`: credit balance beside the monthly quota. */
 export const creditsSchema = z.object({ balance: z.number().int().nonnegative() }).passthrough();
+
+export const quotaActionSchema = z.object({
+  limit: z.number().int().nonnegative(),
+  used: z.number().int().nonnegative(),
+  remaining: z.number().int().nonnegative(),
+});
+
+export const quotaResponseSchema = z.object({
+  plan: z.string().min(1),
+  period: z.object({ start: z.string().min(1), end: z.string().min(1) }),
+  resetsAt: z.string().min(1),
+  quota: z.object({
+    generate: quotaActionSchema,
+    chat: quotaActionSchema,
+    reverse: quotaActionSchema,
+    sandbox: quotaActionSchema,
+  }),
+  credits: z.object({ balance: z.number().int().nonnegative() }),
+  usage: z.object({
+    daily: z.object({ used: z.number().int().nonnegative(), since: z.string().min(1) }),
+    weekly: z.object({ used: z.number().int().nonnegative(), since: z.string().min(1) }),
+  }),
+});
 
 /** `GET /`: the API/MCP server answers with its identity and route list. */
 export const rootWelcomeSchema = z

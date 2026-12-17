@@ -25,6 +25,7 @@ export {
   evaluateQuota,
   gateMessage,
   paymentRequiredBody,
+  periodEnd,
   periodStart,
   quotasFromEnv,
   upgradeFor,
