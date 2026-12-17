@@ -726,7 +726,7 @@ async function applyLlm(
       },
     );
   } catch (error) {
-    if (error instanceof Error && /^LLM /.test(error.message)) throw error;
+    if (error instanceof Error && error.message.startsWith("LLM ")) throw error;
     throw new Error("LLM request failed");
   }
   const parsed = parseModelReply(ChatModelReplySchema, content, "chat");
