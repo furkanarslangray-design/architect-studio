@@ -93,6 +93,8 @@ export interface TenantProjectStore {
   createProject(name: string): Promise<Project>;
   listProjects(): Promise<Project[]>;
   getProject(id: string): Promise<Project | undefined>;
+  renameProject(id: string, name: string): Promise<Project | undefined>;
+  deleteProject(id: string): Promise<boolean>;
   listRevisions(projectId: string): Promise<RevisionSummary[]>;
   getRevision(projectId: string, revisionId: string): Promise<Revision | undefined>;
   addRevision(

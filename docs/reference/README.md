@@ -27,7 +27,12 @@ on a loopback server and fails if the router stops serving it
 | GET | `/api/reverse/jobs` | Retained jobs |
 | GET | `/api/reverse/jobs/{id}` | Job state + event history |
 | GET | `/api/reverse/jobs/{id}/events` | `text/event-stream` progress |
-| GET | `/api/projects` | Projects with revision counts |
+| GET | `/api/workspaces` | `{ workspaces, count, empty, mode }`; empty response is explicit |
+| POST | `/api/workspaces` | `201 { workspace }` |
+| GET | `/api/workspaces/{id}` | Workspace, revisions, package count |
+| PATCH | `/api/workspaces/{id}` | `200 { workspace }`; `400 invalid_name` |
+| DELETE | `/api/workspaces/{id}` | `200 { deleted: true, workspaceId }`; cascades revisions and packages |
+| GET | `/api/projects` | Projects with revision counts (compatibility alias) |
 | POST | `/api/projects` | `201 { project }` |
 | GET | `/api/projects/{id}` | Project, revisions, package count |
 | GET | `/api/projects/{id}/revisions` | Revision history |

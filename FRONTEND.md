@@ -193,16 +193,25 @@ ve `Retry-After` (saniye). Oturum çereziyle yapılan her yazma `X-CSRF-Token` b
 
 ### 6.2 Workspace listesi — `/workspace`
 
+Workspace, kullanıcının projesidir; `workspace` ve revizyon uçları aynı tenant deposunu kullanır.
+
 | Uç | Gövde | Yanıt |
 | --- | --- | --- |
-| `GET /api/projects` | — | `200 {projects: [{id, name, createdAt, revisionCount}], mode}`; `mode`: `file` \| `memory` \| `postgres` |
-| `POST /api/projects` | `name` (1–80 karakter) | `201 {project}` |
-| `GET /api/projects/{id}` | — | `200 {project, revisions: [{id, projectId, message, source, createdAt}], packages}` |
+| `GET /api/workspaces` | — | `200 {workspaces: [{id, name, createdAt, revisionCount}], count, empty, mode}`; boş hesapta `workspaces: []`, `count: 0`, `empty: true` |
+| `POST /api/workspaces` | `name` (1–80 karakter) | `201 {workspace}` |
+| `GET /api/workspaces/{id}` | — | `200 {workspace, revisions: [{id, projectId, message, source, createdAt}], packages}` |
+| `PATCH /api/workspaces/{id}` | `name` (1–80 karakter) | `200 {workspace}` |
+| `DELETE /api/workspaces/{id}` | — | `200 {deleted: true, workspaceId}`; revizyonlar ve paketler de silinir |
 | `POST /api/projects/{id}/restore/{revisionId}` | — | `201 {revision, restoredFrom}` |
 
+- Eski `/api/projects` uçları geriye uyumluluk için aynı veriyi sunar (`GET/POST /api/projects`,
+  `GET /api/projects/{id}`); yeni arayüz `/api/workspaces` kullanır.
 - `mode: "memory"` sunucuda veritabanı olmadığını söyler; ekran "geçmiş kalıcı değil" bandını
   gösterir, işlemler çalışmaya devam eder.
-- `400 invalid_name` boş ya da 80 karakterden uzun ad; `404 not_found` bilinmeyen proje veya revizyon.
+- Yetki kişi başınadır: başka hesabın workspace kimliği `403 forbidden`, hiç kimsenin olmayan
+  kimlik `404 not_found`, oturumsuz istek `401 unauthorized` döner.
+- `400 invalid_name` boş ya da 80 karakterden uzun ad; `404 not_found` bilinmeyen workspace veya
+  revizyon.
 - Liste her açılışta sunucudan gelir; istemci sıralama dışında sayı üretmez.
 
 ### 6.3 Mimari tuvali — `/workspace/:id`

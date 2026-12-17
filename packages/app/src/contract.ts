@@ -24,6 +24,8 @@ export const ENDPOINTS = [
   { method: "GET", path: "/api/reverse/jobs" },
   { method: "GET", path: "/api/projects" },
   { method: "POST", path: "/api/projects" },
+  { method: "GET", path: "/api/workspaces" },
+  { method: "POST", path: "/api/workspaces" },
   { method: "POST", path: "/api/sandbox" },
   { method: "GET", path: "/api/me" },
   { method: "GET", path: "/api/credits" },
@@ -399,6 +401,24 @@ export const projectDetailSchema = z.object({
   revisions: z.array(revisionSummarySchema),
   packages: z.number().int().nonnegative(),
 });
+
+export const workspaceNameSchema = z.string().trim().min(1).max(80);
+export const workspaceWriteSchema = z.object({ name: workspaceNameSchema });
+
+export const workspacesResponseSchema = z.object({
+  workspaces: z.array(projectSchema),
+  count: z.number().int().nonnegative(),
+  empty: z.boolean(),
+  mode: z.enum(["file", "memory", "postgres"]),
+});
+
+export const workspaceResponseSchema = z.object({ workspace: projectSchema });
+export const workspaceDetailSchema = z.object({
+  workspace: projectSchema,
+  revisions: z.array(revisionSummarySchema),
+  packages: z.number().int().nonnegative(),
+});
+export const workspaceDeletedSchema = z.object({ deleted: z.literal(true), workspaceId: z.string().min(1) });
 
 export const revisionResponseSchema = z.object({
   revision: revisionSchema,

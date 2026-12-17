@@ -84,6 +84,8 @@ export interface ProjectStore {
   createProject(name: string): Project;
   listProjects(): Project[];
   getProject(id: string): Project | undefined;
+  renameProject(id: string, name: string): Project | undefined;
+  deleteProject(id: string): boolean;
   listRevisions(projectId: string): RevisionSummary[];
   getRevision(projectId: string, revisionId: string): Revision | undefined;
   addRevision(
@@ -292,6 +294,21 @@ export function createProjectStore(options: ProjectStoreOptions = {}): ProjectSt
     return project;
   };
 
+  const renameProjectFor = (id: string, name: string, owner?: string): Project | undefined => {
+    db.prepare(`UPDATE projects SET name = ? WHERE id = ?${owner ? " AND user_id = ?" : ""}`).run(
+      ...(owner ? [name, id, owner] : [name, id]),
+    );
+    const row = projectRow(id, owner);
+    return row ? projectFrom(row) : undefined;
+  };
+
+  const deleteProjectFor = (id: string, owner?: string): boolean => {
+    const result = db
+      .prepare(`DELETE FROM projects WHERE id = ?${owner ? " AND user_id = ?" : ""}`)
+      .run(...(owner ? [id, owner] : [id])) as { changes?: number | bigint };
+    return Number(result.changes ?? 0) > 0;
+  };
+
   const listRevisionsFor = (projectId: string, owner?: string): RevisionSummary[] => {
     if (owner && !projectRow(projectId, owner)) return [];
     return db
@@ -392,6 +409,8 @@ export function createProjectStore(options: ProjectStoreOptions = {}): ProjectSt
         const row = projectRow(id, owner);
         return row ? projectFrom(row) : undefined;
       },
+      renameProject: (id, name) => renameProjectFor(id, name, owner),
+      deleteProject: (id) => deleteProjectFor(id, owner),
       listRevisions: (projectId) => listRevisionsFor(projectId, owner),
       getRevision: (projectId, revisionId) => getRevisionFor(projectId, revisionId, owner),
       addRevision: (projectId, input) => addRevisionFor(projectId, input, owner),
@@ -421,6 +440,14 @@ export function createProjectStore(options: ProjectStoreOptions = {}): ProjectSt
     getProject(id) {
       const row = projectRow(id);
       return row ? projectFrom(row) : undefined;
+    },
+
+    renameProject(id, name) {
+      return renameProjectFor(id, name);
+    },
+
+    deleteProject(id) {
+      return deleteProjectFor(id);
     },
 
     listRevisions(projectId) {

@@ -172,6 +172,37 @@ export function createPostgresStore(options: PostgresStoreOptions): TenantedStor
         });
       },
 
+      renameProject(id, name) {
+        return tenants.withTenant(tenantId, async (tx) => {
+          const rows = await tx
+            .update(schema.projects)
+            .set({ name })
+            .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, tenantId)))
+            .returning({
+              id: schema.projects.id,
+              name: schema.projects.name,
+              createdAt: schema.projects.createdAt,
+            });
+          const row = rows[0];
+          if (!row) return undefined;
+          const counts = await tx
+            .select({ revisionCount: sql<number>`cast(count(${schema.revisions.id}) as int)` })
+            .from(schema.revisions)
+            .where(eq(schema.revisions.projectId, id));
+          return toProject({ ...row, revisionCount: counts[0]?.revisionCount ?? 0 });
+        });
+      },
+
+      deleteProject(id) {
+        return tenants.withTenant(tenantId, async (tx) => {
+          const rows = await tx
+            .delete(schema.projects)
+            .where(and(eq(schema.projects.id, id), eq(schema.projects.userId, tenantId)))
+            .returning({ id: schema.projects.id });
+          return rows.length > 0;
+        });
+      },
+
       listRevisions(projectId) {
         return tenants.withTenant(tenantId, async (tx) => {
           const rows = await tx

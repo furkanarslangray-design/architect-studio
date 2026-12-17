@@ -55,7 +55,7 @@ import { isSearchProvider, type WebSearchResult } from "./web-search";
 import { isLoopbackHost, resolveListenHost } from "./listen-host";
 import { parseReverseRoots, resolveReversePath, ReversePathError } from "./reverse-guard";
 import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
-import { ENDPOINTS, canvasSaveRequestSchema } from "./contract";
+import { ENDPOINTS, canvasSaveRequestSchema, workspaceWriteSchema } from "./contract";
 import { CANVAS_PAGE } from "./canvas-page";
 import { PASSWORD_MIN_LENGTH, createAccountService, type AccountService } from "./accounts";
 import { createApiKeyRegistry } from "./api-keys";
@@ -136,7 +136,7 @@ const PROTECTED_PATHS = new Set([
   "/api/credits",
   "/api/trial",
 ]);
-const PROTECTED_PREFIXES = ["/api/reverse", "/api/projects"];
+const PROTECTED_PREFIXES = ["/api/reverse", "/api/projects", "/api/workspaces"];
 
 function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PATHS.has(pathname) || PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
@@ -184,6 +184,8 @@ function tenantView(store: ProjectStore, userId: string): TenantProjectStore {
     createProject: async (name) => tenant.createProject(name),
     listProjects: async () => tenant.listProjects(),
     getProject: async (id) => tenant.getProject(id),
+    renameProject: async (id, name) => tenant.renameProject(id, name),
+    deleteProject: async (id) => tenant.deleteProject(id),
     listRevisions: async (projectId) => tenant.listRevisions(projectId),
     getRevision: async (projectId, revisionId) => tenant.getRevision(projectId, revisionId),
     addRevision: async (projectId, input) => tenant.addRevision(projectId, input),
@@ -1074,6 +1076,69 @@ export function createServer(options: ServerOptions = {}) {
         }
 
         throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+      }
+
+      if (routeMatches(pathname, "/api/workspaces")) {
+        const projects = await tenant();
+        const mode = projectStore.kind === "postgres" ? "postgres" : projectStore.store.mode;
+
+        if (request.method === "GET" && pathname === "/api/workspaces") {
+          const workspaces = await projects.listProjects();
+          sendJson(response, 200, { workspaces, count: workspaces.length, empty: workspaces.length === 0, mode });
+          return;
+        }
+
+        if (request.method === "POST" && pathname === "/api/workspaces") {
+          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          const body = await readJsonBody(request);
+          const parsed = workspaceWriteSchema.safeParse(body);
+          if (!parsed.success) {
+            throw new HttpError(400, { key: "error.invalidName", code: "invalid_name" });
+          }
+          sendJson(response, 201, { workspace: await projects.createProject(parsed.data.name) });
+          return;
+        }
+
+        const match = /^\/api\/workspaces\/([^/]+)$/.exec(pathname);
+        if (!match) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+        const workspaceId = decodeURIComponent(match[1]);
+        if (!(await projectOwned(projects, workspaceId))) {
+          throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+        }
+
+        if (request.method === "GET") {
+          const workspace = await projects.getProject(workspaceId);
+          if (!workspace) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+          sendJson(response, 200, {
+            workspace,
+            revisions: await projects.listRevisions(workspaceId),
+            packages: await projects.countPackages(workspaceId),
+          });
+          return;
+        }
+
+        if (request.method === "PATCH") {
+          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          const body = await readJsonBody(request);
+          const parsed = workspaceWriteSchema.safeParse(body);
+          if (!parsed.success) {
+            throw new HttpError(400, { key: "error.invalidName", code: "invalid_name" });
+          }
+          const workspace = await projects.renameProject(workspaceId, parsed.data.name);
+          if (!workspace) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+          sendJson(response, 200, { workspace });
+          return;
+        }
+
+        if (request.method === "DELETE") {
+          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          const deleted = await projects.deleteProject(workspaceId);
+          if (!deleted) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+          sendJson(response, 200, { deleted: true, workspaceId });
+          return;
+        }
+
+        throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
       }
 
       if (request.method === "POST" && request.url === "/api/reverse/jobs") {
