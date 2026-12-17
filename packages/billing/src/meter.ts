@@ -149,12 +149,16 @@ export function createPolarIngest(accessToken: string): MeterIngest {
   };
 }
 
-/** `POLAR_ACCESS_TOKEN` absent means "local mode": no vendor calls at all. */
-export function meterFromEnv(env: NodeJS.ProcessEnv = process.env): Meter {
+/**
+ * `POLAR_ACCESS_TOKEN` absent means "local mode": no vendor calls at all.
+ * The caller wires `onError` to its logger; this package has no logger of its own.
+ */
+export function meterFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+  onError?: (error: unknown, dropped: number) => void,
+): Meter {
   const token = env.POLAR_ACCESS_TOKEN?.trim();
   return createMeter(
-    token
-      ? { ingest: createPolarIngest(token), onError: (error) => console.warn("polar meter flush failed:", error) }
-      : {},
+    token ? { ingest: createPolarIngest(token), ...(onError ? { onError } : {}) } : {},
   );
 }

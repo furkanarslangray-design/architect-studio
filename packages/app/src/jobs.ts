@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { logger } from "./logger";
+
 /**
  * In-memory job store for `POST /api/reverse/jobs` plus the SSE progress
  * stream. Jobs are deliberately ephemeral: the store keeps finished jobs for a
@@ -89,6 +91,7 @@ export function createJobStore(options: JobStoreOptions = {}): JobStore {
         events: [],
       };
       jobs.set(job.id, job);
+      logger.info({ event: "reverse_job", jobId: job.id }, "reverse job created");
       return job;
     },
 
@@ -120,6 +123,15 @@ export function createJobStore(options: JobStoreOptions = {}): JobStore {
       job.state = type === "done" ? "done" : "error";
       job.finishedAt = now();
       listeners.delete(id);
+      if (job.state === "done") {
+        logger.info({ event: "reverse_job", jobId: id }, "reverse job finished");
+      } else {
+        const detail =
+          payload && typeof payload === "object" && !Array.isArray(payload)
+            ? (payload as Record<string, unknown>)
+            : {};
+        logger.error({ event: "reverse_job", jobId: id, ...detail }, "reverse job failed");
+      }
     },
 
     get(id) {

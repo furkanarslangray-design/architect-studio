@@ -70,7 +70,7 @@ import {
 } from "./billing";
 import { gateMessage, paymentRequiredBody, type ToolName } from "./billing";
 import { assertNoEphemeralFallback, assertProductionReady, isProduction } from "./config";
-import { logger } from "./logger";
+import { flushLogger, logger } from "./logger";
 import {
   createMailerFromEnv,
   type MailMessage,
@@ -334,7 +334,7 @@ export function createServer(options: ServerOptions = {}) {
       onPhase: (phase: ReversePhase) => jobs.emit(job.id, phase),
     };
     void reverseQueue
-      .run(() => repoToStateCached(target, reverseOptions))
+      .run(() => repoToStateCached(target, reverseOptions), { jobId: job.id })
       .then((result) => {
         jobs.finish(job.id, "done", reversePayload(result));
         onDone?.();
@@ -353,8 +353,15 @@ export function createServer(options: ServerOptions = {}) {
 
   const server = createHttpServer(async (request, response) => {
     let locale = normalizeLocale(request.headers["accept-language"]);
+    let requestId = "";
+    let requestLog = logger;
     try {
       applySecurityHeaders(response);
+      /** One id per request; a retry that reuses it cannot double-bill. */
+      const requestHeader = request.headers["x-request-id"];
+      requestId = (Array.isArray(requestHeader) ? requestHeader[0] : requestHeader)?.trim() || randomUUID();
+      response.setHeader("x-request-id", requestId);
+      requestLog = logger.child({ requestId });
 
       const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
       const redirectTo = (location: string) => {
@@ -701,10 +708,6 @@ export function createServer(options: ServerOptions = {}) {
         }
         return projectStore.store.forUser(userId);
       };
-
-      /** One id per request; a retry that reuses it cannot double-bill. */
-      const header = request.headers["x-request-id"];
-      const requestId = (Array.isArray(header) ? header[0] : header)?.trim() || randomUUID();
 
       /**
        * The gate every metered route calls before doing work. Authentication has
@@ -1237,6 +1240,33 @@ export function createServer(options: ServerOptions = {}) {
       throw new HttpError(404, { key: "error.notFound", code: "not_found" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unexpected error";
+      const { SandboxUnavailableError } = await import("@architect-studio/sandbox");
+      let status = 500;
+      let code = "internal_error";
+      if (error instanceof OAuthError) {
+        status = error.status;
+        code = error.code;
+      } else if (error instanceof HttpError) {
+        status = error.status;
+        code = error.code;
+      } else if (error instanceof SandboxUnavailableError) {
+        status = 400;
+        code = "sandbox_unavailable";
+      } else if (message.startsWith("Invalid architecture state")) {
+        status = 400;
+        code = "invalid_state";
+      } else if (message.startsWith("LLM ")) {
+        status = 502;
+        code = "llm_failed";
+      } else if (message.startsWith("Unsupported ")) {
+        status = 400;
+        code = "unsupported_runtime";
+      }
+      // One structured line per failed request, tied to its request id.
+      const fields = { err: error, code, status };
+      if (status >= 500) requestLog.error(fields, "request failed");
+      else requestLog.warn(fields, "request failed");
+
       if (error instanceof OAuthError) {
         sendJson(response, error.status, error.toJSON(), error.headers);
         return;
@@ -1250,7 +1280,6 @@ export function createServer(options: ServerOptions = {}) {
         );
         return;
       }
-      const { SandboxUnavailableError } = await import("@architect-studio/sandbox");
       if (error instanceof SandboxUnavailableError) {
         sendJson(response, 400, {
           error: t(locale, "error.sandboxUnavailable", { detail: message }),
@@ -1290,6 +1319,7 @@ export function createServer(options: ServerOptions = {}) {
     else projectStore.store.close();
     void authStore?.close().catch(() => undefined);
     void billing?.close().catch(() => undefined);
+    void flushLogger().catch(() => undefined);
   });
   return server;
 }

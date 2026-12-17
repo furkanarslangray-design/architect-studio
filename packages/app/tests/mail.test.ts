@@ -202,7 +202,7 @@ describe("mail delivery in live mode", () => {
   });
 
   it("stops after two attempts and logs the template and code without personal data", async () => {
-    const logs: { template: string; code: string }[] = [];
+    const logs: { template: string; code: string; messageId: string }[] = [];
     const mail = createMailer({
       mode: "live",
       apiUrl: "https://mail.example.test/send",
@@ -221,7 +221,8 @@ describe("mail delivery in live mode", () => {
       data: dataFor("welcome"),
     });
     expect(result).toEqual({ ok: false, code: "network_error" });
-    expect(logs).toEqual([{ template: "welcome", code: "network_error" }]);
+    expect(logs).toEqual([expect.objectContaining({ template: "welcome", code: "network_error" })]);
+    expect(typeof logs[0].messageId).toBe("string");
     const logged = JSON.stringify(logs);
     expect(logged).not.toContain("ada@example.test");
     expect(logged).not.toContain("Ada");

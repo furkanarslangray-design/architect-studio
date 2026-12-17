@@ -35,7 +35,7 @@ describe("mail never carries a secret", () => {
   it("refuses a key, a session token, a digest or a bearer value before any request", async () => {
     for (const secret of Object.values(SECRETS)) {
       const calls: unknown[] = [];
-      const logs: { template: string; code: string }[] = [];
+      const logs: { template: string; code: string; messageId?: string }[] = [];
       const mail = createMailer({
         mode: "live",
         apiUrl: "https://mail.example.test/send",
@@ -57,7 +57,8 @@ describe("mail never carries a secret", () => {
 
       expect(result).toEqual({ ok: false, code: "secret_in_message" });
       expect(calls).toHaveLength(0);
-      expect(logs).toEqual([{ template: "welcome", code: "secret_in_message" }]);
+      expect(logs).toEqual([expect.objectContaining({ template: "welcome", code: "secret_in_message" })]);
+      expect(typeof logs[0].messageId).toBe("string");
       // The log itself must not repeat what it refused.
       expect(JSON.stringify(logs)).not.toContain(secret);
     }

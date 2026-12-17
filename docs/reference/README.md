@@ -73,6 +73,9 @@ the monthly quota and are spent only after it runs out: [`credits.md`](credits.m
 The seven transactional messages, which event sends each one, the `MAIL_*`
 settings and the capture file path: [`mail.md`](mail.md).
 
+Structured JSON logs, `LOG_LEVEL`, request ids, child loggers and secret
+redaction: [`logging.md`](logging.md).
+
 Status codes, shared body fields and the state-migration warnings:
 [README → HTTP API](../../README.md#http-api). OAuth discovery, `/token`,
 `/register` and the Polar webhook are documented in
@@ -144,4 +147,5 @@ set is enforced at boot — see
 | `POLAR_CHECKOUT_URL` | unset | Upgrade link in `402` responses |
 | `ARCHITECT_QUOTA_<PLAN>_<ACTION>` | built-in table | Overrides a monthly quota |
 | `SESSION_SECRET` | per-process random | Signs the session cookie; required in production |
+| `LOG_LEVEL` | `silent` in test, `debug` in development, `info` otherwise | Pino log level |
 | `ARCHITECT_ALLOW_EPHEMERAL_STATE` | unset | `1` allows memory-backed state in production |

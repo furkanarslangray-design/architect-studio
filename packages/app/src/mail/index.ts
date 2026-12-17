@@ -15,10 +15,13 @@
  * never an address, a name or a token.
  */
 
+import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import pRetry from "p-retry";
+
+import { logger } from "../logger";
 
 import {
   TEMPLATES,
@@ -57,6 +60,8 @@ export interface MailSender {
 export interface MailLogEntry {
   template: string;
   code: string;
+  /** Ties a delivery failure to the send call; never carries personal data. */
+  messageId: string;
 }
 
 export interface MailerOptions {
@@ -69,7 +74,7 @@ export interface MailerOptions {
   /** Where `capture` writes; default `<cwd>/.mail-out`. */
   captureDir?: string;
   now?: () => Date;
-  /** Defaults to `console.error`; a test injects its own recorder. */
+  /** Defaults to the process logger; a test injects its own recorder. */
   log?: (entry: MailLogEntry) => void;
 }
 
@@ -140,7 +145,10 @@ export function createMailer(options: MailerOptions): MailSender {
   const doFetch = options.fetch ?? fetch;
   const now = options.now ?? (() => new Date());
   const captureDir = options.captureDir ?? join(process.cwd(), ".mail-out");
-  const log = options.log ?? ((entry: MailLogEntry) => console.error("mail delivery failed", entry));
+  const log =
+    options.log ??
+    ((entry: MailLogEntry) =>
+      logger.error({ messageId: entry.messageId, template: entry.template, code: entry.code }, "mail delivery failed"));
 
   if (mode === "live") {
     const missing = ["apiUrl", "apiKey", "from"].filter(
@@ -151,7 +159,7 @@ export function createMailer(options: MailerOptions): MailSender {
     }
   }
 
-  async function capture(message: MailMessage, body: TemplateBody, at: Date): Promise<MailResult> {
+  async function capture(message: MailMessage, body: TemplateBody, at: Date, messageId: string): Promise<MailResult> {
     const file = `${stamp(at)}-${message.template}-${slug(body.subject)}.json`;
     try {
       await mkdir(captureDir, { recursive: true });
@@ -162,12 +170,12 @@ export function createMailer(options: MailerOptions): MailSender {
       );
       return { ok: true, id: file };
     } catch {
-      log({ template: message.template, code: "capture_write_failed" });
+      log({ template: message.template, code: "capture_write_failed", messageId });
       return { ok: false, code: "capture_write_failed" };
     }
   }
 
-  async function deliver(message: MailMessage, body: TemplateBody): Promise<MailResult> {
+  async function deliver(message: MailMessage, body: TemplateBody, messageId: string): Promise<MailResult> {
     let code: MailFailureCode = "network_error";
     let status: number | undefined;
 
@@ -208,7 +216,7 @@ export function createMailer(options: MailerOptions): MailSender {
       return { ok: true };
     } catch {
       // Template and code only: an address, a name or a token must never appear.
-      log({ template: message.template, code });
+      log({ template: message.template, code, messageId });
       return { ok: false, code, ...(status !== undefined ? { status } : {}) };
     }
   }
@@ -217,13 +225,14 @@ export function createMailer(options: MailerOptions): MailSender {
     mode,
 
     async send(message) {
+      const messageId = randomUUID();
       const body = renderTemplate(message.template, message.locale, message.data ?? {});
       if (carriesSecret([body.subject, body.text, ...Object.values(message.data ?? {})])) {
-        log({ template: message.template, code: "secret_in_message" });
+        log({ template: message.template, code: "secret_in_message", messageId });
         return { ok: false, code: "secret_in_message" };
       }
       const at = now();
-      return mode === "capture" ? capture(message, body, at) : deliver(message, body);
+      return mode === "capture" ? capture(message, body, at, messageId) : deliver(message, body, messageId);
     },
   };
 }

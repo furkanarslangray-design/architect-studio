@@ -7,6 +7,8 @@
  * `reverse_busy` instead of letting the backlog grow without limit.
  */
 
+import { logger } from "./logger";
+
 export type ReverseQueueCode = "reverse_busy" | "reverse_timeout";
 
 export class ReverseQueueError extends Error {
@@ -28,12 +30,17 @@ export interface ReverseQueueOptions {
   timeoutMs?: number;
 }
 
+export interface ReverseQueueRunMeta {
+  /** Ties queue timeouts to the reverse job they belong to. */
+  jobId?: string;
+}
+
 export interface ReverseQueue {
   readonly concurrency: number;
   readonly queueTimeoutMs: number;
   readonly timeoutMs: number;
   /** Resolves with the task result, or rejects with a `ReverseQueueError`. */
-  run<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T>;
+  run<T>(task: (signal: AbortSignal) => Promise<T>, meta?: ReverseQueueRunMeta): Promise<T>;
   /** Jobs holding a slot plus jobs waiting for one. */
   readonly size: number;
 }
@@ -51,7 +58,7 @@ export function createReverseQueue(options: ReverseQueueOptions = {}): ReverseQu
   let active = 0;
   const waiting: Waiter[] = [];
 
-  const acquire = (): Promise<void> =>
+  const acquire = (meta?: ReverseQueueRunMeta): Promise<void> =>
     new Promise<void>((grantSlot, failSlot) => {
       if (active < concurrency) {
         active += 1;
@@ -75,6 +82,10 @@ export function createReverseQueue(options: ReverseQueueOptions = {}): ReverseQu
         timer = setTimeout(() => {
           const index = waiting.indexOf(waiter);
           if (index >= 0) waiting.splice(index, 1);
+          logger.warn(
+            { code: "reverse_busy", jobId: meta?.jobId ?? null, queueTimeoutMs },
+            "reverse queue wait timed out",
+          );
           failSlot(
             new ReverseQueueError(
               "reverse_busy",
@@ -104,8 +115,8 @@ export function createReverseQueue(options: ReverseQueueOptions = {}): ReverseQu
     get size() {
       return active + waiting.length;
     },
-    async run<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T> {
-      await acquire();
+    async run<T>(task: (signal: AbortSignal) => Promise<T>, meta?: ReverseQueueRunMeta): Promise<T> {
+      await acquire(meta);
       const controller = new AbortController();
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -114,6 +125,10 @@ export function createReverseQueue(options: ReverseQueueOptions = {}): ReverseQu
         const expired = new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
             controller.abort();
+            logger.warn(
+              { code: "reverse_timeout", jobId: meta?.jobId ?? null, timeoutMs },
+              "reverse engineering timed out",
+            );
             reject(
               new ReverseQueueError(
                 "reverse_timeout",

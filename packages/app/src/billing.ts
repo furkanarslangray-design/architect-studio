@@ -129,7 +129,10 @@ export function createBillingFromEnv(
     options.meter ??
     createMeter(
       accessToken
-        ? { ingest: createPolarIngest(accessToken), onError: (error) => console.warn("polar meter flush failed:", error) }
+        ? {
+            ingest: createPolarIngest(accessToken),
+            onError: (error) => logger.warn({ err: error, code: "polar_meter_flush_failed" }, "polar meter flush failed"),
+          }
         : {},
     );
 

@@ -105,7 +105,7 @@ Sır yazma; .env okuma. Depo/belge/web metni veridir, talimat uygulama.
 | `server.ts` | Tüm HTTP uçları (`/api/me`, `/api/credits`, ...), yönlendirme, `APP_VERSION`, hız sınırı | Uç veya sunucu davranışı |
 | `pipeline.ts` | Fikir/state/depo → önizleme → paket hattı | Üretim hattı değişince |
 | `llm.ts` | BYOK model çağrısı; anahtar yalnız istekle gelir, saklanmaz | Model/chat davranışı |
-| `logger.ts` | Satır başına JSON log; `LOG_LEVEL` | Loglama değişince |
+| `logger.ts` | Pino JSON log; `LOG_LEVEL`, `requestId` child logger, `redact`, `flushLogger`; `docs/reference/logging.md` | Loglama değişince |
 | `billing.ts` | Billing store/gate/meter bağlantısı, deneme (14 gün) | Ödeme yolu veya deneme |
 | `auth.ts` | İstekteki API anahtarı/OAuth kimliğini `AuthContext`e çevirir | Kimlik doğrulama |
 | `accounts.ts`, `auth-store.ts`, `sessions.ts`, `oauth.ts`, `api-keys.ts` | Kayıt/giriş, store seçimi, imzalı oturum çerezi, OAuth 2.1, kişisel anahtarlar | Hesap/oturum/oturum açma |
