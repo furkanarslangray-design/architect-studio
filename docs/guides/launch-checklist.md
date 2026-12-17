@@ -1,0 +1,89 @@
+# Lansman Öncesi Kontrol Listesi
+
+Bu liste Architect Studio'nun canlı lansmanından önce kalan işleri sırayla toplar.
+Durum: 2026-12-17. Bir madde ancak doğrulandıktan sonra işaretlenir.
+
+## 1. Tamamlananlar (17 Aralık 2026)
+
+- [x] Yapılandırılmış log (pino, `requestId`, `x-request-id`, `redact`, `flush`, `LOG_LEVEL`)
+- [x] `npx archstudio` paketi ve CLI girişi
+- [x] CodeQL uyarıları giderildi, consistency/quality haftalık rutinlere bağlandı
+- [x] AGENTS.md harita güncelleme kuralı, README (logger + npx), "What Architect Studio solves" sayfası, 5 ADR
+- [x] Doküman turu: derin belgeler docs sitesinde, 57 sayfa
+
+## 2. Ürün gerçekten ayağa kalkıyor mu
+
+- [ ] Neon'da `architect_app` rolü ve uygulama veritabanı hazır
+- [ ] `DATABASE_URL` ile migration'lar uygulanabiliyor, `APP_DATABASE_URL` doğru rolle bağlanıyor
+- [ ] Render'da ilk açılış tamamlandı, `/api/health` 200 dönüyor
+- [ ] Prod ortam değişkenleri tam (`config.ts` zorunlu listesiyle karşılaştırıldı)
+- [ ] Cloudflare R2 paket yükleme ve indirme gerçek ortamda denendi
+- [ ] OAuth (GitHub) ile ilk giriş prodda yapıldı
+
+## 3. Uçtan uca akış
+
+- [ ] Kayıt, proje açma, fikir girme, tuvalde üretme ve paket indirme akışı canlıda baştan sona çalışıyor
+- [ ] Repo tarama (repo, state) canlı bir örnek depoyla çalışıyor
+- [ ] Tuvalin sunucudan geri okunması (yenileyince proje aynı geliyor) çalışıyor
+- [ ] Hata durumları kullanıcıya anlaşılır mesaj gösteriyor (402, 401, 429, 500)
+- [ ] Uçtan uca bu akışı doğrulayan tek bir E2E test ya da script var
+
+## 4. Güvenlik
+
+- [ ] S3 prompt injection main'de ve CI yeşil
+- [ ] S4 sandbox limitleri main'de ve CI yeşil
+- [ ] Sır taraması (gitleaks), Semgrep ve CodeQL main'de temiz
+- [ ] Dependabot PR'ları gözden geçirildi; güvenlik PR'ları yeşilse merge edildi
+- [ ] PR #28 (gizlilik metni) karara bağlandı
+- [ ] Rate limit ve kimlik doğrulama prodda bir kez elle denendi
+
+## 5. Gelir ve krediler
+
+- [ ] Ücretsiz katman limitleri (50/25/5) canlıda doğru uygulanıyor
+- [ ] Kredi defteri çalışıyor; kredi yükleme ve iade için panel ya da HTTP ucu kararı verildi
+- [ ] `CREDIT_COSTS` değerleri gözden geçirildi (şu an üç işlem de 1)
+- [ ] Sandbox kullanımının krediden düşülüp düşülmeyeceği karara bağlandı (şu an düşmüyor)
+- [ ] Polar açılacak mı kararı verildi; açılacaksa sandbox ile test kartıyla bir ödeme denendi
+- [ ] Ödeme sağlayıcısı açık değilse plan seçtirme ve ödeme ekranı doğru davranıyor
+
+## 6. Arayüz
+
+- [ ] Workspace listesi ekranı hazır
+- [ ] Plan ve kota ekranı hazır, kalan kota görünür
+- [ ] Ayarlar ekranı hazır (profil, API anahtarları, oturumlar)
+- [ ] Mobil görünüm elden geçirildi
+- [ ] Erişilebilirlik temel kontrolleri geçti (klavye, odak, etiketler, kontrast)
+
+## 7. Doküman ve hukuk
+
+- [ ] README, docs sitesi ve ADR'ler güncel; `check:links` yeşil
+- [ ] Docs sitesi canlıda yayında (GitHub Pages)
+- [ ] Hukuk metinleri kararı verildi: arşivde kalacak mı, lansmanda yayınlanacak mı
+- [ ] Yayınlanacaksa gizlilik, kullanım şartları ve KVKK/GDPR metinleri güncel ürünle uyumlu
+- [ ] Sürüm numarası ve CHANGELOG lansman sürümüne çekildi, etiket atıldı
+
+## 8. Operasyon ve gözlem
+
+- [ ] Hata izleme (logların ötesinde) kuruldu ve prodda olay üretiyor
+- [ ] Yedekleme ve geri yükleme bir kez denendi (veritabanı ve R2)
+- [ ] Sağlık kontrolü ve temel uyarılar (health düştü, 5xx arttı) kuruldu
+- [ ] Rollback adımı yazılı: son çalışan sürüme nasıl dönülür
+- [ ] Destek kanalı (`SUPPORT.md` ve e-posta) lansmana hazır
+
+## 9. Lansman günü
+
+- [ ] `main` yeşil, lansman commit'i ve etiketi uzakta
+- [ ] Prod deploy edildi ve sürüm doğrulandı
+- [ ] Duman testi: kayıt, giriş, bir üretim, bir indirme
+- [ ] Docs sitesi ve README lansman sürümünü gösteriyor
+- [ ] Duyuru metni ve ilk kullanıcı yönlendirmesi hazır
+
+## Açık kararlar
+
+| Karar | Durum | Not |
+|---|---|---|
+| Polar açılacak mı | bekliyor | Kapalıysa lansman ücretsiz katmanla yapılır |
+| Sandbox krediden düşülecek mi | bekliyor | Şu an düşmüyor |
+| Kredi yükleme ve iade ucu | bekliyor | Panel mi, HTTP ucu mu |
+| Hukuk metinleri yayınlanacak mı | bekliyor | Şu an `archive/legal/` altında |
+| PR #28 | bekliyor | Gizlilik metninden kişisel veri satırını kaldırıyor |
