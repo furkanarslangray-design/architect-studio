@@ -160,7 +160,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `docs/operations/` | Dağıtım, migration, yedek, sağlık, test, CI/CD | Operasyon/CI işlerinde |
 | `docs/security/` | Tehdit modeli, gizlilik, sır yönetimi, release build | Güvenlik işlerinde |
 | `docs/clients/` | Claude Code/Desktop, Cursor, VS Code MCP kurulumu | İstemci bağlantısı |
-| `docs/plan/` | Batch planları, ilerleme, yol haritası, devir özeti, bilinen konular | Plan/tarihçe |
+| `docs/plan/` | Batch planları, ilerleme, yol haritası, devir özeti, bilinen konular, kapatılan eski dallar (`retired-wip.md`) | Plan/tarihçe |
 | `docs/superpowers/` | Tarihsel tasarım plan ve spesifikasyonları | Yalnız geçmiş bağlam |
 | `docs/reports/` | `consistency-check` ve `quality-check` tam tarama raporları | Denetim sonucunu okurken |
 | `docs/adr/` | Mimari karar kayıtları (`0001`–`0005`) ve indeks | Karar gerekçesi ararken |
