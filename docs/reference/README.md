@@ -31,7 +31,9 @@ on a loopback server and fails if the router stops serving it
 | POST | `/api/projects` | `201 { project }` |
 | GET | `/api/projects/{id}` | Project, revisions, package count |
 | GET | `/api/projects/{id}/revisions` | Revision history |
-| POST | `/api/projects/{id}/revisions` | `201 { revision }` |
+| POST | `/api/projects/{id}/revisions` | `201 { revision, droppedEdges? }` |
+| GET | `/api/projects/{id}/canvas` | Current canvas state, latest version id, revisions and package count |
+| PUT | `/api/projects/{id}/canvas` | `201 { revision, version, revisionId, droppedEdges? }`; stale `version` → `409 version_conflict` with the current state |
 | POST | `/api/projects/{id}/restore/{revisionId}` | Restored revision |
 | POST | `/api/sandbox` | Sandbox verification result |
 | GET | `/api/me` | `{ user, trial, quotas }` for the caller |

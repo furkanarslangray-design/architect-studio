@@ -1015,11 +1015,13 @@ the code, the README is wrong — fix the README in the same change.
   future use and are not published. Quotas are monthly counters per plan
   (`packages/billing/src/plans.ts`); the credit ledger and `/api/credits` balance endpoint
   exist alongside them. A plan at its limit answers `402` with the upgrade path in the body.
-- **Canvas state is local for now.** `packages/app/src/canvas-page.ts` holds the HTML, CSS
+- **Canvas state is server-backed.** `packages/app/src/canvas-page.ts` holds the HTML, CSS
   and script as a string, served by `sendHtml`. There is no React project, no bundler step
   and no client-side router: each path (`/canvas`, `/workspace/{id}`) reloads the same
-  document, and the canvas state currently lives in `localStorage`; reading it back from the
-  server is the target.
+  document. Edits are saved with `PUT /api/projects/{id}/canvas` as separate restorable
+  revisions; the page loads the latest state on open, `localStorage` is only a fallback when
+  the server has no state yet, and a stale `version` answers `409 version_conflict` so two
+  open tabs cannot silently overwrite each other.
 - **Prompt injection and sandboxing have explicit bounds.** S3 wraps untrusted repository
   content in `<untrusted_repo_content>` and validates every model reply with Zod schemas.
   S4 limits container sandboxes to 512 MB memory, 0.5 CPU, 64 PIDs, no network, a read-only

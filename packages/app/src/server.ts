@@ -55,7 +55,7 @@ import { isSearchProvider, type WebSearchResult } from "./web-search";
 import { isLoopbackHost, resolveListenHost } from "./listen-host";
 import { parseReverseRoots, resolveReversePath, ReversePathError } from "./reverse-guard";
 import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
-import { ENDPOINTS } from "./contract";
+import { ENDPOINTS, canvasSaveRequestSchema } from "./contract";
 import { CANVAS_PAGE } from "./canvas-page";
 import { PASSWORD_MIN_LENGTH, createAccountService, type AccountService } from "./accounts";
 import { createApiKeyRegistry } from "./api-keys";
@@ -95,6 +95,19 @@ type BuiltPackage = PackageResult & {
 /** Adds `stateWarnings` to a JSON body only when a migration produced notes. */
 function withStateWarnings(warnings: string[] | undefined) {
   return warnings && warnings.length > 0 ? { stateWarnings: warnings } : {};
+}
+
+/**
+ * Canvas saves keep the graph consistent: an edge that points at a missing node
+ * (for example after a node is deleted) or loops back to itself is dropped.
+ */
+function sanitizeCanvasState(state: ArchState): { state: ArchState; droppedEdges: number } {
+  const nodeIds = new Set(state.nodes.map((node) => node.id));
+  const edges = state.edges.filter(
+    (edge) => edge.from !== edge.to && nodeIds.has(edge.from) && nodeIds.has(edge.to),
+  );
+  if (edges.length === state.edges.length) return { state, droppedEdges: 0 };
+  return { state: { ...state, edges }, droppedEdges: state.edges.length - edges.length };
 }
 
 function researchOf(result: BuiltPackage | PipelineResult) {
@@ -935,7 +948,7 @@ export function createServer(options: ServerOptions = {}) {
           return;
         }
 
-        const match = /^\/api\/projects\/([^/]+)(?:\/(revisions|restore)\/?([^/]*))?$/.exec(pathname);
+        const match = /^\/api\/projects\/([^/]+)(?:\/(revisions|restore|canvas)\/?([^/]*))?$/.exec(pathname);
         if (!match) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         const projectId = decodeURIComponent(match[1]);
         const section = match[2];
@@ -974,14 +987,81 @@ export function createServer(options: ServerOptions = {}) {
             const detail = issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "schema error";
             throw new HttpError(400, { key: "error.invalidState", vars: { detail }, code: "invalid_state" });
           }
+          const sanitized = sanitizeCanvasState(parsed.data);
           const revision = await projects.addRevision(projectId, {
-            state: parsed.data,
+            state: sanitized.state,
             message: typeof body.message === "string" ? body.message.slice(0, 500) : "",
             source:
               typeof body.source === "string" && body.source.length > 0 ? body.source.slice(0, 40) : "manual",
           });
           if (!revision) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
-          sendJson(response, 201, { revision, ...withStateWarnings(parsed.warnings) });
+          sendJson(response, 201, {
+            revision,
+            ...(sanitized.droppedEdges > 0 ? { droppedEdges: sanitized.droppedEdges } : {}),
+            ...withStateWarnings(parsed.warnings),
+          });
+          return;
+        }
+
+        if (section === "canvas" && request.method === "GET") {
+          const revisions = await projects.listRevisions(projectId);
+          const latestSummary = revisions[0];
+          const latest = latestSummary ? await projects.getRevision(projectId, latestSummary.id) : undefined;
+          sendJson(response, 200, {
+            project,
+            version: latestSummary?.id ?? null,
+            revisionId: latestSummary?.id ?? null,
+            state: latest?.state ?? null,
+            revisions,
+            packages: await projects.countPackages(projectId),
+          });
+          return;
+        }
+
+        if (section === "canvas" && request.method === "PUT") {
+          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          const body = await readJsonBody(request);
+          const requestBody = canvasSaveRequestSchema.safeParse(body);
+          if (!requestBody.success) {
+            const issue = requestBody.error.issues[0];
+            const detail = issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "schema error";
+            throw new HttpError(400, { message: `Invalid canvas body: ${detail}`, code: "invalid_request" });
+          }
+          const revisions = await projects.listRevisions(projectId);
+          const currentVersion = revisions[0]?.id ?? null;
+          if (requestBody.data.version !== currentVersion) {
+            const currentRevision = currentVersion
+              ? await projects.getRevision(projectId, currentVersion)
+              : undefined;
+            sendJson(response, 409, {
+              error: "The canvas changed in another tab. Reload the latest version before saving.",
+              code: "version_conflict",
+              currentVersion,
+              currentRevisionId: currentVersion,
+              currentState: currentRevision?.state ?? null,
+            });
+            return;
+          }
+          const parsed = safeParseStateReport(requestBody.data.state);
+          if (!parsed.success) {
+            const issue = parsed.error.issues[0];
+            const detail = issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "schema error";
+            throw new HttpError(400, { key: "error.invalidState", vars: { detail }, code: "invalid_state" });
+          }
+          const sanitized = sanitizeCanvasState(parsed.data);
+          const revision = await projects.addRevision(projectId, {
+            state: sanitized.state,
+            message: requestBody.data.message ?? "Tuvalden kaydedildi",
+            source: requestBody.data.source ?? "canvas",
+          });
+          if (!revision) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+          sendJson(response, 201, {
+            revision,
+            version: revision.id,
+            revisionId: revision.id,
+            ...(sanitized.droppedEdges > 0 ? { droppedEdges: sanitized.droppedEdges } : {}),
+            ...withStateWarnings(parsed.warnings),
+          });
           return;
         }
 

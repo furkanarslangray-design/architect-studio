@@ -115,7 +115,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `reverse-queue.ts`, `reverse-guard.ts` | Sınırlı FIFO eşzamanlılık; `REVERSE_ROOTS` yol koruması | Tersine mühendislik sınırları |
 | `mcp-http.ts` | `/mcp` üzerinden durumsuz Streamable HTTP taşıması | MCP HTTP uç noktası |
 | `config.ts`, `listen-host.ts` | Üretim zorunlu env denetimi; loopback/HOST politikası | Production/env güvenliği |
-| `contract.ts`, `store.ts`, `canvas-page.ts` | Uç sözleşmesi ve şemalar; proje/revizyon deposu; tek HTML tuval sayfası | API sözleşmesi, proje kaydı, tuval |
+| `contract.ts`, `store.ts`, `canvas-page.ts` | Uç sözleşmesi ve şemalar; proje/revizyon deposu; tek HTML tuval sayfası; tuval `GET/PUT /api/projects/{id}/canvas` revizyon + `version` çakışması | API sözleşmesi, proje kaydı, tuval |
 | `chat.ts`, `mail/index.ts` | Sohbetle mimari düzenleme; işlemsel e-posta gönderimi | Sohbet veya mail işlerinde |
 | `cli.ts`, `main.ts`, `doctor.ts`, `init.ts`, `eval*.ts` | CLI komutları, release girişi, doctor/init, eval | CLI/eval işlerinde |
 ### `packages/billing/src/` ve `packages/db`

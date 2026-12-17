@@ -8,7 +8,7 @@ olmayan bir şey burada "uç yok" diye yazılır, uydurulmaz.
 **Durum (2.7.0).** Tuval ve üretim akışı geldi. `packages/web` yok: `/canvas`, `/workspace`,
 `/workspace/{id}` ve `/workspace/{id}/uret` yollarını `packages/app/src/canvas-page.ts` içindeki
 tek sayfa sunar (`sendHtml`). Sayfa React ya da paketleyici kullanmaz; her yol aynı belgeyi
-yükler ve tuval durumu `localStorage`'da durur. Giriş (§6.1), plan ve kota (§6.7) ile ayarlar
+yükler ve tuval durumu sunucudaki revizyonlardan okunup oraya kaydedilir. Giriş (§6.1), plan ve kota (§6.7) ile ayarlar
 (§6.8) ekranları henüz yoktur: uçları çalışır, ekranı yoktur. Palet (§6.4) ve inspector (§6.5)
 tuvalin panelidir, ayrı bir yol değildir. Sürüm notu: [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -209,20 +209,30 @@ ve `Retry-After` (saniye). Oturum çereziyle yapılan her yazma `X-CSRF-Token` b
 
 | Eylem | Uç | Gövde | Yanıt |
 | --- | --- | --- | --- |
-| Aç / yenile | `GET /api/projects/{id}` | — | `{project, revisions, packages}` |
+| Aç / yenile | `GET /api/projects/{id}/canvas` | — | `200 {project, version, revisionId, state, revisions, packages}`; `state` boşsa `null`, `version` son revizyon id'si ya da `null` |
 | Mimariyi değiştir | `POST /api/chat` | `state`, `message`, `locale`, `demo?`, `apiKey?`, `baseUrl?`, `model?` | `200` `previewResponseSchema` + `chat: {reply, changes, source, intent, notes}` |
-| Kaydet | `POST /api/projects/{id}/revisions` | `state`, `message?` (≤ 500 karakter), `source?` (≤ 40 karakter, varsayılan `manual`) | `201 {revision, stateWarnings?}` |
+| Kaydet | `PUT /api/projects/{id}/canvas` | `state`, `version` (okunan son sürüm; ilk kayıtta `null`), `message?` (≤ 500 karakter), `source?` (≤ 40 karakter, varsayılan `canvas`) | `201 {revision, version, revisionId, stateWarnings?, droppedEdges?}` |
 | Geri dön | `POST /api/projects/{id}/restore/{revisionId}` | — | `201 {revision, restoredFrom}` |
 
-`POST /api/chat` yanıtındaki `state` yeni mimaridir; tuval onu çizer. `chat.changes` her değişikliği
-`{type: node|edge|entity|field, action: added|removed|updated, target, detail}` olarak verir ve sağ
-altta toast olarak gösterilir. `chat.source` `deterministic` ya da `llm`'dir.
+`PUT /api/projects/{id}/canvas` her kaydı ayrı bir revizyon olarak saklar; eski bir revizyona
+`POST /api/projects/{id}/restore/{revisionId}` ile dönmek yeni bir revizyon üretir ve `GET` bundan
+sonra dönen durumu verir. `version` istemcinin en son okuduğu revizyon kimliğidir.
 
+- **İki sekme çakışması:** iki sekme de aynı `version` ile açılır. İlk sekme kaydeder ve yeni
+  `version` alır. İkinci sekme eski `version` ile kaydetmeye çalışırsa `409 version_conflict`
+  gövdesi `{error, code, currentVersion, currentRevisionId, currentState}` döner; tuval
+  kazanan durumu ezmez, kullanıcıya son sürümü yüklemesini söyler. Yeniden `GET` yapan sekme
+  yeni `version` ile kaydedebilir.
+- **Düğüm silme tutarlılığı:** `state` içindeki düğüm listesinde olmayan düğüme bağlı kenarlar
+  ve `from === to` döngüleri sunucuda kayıt sırasında atılır; yanıt `droppedEdges` sayısını verir.
+  `POST /api/projects/{id}/revisions` da aynı temizliği uygular.
 - Mimari modeli `archStateSchema`'dır: `version`, `nodes[{id, kind, name, props}]`,
   `edges[{id, from, to, protocol}]`, `decisions[]`, `entities[]`. `kind` beş değerden biridir ve
   `protocol` `http`, `grpc`, `event` ya da `sql` olur. Tuval yalnızca `nodes` ve `edges` çizer;
   `entities` ve `decisions` inspector'ın alt sekmelerinde listelenir.
-- `400 invalid_state` şema hatası, `400 empty_message` boş komut, `402 payment_required` kota.
+- `400 invalid_request` eksik/hatalı `version` gövdesi, `400 invalid_state` şema hatası,
+  `401 unauthorized`, `403 forbidden` başka hesabın projesi, `404 not_found`, `400 empty_message`
+  boş komut, `402 payment_required` kota, `409 version_conflict` eski sürüm.
 - `stateWarnings` bir uyarı bandıdır, hata değildir: eski sürümden taşınan state uyarıyla açılır.
 
 ### 6.4 Düğüm paleti — `/workspace/:id/palet`
@@ -233,13 +243,14 @@ Paletin kendi HTTP ucu yoktur. Yeni düğüm iki yoldan eklenir:
    diyene kadar hiçbir istek gitmez.
 2. Komutla: kullanıcı metin yazarsa `POST /api/chat` çağrılır (gövde ve yanıt §6.3 ile aynıdır).
 
-Ekranın tek ağ işi, açılışta `GET /api/projects/{id}` ile mevcut `state`'i doğrulamaktır.
+Ekranın tek ağ işi, açılışta `GET /api/projects/{id}/canvas` ile mevcut `state`'i doğrulamaktır.
 
 ### 6.5 Inspector — `/workspace/:id/dugum/:nodeId`
 
-Sunucuda düğüm bazlı uç yoktur. Alanlar açılışta `GET /api/projects/{id}` yanıtındaki `state`'ten
-doldurulur. Değişiklik yerelde tutulur; `Kaydet` `POST /api/projects/{id}/revisions` çağırır ve
-`source: "manual"` gönderir. Bağlantı ekleme ve silme de aynı revizyon isteğiyle kaydedilir.
+Sunucuda düğüm bazlı uç yoktur. Alanlar açılışta `GET /api/projects/{id}/canvas` yanıtındaki
+`state`'ten doldurulur. Değişiklik yerelde tutulur; `Kaydet` `PUT /api/projects/{id}/canvas`
+çağırır, `version` ve `source: "canvas"` gönderir. Bağlantı ekleme, çıkarma ve düğüm silme de aynı
+revizyon isteğiyle kaydedilir; silinen düğüme bağlı kenarlar istemcide ve sunucuda temizlenir.
 
 ### 6.6 Üretim / çalıştırma akışı — `/workspace/:id/uret`
 

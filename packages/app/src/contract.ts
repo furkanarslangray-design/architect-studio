@@ -406,6 +406,39 @@ export const revisionResponseSchema = z.object({
   restoredFrom: z.string().min(1).optional(),
 });
 
+/** `PUT /api/projects/{id}/canvas`: optimistic concurrency uses the last revision id. */
+export const canvasSaveRequestSchema = z.object({
+  state: z.unknown(),
+  version: z.string().min(1).nullable(),
+  message: z.string().max(500).optional(),
+  source: z.string().min(1).max(40).optional(),
+});
+
+export const canvasResponseSchema = z.object({
+  project: projectSchema,
+  version: z.string().min(1).nullable(),
+  revisionId: z.string().min(1).nullable(),
+  state: archStateSchema.nullable(),
+  revisions: z.array(revisionSummarySchema),
+  packages: z.number().int().nonnegative(),
+});
+
+export const canvasSaveResponseSchema = z.object({
+  revision: revisionSchema,
+  version: z.string().min(1),
+  revisionId: z.string().min(1),
+  stateWarnings: z.array(z.string().min(1)).min(1).optional(),
+  droppedEdges: z.number().int().nonnegative().optional(),
+});
+
+export const versionConflictSchema = z.object({
+  error: z.string().min(1),
+  code: z.literal("version_conflict"),
+  currentVersion: z.string().min(1).nullable(),
+  currentRevisionId: z.string().min(1).nullable(),
+  currentState: archStateSchema.nullable(),
+});
+
 export const reverseJobCreatedSchema = z
   .object({ jobId: z.string().min(1), status: z.string().min(1), events: z.string().min(1) })
   .passthrough();

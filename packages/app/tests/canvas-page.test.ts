@@ -64,7 +64,7 @@ describe("canvas page route", () => {
       expect(CANVAS_PAGE).not.toContain(`data-kind="${kind}"`);
     }
     // Every action talks to a real route.
-    expect(CANVAS_PAGE).toContain('"/api/projects/" + encodeURIComponent(projectId) + "/revisions"');
+    expect(CANVAS_PAGE).toContain('"/api/projects/" + encodeURIComponent(projectId) + "/canvas"');
     expect(CANVAS_PAGE).toContain('"/api/preview"');
     expect(CANVAS_PAGE).toContain('"/api/generate"');
     expect(CANVAS_PAGE).toContain('"/api/sandbox"');
@@ -151,6 +151,21 @@ function renderCanvas(
         project: { id: "p1", name: "Demo", createdAt: "2026-12-14T00:00:00.000Z", revisionCount: 0 },
         revisions: [],
         packages: 0,
+      }),
+    "GET /api/projects/p1/canvas": () =>
+      response(200, {
+        project: { id: "p1", name: "Demo", createdAt: "2026-12-14T00:00:00.000Z", revisionCount: 0 },
+        version: null,
+        revisionId: null,
+        state: null,
+        revisions: [],
+        packages: 0,
+      }),
+    "PUT /api/projects/p1/canvas": () =>
+      response(201, {
+        revision: { id: "r1", projectId: "p1", message: "", source: "canvas", createdAt: "2026-12-14T00:00:00.000Z", state: PREVIEW_BODY.state },
+        version: "r1",
+        revisionId: "r1",
       }),
     "GET /api/me": () =>
       response(200, {
@@ -281,7 +296,7 @@ describe("canvas behaviour", () => {
     dom.window.close();
   });
 
-  it("saves through POST /api/projects/{id}/revisions with the canvas state", async () => {
+  it("saves through PUT /api/projects/{id}/canvas with the version and canvas state", async () => {
     const { dom, calls } = renderCanvas();
     const { window } = dom;
     await wait();
@@ -298,13 +313,40 @@ describe("canvas behaviour", () => {
     save.click();
     await wait();
 
-    const posted = calls.find((call) => call.method === "POST" && call.url.includes("/revisions"));
-    expect(posted?.url).toBe("/api/projects/p1/revisions");
-    const body = posted?.body as { state: { nodes: unknown[]; edges: unknown[] }; source: string };
+    const posted = calls.find((call) => call.method === "PUT" && call.url.includes("/canvas"));
+    expect(posted?.url).toBe("/api/projects/p1/canvas");
+    const body = posted?.body as { state: { nodes: unknown[]; edges: unknown[] }; source: string; version: string | null };
     expect(body.state.nodes).toHaveLength(2);
     expect(body.state.edges).toHaveLength(1);
     expect(body.source).toBe("canvas");
+    expect(body.version).toBeNull();
     expect(window.document.getElementById("save-state")?.textContent).toBe("kaydedildi");
+    dom.window.close();
+  });
+
+  it("shows a 409 conflict banner when another tab saved first", async () => {
+    const { dom, calls } = renderCanvas({
+      routes: {
+        "PUT /api/projects/p1/canvas": () =>
+          response(409, {
+            error: "The canvas changed in another tab.",
+            code: "version_conflict",
+            currentVersion: "r2",
+            currentRevisionId: "r2",
+            currentState: null,
+          }),
+      },
+    });
+    const { window } = dom;
+    await wait();
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    (window.document.getElementById("save") as HTMLButtonElement).click();
+    await wait();
+
+    expect(calls.some((call) => call.method === "PUT" && call.url === "/api/projects/p1/canvas")).toBe(true);
+    expect(window.document.getElementById("banner")?.hidden).toBe(false);
+    expect(window.document.getElementById("banner-code")?.textContent).toBe("version_conflict");
+    expect(window.document.getElementById("save-state")?.textContent).toBe("kaydedilemedi");
     dom.window.close();
   });
 

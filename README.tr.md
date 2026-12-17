@@ -917,10 +917,13 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
   altında arşivdedir ve yayında değildir. Kotalar plan başına aylık sayaçtır
   (`packages/billing/src/plans.ts`); kredi defteri ve `/api/credits` bakiye ucu bunların
   yanında vardır. Hakkı dolan plan, gövdesinde yükseltme yolu olan `402` döner.
-- **Tuval durumu şu an yereldir.** `packages/app/src/canvas-page.ts` HTML, CSS ve betiği bir
+- **Tuval durumu sunucuda saklanır.** `packages/app/src/canvas-page.ts` HTML, CSS ve betiği bir
   dizede tutar ve `sendHtml` ile sunar. React projesi, paketleyici adımı ve istemci
-  yönlendiricisi yoktur: her yol (`/canvas`, `/workspace/{id}`) aynı belgeyi yükler, tuval
-  durumu şu an `localStorage`'da durur; sunucudan geri okuma hedeftir.
+  yönlendiricisi yoktur: her yol (`/canvas`, `/workspace/{id}`) aynı belgeyi yükler. Her
+  düzenleme `PUT /api/projects/{id}/canvas` ile geri alınabilir ayrı bir revizyon olarak
+  kaydedilir; sayfa açılışta son durumu sunucudan okur, `localStorage` yalnız sunucuda state
+  yoksa yedektir ve eski `version` ile kayıt `409 version_conflict` döner. Böylece iki açık
+  sekme birbirinin değişikliğini sessizce ezmez.
 - **Prompt injection ve sandbox sınırları açıkça sınırlıdır.** S3, güvenilmeyen depo
   içeriğini `<untrusted_repo_content>` bloğuna sarar ve her model cevabını Zod şemalarıyla
   doğrular. S4, container sandbox'larını 512 MB bellek, 0.5 CPU, 64 PID, ağ yok, salt okunur

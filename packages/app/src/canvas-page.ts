@@ -423,6 +423,8 @@ export const CANVAS_PAGE = `<!doctype html>
   var saveState = "kaydedilmedi";
   var reason = "";
   var revisionCount = 0;
+  // Latest server revision id; sent back on save so a second tab gets 409.
+  var version = null;
   var view = "canvas";
   var zipBlob = null;
   var zipName = "agent-package.zip";
@@ -520,6 +522,7 @@ export const CANVAS_PAGE = `<!doctype html>
     if (result.status === 503) text = "Uç şu an kapalı. " + text;
     if (result.status === 401) text = "Bu sunucu oturum istiyor. " + text;
     if (result.status === 400) text = "Gövde sunucuya uymadı. " + text;
+    if (result.status === 409) text = "Bu tuval başka bir sekmede değişti. Önce son sürümü yükle. " + text;
     return { text: text, code: code };
   }
 
@@ -743,7 +746,7 @@ export const CANVAS_PAGE = `<!doctype html>
       version: 1,
       nodes: nodes,
       edges: (input.edges || []).filter(function (edge) {
-        return ids.indexOf(edge.from) !== -1 && ids.indexOf(edge.to) !== -1;
+        return edge.from !== edge.to && ids.indexOf(edge.from) !== -1 && ids.indexOf(edge.to) !== -1;
       }),
       decisions: input.decisions || [],
       entities: input.entities || []
@@ -893,8 +896,9 @@ export const CANVAS_PAGE = `<!doctype html>
     saving = true;
     renderStatus();
     updateSaveButton();
-    request("POST", "/api/projects/" + encodeURIComponent(projectId) + "/revisions", {
+    request("PUT", "/api/projects/" + encodeURIComponent(projectId) + "/canvas", {
       state: state,
+      version: version,
       message: "Tuvalden kaydedildi",
       source: "canvas",
     }).then(function (result) {
@@ -902,10 +906,15 @@ export const CANVAS_PAGE = `<!doctype html>
       if (!result.ok) {
         var described = describe(result);
         saveState = "kaydedilemedi";
-        showBanner(bannerText, described.text, bannerCode, described.code, "danger");
+        if (result.status === 409 && result.data && typeof result.data.error === "string") {
+          showBanner(bannerText, "Bu tuval başka bir sekmede değişti. En son sürümü görmek için sayfayı yenile. " + result.data.error, bannerCode, described.code, "danger");
+        } else {
+          showBanner(bannerText, described.text, bannerCode, described.code, "danger");
+        }
         render();
         return;
       }
+      version = result.data.version || result.data.revisionId || version;
       saveState = "kaydedildi";
       revisionCount += 1;
       clearBanner();
@@ -1267,19 +1276,30 @@ export const CANVAS_PAGE = `<!doctype html>
       projectId = project.id;
       projectName = project.name || "";
       workspaceName.textContent = projectName;
-      return request("GET", "/api/projects/" + encodeURIComponent(projectId)).then(function (detail) {
+      return request("GET", "/api/projects/" + encodeURIComponent(projectId) + "/canvas").then(function (detail) {
         if (detail.ok && detail.data.project) {
           projectName = detail.data.project.name;
           workspaceName.textContent = projectName + " · " + (detail.data.revisions ? detail.data.revisions.length : 0) + " revizyon";
           revisionCount = detail.data.revisions ? detail.data.revisions.length : 0;
+          version = detail.data.version || detail.data.revisionId || null;
+          var serverState = normalizeState(detail.data.state);
+          if (serverState) {
+            state = serverState;
+            saveState = "kaydedildi";
+          } else {
+            var cached = normalizeState(loadLocal());
+            if (cached) state = cached;
+          }
+        } else if (!detail.ok) {
+          var failure = describe(detail);
+          showBanner(bannerText, failure.text, bannerCode, failure.code, "danger");
+        } else {
+          var cachedFallback = normalizeState(loadLocal());
+          if (cachedFallback) state = cachedFallback;
         }
         return request("GET", "/api/me").then(function (me) {
           if (me.ok && me.data && me.data.csrfToken) csrf = me.data.csrfToken;
         }).catch(function () { return null; });
-      }).then(function () {
-        var cached = normalizeState(loadLocal());
-        if (cached) state = cached;
-        else if (revisionCount > 0) showBanner(bannerText, "Sunucuda " + revisionCount + " revizyon var. Durumu okuyan bir uç yok; tuval yerel kopyadan açıldı.", bannerCode, "state_not_readable", "");
       });
     }).catch(function () {
       showBanner(bannerText, "Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", bannerCode, "network_error", "danger");
