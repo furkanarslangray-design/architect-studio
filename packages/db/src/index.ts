@@ -36,6 +36,7 @@ export type {
   CreateAccountResult,
   PostgresAuthStoreOptions,
   SessionRecord,
+  UpdateAccountResult,
 } from "./auth-store";
 export {
   PASSWORD_MAX_LENGTH,

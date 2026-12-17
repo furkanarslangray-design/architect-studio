@@ -338,18 +338,29 @@ Plan başına aylık kota (`DEFAULT_QUOTAS`, `GET /api/me` aynı sayıları dön
 
 | Uç | Gövde | Yanıt |
 | --- | --- | --- |
+| `GET /api/settings/profile` | — | `200 {profile: {id, name, email, plan}}` |
+| `PATCH /api/settings/profile` | `name?` (1–80 karakter veya `null`), `email?` | `200 {profile}`; `400 invalid_profile` / `invalid_email`, `404 not_found`, `409 email_taken` |
 | `GET /api/keys` | — | `200 {keys: [{id, name, prefix, createdAt, lastUsedAt, revokedAt}]}` |
-| `POST /api/keys` | `name` | `201 {token, key}` |
+| `POST /api/keys` | `name?` (≤ 80 karakter) | `201 {token, key}`; `400 invalid_request` |
 | `DELETE /api/keys/{id}` | — | `200 {revoked: true}`; `404 not_found` |
+| `GET /api/settings/sessions` | — | `200 {sessions: [{id, createdAt, expiresAt, revokedAt, current}]}` |
+| `DELETE /api/settings/sessions/{id}` | — | `200 {revoked: true, sessionId}`; `404 not_found`; geçerli oturumsa çerezi siler |
+| `POST /api/settings/sessions/revoke-others` | — | `200 {revoked: count}`; geçerli oturum dışındaki etkin oturumları kapatır |
 | `GET /api/i18n?locale=tr` | — | `200 {locale, defaultLocale, locales[], messages}` |
 | `GET /api/me` | — | hesap, plan, `csrfToken` |
 | `POST /api/auth/logout` | — | oturumu kapatır |
 
-- `token` (`arch_live_…`) yalnızca bu tek yanıtta görünür. Dialog içinde bir kez gösterilir, kopyalama
-  düğmesi ve "bir daha gösterilmez" uyarısı vardır.
-- Liste satırı `prefix` + `…` gösterir, tam anahtarı asla. `revokedAt` doluysa satır "iptal edildi"
-  olur ve silme düğmesi gizlenir.
-- Bu üç anahtar ucu `contract.ts` içindeki `ENDPOINTS` listesinde yoktur; kapsam P0.8'de tamamlanır.
+- Profil yalnız oturum açmış hesabın kendi kaydıdır; e-posta küçük harfe çevrilir, başka hesabın
+  adresini almak `409 email_taken` döner. Hesabı olmayan yerel kullanıcıda `GET` alanları `null`
+  verir, `PATCH` `404 not_found` döner. Şifre ve oturum belirteci yanıta hiç girmez.
+- `token` (`arch_live_…`) yalnızca oluşturma yanıtında bir kez görünür. Dialog içinde kopyalama
+  düğmesi ve "bir daha gösterilmez" uyarısı vardır; sunucu yalnızca hash saklar.
+- Liste satırı `prefix` + `…` gösterir, tam anahtarı asla; yanıtlarda `tokenHash` bulunmaz.
+  `revokedAt` doluysa satır "iptal edildi" olur ve silme düğmesi gizlenir. Başka hesabın anahtarı
+  için silme `404 not_found` döner.
+- Oturum listesi `tokenHash` içermez; `current: true` isteği yapan çerez oturumunu gösterir.
+  Başka hesabın oturumunu silmek `404 not_found` döner. `revoke-others` geçerli oturumu bırakır,
+  diğer etkin oturumları kapatır ve kapatılan sayısını verir.
 - Dil değişimi `GET /api/i18n` kataloğunu tazeler ve `<html lang>` değerini günceller.
 
 ## 7. Boş, yükleme ve hata durumları
@@ -362,7 +373,7 @@ Plan başına aylık kota (`DEFAULT_QUOTAS`, `GET /api/me` aynı sayıları dön
 | Inspector | "Düğüm seçilmedi" | Alanlar iskelet | Kayıt hatası `Kaydet` yanında satır içi hata |
 | Üretim akışı | "Henüz çalıştırma yok" + "Önizle" | Adım listesi + iskelet log | `402` → kota bandı; `400` → kod ve mesaj; `timedOut` → uyarı |
 | Plan / kota | — | Ölçer iskeleti | `/api/me` hatasında son bilinen değer + uyarı bandı |
-| Ayarlar | "Anahtar yok" + "Anahtar oluştur" | Liste iskeleti | `405`, `404`, `429` için satır içi mesaj |
+| Ayarlar | "Anahtar yok" + "Anahtar oluştur" | Liste iskeleti | `400`, `401`, `403`, `404`, `405`, `409`, `429` için satır içi mesaj |
 | Giriş / kayıt | — | Düğme yükleniyor durumu | Alan altında hata; `429` için geri sayım |
 
 Genel kurallar:

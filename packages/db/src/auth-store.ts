@@ -23,6 +23,7 @@ import type { Plan } from "./types";
 function toAccount(row: {
   id: string;
   email: string | null;
+  name?: string | null;
   passwordHash: string | null;
   plan: string;
   createdAt: Date | string;
@@ -32,6 +33,7 @@ function toAccount(row: {
   return {
     id: row.id,
     email: row.email,
+    name: row.name ?? null,
     passwordHash: row.passwordHash,
     plan: parsePlan(row.plan),
     createdAt: toIso(row.createdAt),
@@ -60,10 +62,15 @@ export interface AuthTokenRecord {
 export interface AccountRecord {
   id: string;
   email: string;
+  name: string | null;
   passwordHash: string;
   plan: Plan;
   createdAt: string;
 }
+
+export type UpdateAccountResult =
+  | { ok: true; account: AccountRecord }
+  | { ok: false; reason: "email_taken" | "not_found" };
 
 /** One browser session; only the token hash is stored. */
 export interface SessionRecord {
@@ -110,9 +117,18 @@ export interface AuthStore {
   }): Promise<CreateAccountResult>;
   getAccountByEmail(email: string): Promise<AccountRecord | undefined>;
   getAccount(userId: string): Promise<AccountRecord | undefined>;
+  /** Updates the editable profile fields; email uniqueness is checked here. */
+  updateAccount(
+    userId: string,
+    input: { name?: string | null; email?: string },
+  ): Promise<UpdateAccountResult>;
 
   saveSession(session: SessionRecord): Promise<void>;
   getSessionByHash(tokenHash: string): Promise<SessionRecord | undefined>;
+  /** All sessions of one user, newest first, so settings can list them. */
+  listSessions(userId: string): Promise<SessionRecord[]>;
+  /** Revokes one session only when `userId` owns it. */
+  revokeUserSession(userId: string, sessionId: string, at: string): Promise<boolean>;
   revokeSession(sessionId: string, at: string): Promise<boolean>;
   /** Drops sessions whose window passed; returns how many were removed. */
   pruneSessions(now: string): Promise<number>;
@@ -274,6 +290,7 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
         .returning({
           id: schema.users.id,
           email: schema.users.email,
+          name: schema.users.name,
           passwordHash: schema.users.passwordHash,
           plan: schema.users.plan,
           createdAt: schema.users.createdAt,
@@ -290,6 +307,7 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
         .select({
           id: schema.users.id,
           email: schema.users.email,
+          name: schema.users.name,
           passwordHash: schema.users.passwordHash,
           plan: schema.users.plan,
           createdAt: schema.users.createdAt,
@@ -307,6 +325,7 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
         .select({
           id: schema.users.id,
           email: schema.users.email,
+          name: schema.users.name,
           passwordHash: schema.users.passwordHash,
           plan: schema.users.plan,
           createdAt: schema.users.createdAt,
@@ -315,6 +334,49 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
         .where(eq(schema.users.id, id))
         .limit(1);
       return rows[0] ? toAccount(rows[0]) : undefined;
+    },
+
+    async updateAccount(userId, input) {
+      const id = userId?.trim() ?? "";
+      if (!UUID_PATTERN.test(id)) return { ok: false, reason: "not_found" };
+      const current = await db
+        .select({ id: schema.users.id })
+        .from(schema.users)
+        .where(eq(schema.users.id, id))
+        .limit(1);
+      if (!current[0]) return { ok: false, reason: "not_found" };
+      const email = input.email?.trim().toLowerCase();
+      if (email) {
+        const taken = await db
+          .select({ id: schema.users.id })
+          .from(schema.users)
+          .where(eq(schema.users.email, email))
+          .limit(1);
+        if (taken[0] && taken[0].id !== id) return { ok: false, reason: "email_taken" };
+      }
+      try {
+        const values: { name?: string | null; email?: string } = {};
+        if (input.name !== undefined) values.name = input.name;
+        if (email) values.email = email;
+        const rows = await db
+          .update(schema.users)
+          .set(values)
+          .where(eq(schema.users.id, id))
+          .returning({
+            id: schema.users.id,
+            email: schema.users.email,
+            name: schema.users.name,
+            passwordHash: schema.users.passwordHash,
+            plan: schema.users.plan,
+            createdAt: schema.users.createdAt,
+          });
+        const account = rows[0] ? toAccount(rows[0]) : undefined;
+        if (!account) return { ok: false, reason: "not_found" };
+        return { ok: true, account };
+      } catch (error) {
+        if ((error as { code?: string }).code === "23505") return { ok: false, reason: "email_taken" };
+        throw error;
+      }
     },
 
     async saveSession(session) {
@@ -357,6 +419,51 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
         expiresAt: toIso(row.expiresAt),
         revokedAt: optionalIso(row.revokedAt),
       };
+    },
+
+    async listSessions(userId) {
+      const owner = asUuid(userId);
+      const rows = await tenants.withTenant(owner, (tx) =>
+        tx
+          .select({
+            id: schema.sessions.id,
+            userId: schema.sessions.userId,
+            tokenHash: schema.sessions.tokenHash,
+            createdAt: schema.sessions.createdAt,
+            expiresAt: schema.sessions.expiresAt,
+            revokedAt: schema.sessions.revokedAt,
+          })
+          .from(schema.sessions)
+          .where(eq(schema.sessions.userId, owner))
+          .orderBy(desc(schema.sessions.createdAt)),
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        userId: row.userId,
+        tokenHash: row.tokenHash,
+        createdAt: toIso(row.createdAt),
+        expiresAt: toIso(row.expiresAt),
+        revokedAt: optionalIso(row.revokedAt),
+      }));
+    },
+
+    async revokeUserSession(userId, sessionId, at) {
+      if (!sessionId) return false;
+      const owner = asUuid(userId);
+      const rows = await tenants.withTenant(owner, (tx) =>
+        tx
+          .update(schema.sessions)
+          .set({ revokedAt: new Date(at) })
+          .where(
+            and(
+              eq(schema.sessions.id, sessionId),
+              eq(schema.sessions.userId, owner),
+              isNull(schema.sessions.revokedAt),
+            ),
+          )
+          .returning({ id: schema.sessions.id }),
+      );
+      return rows.length > 0;
     },
 
     async revokeSession(sessionId, at) {

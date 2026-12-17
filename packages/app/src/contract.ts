@@ -30,6 +30,12 @@ export const ENDPOINTS = [
   { method: "GET", path: "/api/me" },
   { method: "GET", path: "/api/credits" },
   { method: "GET", path: "/api/quota" },
+  { method: "GET", path: "/api/keys" },
+  { method: "POST", path: "/api/keys" },
+  { method: "GET", path: "/api/settings/profile" },
+  { method: "PATCH", path: "/api/settings/profile" },
+  { method: "GET", path: "/api/settings/sessions" },
+  { method: "POST", path: "/api/settings/sessions/revoke-others" },
   { method: "POST", path: "/api/trial" },
   { method: "POST", path: "/api/billing/checkout" },
   { method: "POST", path: "/api/auth/register" },
@@ -137,6 +143,49 @@ export const healthSchema = z.object({ ok: z.literal(true), version: z.string().
 
 /** `GET /api/credits`: credit balance beside the monthly quota. */
 export const creditsSchema = z.object({ balance: z.number().int().nonnegative() }).passthrough();
+
+/** Settings: profile, API keys and browser sessions. */
+export const profileSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().nullable(),
+  email: z.string().nullable(),
+  plan: z.string().min(1),
+});
+export const profileResponseSchema = z.object({ profile: profileSchema });
+export const profileUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).nullable().optional(),
+    email: z.string().min(3).max(254).optional(),
+  })
+  .refine((value) => value.name !== undefined || value.email !== undefined, {
+    message: "name or email is required",
+  });
+
+export const apiKeySchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  prefix: z.string().min(1),
+  createdAt: z.string().min(1),
+  lastUsedAt: z.string().min(1).nullable(),
+  revokedAt: z.string().min(1).nullable(),
+});
+export const apiKeyCreateSchema = z.object({ name: z.string().trim().max(80).optional() });
+export const apiKeysResponseSchema = z.object({ keys: z.array(apiKeySchema) });
+export const apiKeyCreatedSchema = z.object({
+  token: z.string().min(1),
+  key: apiKeySchema,
+});
+
+export const sessionSummarySchema = z.object({
+  id: z.string().min(1),
+  createdAt: z.string().min(1),
+  expiresAt: z.string().min(1),
+  revokedAt: z.string().min(1).nullable(),
+  current: z.boolean(),
+});
+export const sessionsResponseSchema = z.object({ sessions: z.array(sessionSummarySchema) });
+export const sessionRevokedSchema = z.object({ revoked: z.literal(true), sessionId: z.string().min(1) });
+export const sessionsRevokedSchema = z.object({ revoked: z.number().int().nonnegative() });
 
 export const quotaActionSchema = z.object({
   limit: z.number().int().nonnegative(),

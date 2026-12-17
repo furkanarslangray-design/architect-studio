@@ -52,6 +52,7 @@ export function createMemoryAuthStore(): AuthStore {
       const account: AccountRecord = {
         id: input.id ?? randomUUID(),
         email,
+        name: null,
         passwordHash: input.passwordHash,
         plan: input.plan ?? "free",
         createdAt: new Date().toISOString(),
@@ -71,6 +72,22 @@ export function createMemoryAuthStore(): AuthStore {
       return account ? { ...account } : undefined;
     },
 
+    async updateAccount(userId, input) {
+      const id = userId?.trim() ?? "";
+      const account = accounts.get(id);
+      if (!account) return { ok: false, reason: "not_found" };
+      const email = input.email?.trim().toLowerCase();
+      if (email && email !== account.email) {
+        const existing = accountsByEmail.get(email);
+        if (existing && existing.id !== id) return { ok: false, reason: "email_taken" };
+        accountsByEmail.delete(account.email);
+        account.email = email;
+        accountsByEmail.set(email, account);
+      }
+      if (input.name !== undefined) account.name = input.name;
+      return { ok: true, account: { ...account } };
+    },
+
     async saveSession(session) {
       sessions.set(session.tokenHash, { ...session });
     },
@@ -78,6 +95,25 @@ export function createMemoryAuthStore(): AuthStore {
     async getSessionByHash(tokenHash) {
       const session = sessions.get(tokenHash);
       return session ? { ...session } : undefined;
+    },
+
+    async listSessions(userId) {
+      const id = requireSubject(userId);
+      return [...sessions.values()]
+        .filter((session) => session.userId === id)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((session) => ({ ...session }));
+    },
+
+    async revokeUserSession(userId, sessionId, at) {
+      const id = requireSubject(userId);
+      for (const session of sessions.values()) {
+        if (session.id !== sessionId || session.userId !== id) continue;
+        if (session.revokedAt) return false;
+        session.revokedAt = at;
+        return true;
+      }
+      return false;
     },
 
     async revokeSession(sessionId, at) {

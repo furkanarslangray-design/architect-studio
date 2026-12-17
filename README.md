@@ -393,19 +393,27 @@ target so a downstream agent does not mix managers.
 | GET | `/api/rea` | `rea` / `rea-agents` detection (version, mode) |
 | POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Account and session (`Set-Cookie`, CSRF token on writes) |
 | GET | `/api/me` | Account, plan, trial and quotas (`{user, trial, quotas}`) |
+| GET | `/api/quota` | Plan, monthly quota with remaining, credits, reset date and daily/weekly usage |
+| GET | `/api/settings/profile`, `PATCH /api/settings/profile` | Read or update the account name and email |
+| GET | `/api/settings/sessions`, `DELETE /api/settings/sessions/{id}`, `POST /api/settings/sessions/revoke-others` | List sessions, revoke one or all others |
 | POST | `/api/trial` | Starts the trial where it is available (`201`, `409 device_used`) |
 | POST | `/api/billing/checkout` | `{checkoutUrl}`, or `503 billing_disabled` while billing is off |
 | POST | `/api/webhooks/polar` | Polar webhook; the signature is verified in-process |
-| GET/POST | `/api/keys`, `DELETE /api/keys/{id}` | `arch_live_*` API keys: list, create once, revoke |
+| GET/POST | `/api/keys`, `DELETE /api/keys/{id}` | `arch_live_*` API keys: create (plain token once), list with prefix only, revoke |
 | POST | `/api/chat` | `{ state, message }` → updated state, diagram, files, change list |
 | POST | `/api/reverse` | `{ path, useRea? }` → `ArchState`, findings, summary, REA report |
 | POST | `/api/reverse/jobs` | Same body as `/api/reverse`; `202 { jobId, status, events }` |
 | GET | `/api/reverse/jobs` | Retained jobs (`{ jobs: [{ id, state, createdAt, events }] }`) |
 | GET | `/api/reverse/jobs/{id}` | Job state plus the full event history |
 | GET | `/api/reverse/jobs/{id}/events` | `text/event-stream`: `scan → rea → merge → validate → done\|error` |
-| GET | `/api/projects` | Projects with revision counts (`mode: file\|memory`) |
+| GET | `/api/workspaces` | Workspaces with revision counts (`{ workspaces, count, empty, mode }`) |
+| POST | `/api/workspaces` | `{ name }` → `201 { workspace }` |
+| GET/PATCH/DELETE | `/api/workspaces/{id}` | Read, rename or delete one workspace (delete cascades revisions/packages) |
+| GET | `/api/projects` | Projects with revision counts (`mode: file\|memory`); compatibility alias |
 | POST | `/api/projects` | `{ name }` → `201 { project }` |
 | GET | `/api/projects/{id}` | Project, revision history and package count |
+| GET | `/api/projects/{id}/canvas` | Current canvas state, latest version id, revisions and package count |
+| PUT | `/api/projects/{id}/canvas` | `{ state, version, message?, source? }` → `201 { revision, version, revisionId }`; stale version → `409 version_conflict` |
 | POST | `/api/projects/{id}/revisions` | `{ state, message? }` → `201 { revision }` |
 | GET | `/api/projects/{id}/revisions` | Revision history, newest first (no state) |
 | POST | `/api/projects/{id}/restore/{revisionId}` | Restores a revision as a new revision |
@@ -421,7 +429,9 @@ limited to 256 KB; write endpoints are protected by a per-IP per-minute budget
 | `400` | Invalid input, state, path or sandbox (including `path_not_allowed`, `invalid_name`) |
 | `401` | No session or key, or `invalid_credentials` |
 | `402` | `payment_required` — quota exhausted or the plan is required (`upgrade` inside the body) |
-| `403` | `reverse_disabled` — unbounded reverse on a network-facing bind; `forbidden` for another account's project; `csrf_failed` on a session write without the token |
+| `403` | `reverse_disabled` — unbounded reverse on a network-facing bind; `forbidden` for another account's project/workspace; `csrf_failed` on a session write without the token |
+| `404` | Unknown route, project/workspace, revision, key, session or profile |
+| `409` | `version_conflict` for a stale canvas version, `email_taken`, or a trial already claimed |
 | `413` | Body too large |
 | `429` | Rate limit or `reverse_busy` queue timeout |
 | `502` | LLM provider failure |

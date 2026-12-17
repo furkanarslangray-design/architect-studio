@@ -48,8 +48,13 @@ on a loopback server and fails if the router stops serving it
 | POST | `/api/auth/register` | `201 { user, csrfToken }` + `Set-Cookie`; `409 email_taken` |
 | POST | `/api/auth/login` | `200 { user, csrfToken }` + `Set-Cookie`; `401 invalid_credentials`, `429 rate_limited` |
 | POST | `/api/auth/logout` | `200 { ok: true }`; revokes the session and clears the cookie |
+| GET | `/api/settings/profile` | `{ profile: { id, name, email, plan } }` |
+| PATCH | `/api/settings/profile` | `{ name?, email? }` → `200 { profile }`; `400 invalid_profile` / `invalid_email`, `404 not_found`, `409 email_taken` |
+| GET | `/api/settings/sessions` | `{ sessions: [{ id, createdAt, expiresAt, revokedAt, current }] }` (never `tokenHash`) |
+| DELETE | `/api/settings/sessions/{id}` | `200 { revoked: true, sessionId }`; `404 not_found` for an unknown or foreign session |
+| POST | `/api/settings/sessions/revoke-others` | `{ revoked: count }`; keeps the current session, revokes the rest |
 | GET | `/api/keys` | `{ keys: [{ id, name, prefix, createdAt, lastUsedAt, revokedAt }] }` |
-| POST | `/api/keys` | `201 { token, key }`; the `arch_live_*` token is shown once |
+| POST | `/api/keys` | `201 { token, key }`; the `arch_live_*` token is shown once, later responses carry only `prefix` |
 | DELETE | `/api/keys/{id}` | `200 { revoked: true }`; `404 not_found` |
 | POST | `/api/billing/checkout` | `{ checkoutUrl }`; `503 billing_disabled` while billing is off |
 | POST | `/api/webhooks/polar` | Polar webhook; the signature is verified in-process, a replay answers `200` once |

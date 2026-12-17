@@ -41,8 +41,8 @@ const EXEMPT: ReadonlyArray<{ path: string; reason: string }> = [
   { path: "/token", reason: "OAuth 2.1 token endpoint (PKCE code exchange and refresh)." },
   { path: "/revoke", reason: "OAuth 2.1 token revocation." },
   {
-    path: "/api/keys",
-    reason: "Personal API-key management (and its /api/keys/:id sub-path); account plumbing, not a tool call.",
+    path: "/api/settings",
+    reason: "Settings route family prefix for profile and sessions; the concrete routes are in ENDPOINTS.",
   },
   {
     path: "/canvas",

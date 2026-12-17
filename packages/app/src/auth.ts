@@ -62,6 +62,8 @@ export interface AuthContext {
   githubToken?: string;
   /** Set for a browser session: the value the client echoes in `X-CSRF-Token`. */
   csrfToken?: string;
+  /** Current browser session id, for settings session management. */
+  sessionId?: string;
 }
 
 export interface Authenticator {
@@ -129,6 +131,7 @@ export function createAuthenticator(options: AuthenticatorOptions): Authenticato
           plan: "free",
           scopes: ["*"],
           csrfToken: session.csrfToken,
+          sessionId: session.sessionId,
         };
       };
 

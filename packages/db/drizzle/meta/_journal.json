@@ -57,6 +57,13 @@
       "when": 1797353805133,
       "tag": "0007_credit_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797450000000,
+      "tag": "0008_profile_name",
+      "breakpoints": true
     }
   ]
 }

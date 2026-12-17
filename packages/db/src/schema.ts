@@ -25,6 +25,8 @@ export const users = pgTable(
     githubLogin: text("github_login"),
     /** Unique when set: one account per address, and a null row is a GitHub-only account. */
     email: text("email"),
+    /** Display name the account owner can edit in settings. */
+    name: text("name"),
     /** `scrypt$N$r$p$salt$digest`; null for an account that never set a password. */
     passwordHash: text("password_hash"),
     /** Denormalized cache of billing state; `billing` is the only writer. */

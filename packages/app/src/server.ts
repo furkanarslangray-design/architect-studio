@@ -55,10 +55,21 @@ import { isSearchProvider, type WebSearchResult } from "./web-search";
 import { isLoopbackHost, resolveListenHost } from "./listen-host";
 import { parseReverseRoots, resolveReversePath, ReversePathError } from "./reverse-guard";
 import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
-import { ENDPOINTS, canvasSaveRequestSchema, workspaceWriteSchema } from "./contract";
+import {
+  ENDPOINTS,
+  apiKeyCreateSchema,
+  canvasSaveRequestSchema,
+  profileUpdateSchema,
+  workspaceWriteSchema,
+} from "./contract";
 import { periodEnd, periodStart } from "@architect-studio/billing";
 import { CANVAS_PAGE } from "./canvas-page";
-import { PASSWORD_MIN_LENGTH, createAccountService, type AccountService } from "./accounts";
+import {
+  PASSWORD_MIN_LENGTH,
+  createAccountService,
+  normalizeEmail,
+  type AccountService,
+} from "./accounts";
 import { createApiKeyRegistry } from "./api-keys";
 import { createAuthenticator, postgresTenantId, type AuthContext } from "./auth";
 import { createAuthStoreFromEnv } from "./auth-store";
@@ -138,7 +149,7 @@ const PROTECTED_PATHS = new Set([
   "/api/quota",
   "/api/trial",
 ]);
-const PROTECTED_PREFIXES = ["/api/reverse", "/api/projects", "/api/workspaces"];
+const PROTECTED_PREFIXES = ["/api/reverse", "/api/projects", "/api/workspaces", "/api/settings"];
 
 function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PATHS.has(pathname) || PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
@@ -635,7 +646,11 @@ export function createServer(options: ServerOptions = {}) {
         if (request.method === "POST" && pathname === "/api/keys") {
           enforceRateLimit(buckets, rateLimit, clientKey(request));
           const body = await readJsonBody(request);
-          const created = await apiKeys.issue(context.userId, typeof body.name === "string" ? body.name : "");
+          const parsed = apiKeyCreateSchema.safeParse(body);
+          if (!parsed.success) {
+            throw new HttpError(400, { message: "Invalid API key name", code: "invalid_request" });
+          }
+          const created = await apiKeys.issue(context.userId, parsed.data.name ?? "");
           const owner = await authStore.getAccount(context.userId);
           if (owner) {
             sendMail({
@@ -784,6 +799,116 @@ export function createServer(options: ServerOptions = {}) {
         if (!context) return;
         void billing.record(context.userId, tool, { ...meta, requestId }).catch(() => undefined);
       };
+
+      if (pathname === "/api/settings/profile") {
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        if (request.method === "GET") {
+          const plan = await billing.planFor(context.userId, context.plan);
+          const account = await authStore.getAccount(context.userId);
+          sendJson(response, 200, {
+            profile: {
+              id: context.userId,
+              name: account?.name ?? null,
+              email: account?.email ?? null,
+              plan,
+            },
+          });
+          return;
+        }
+        if (request.method === "PATCH") {
+          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          const body = await readJsonBody(request);
+          const parsed = profileUpdateSchema.safeParse(body);
+          if (!parsed.success) {
+            throw new HttpError(400, { message: "Invalid profile update", code: "invalid_profile" });
+          }
+          const update: { name?: string | null; email?: string } = {};
+          if (parsed.data.name !== undefined) update.name = parsed.data.name;
+          if (parsed.data.email !== undefined) {
+            const email = normalizeEmail(parsed.data.email);
+            if (!email) {
+              throw new HttpError(400, { message: "Enter a valid email address.", code: "invalid_email" });
+            }
+            update.email = email;
+          }
+          const result = await authStore.updateAccount(context.userId, update);
+          if (!result.ok) {
+            if (result.reason === "email_taken") {
+              throw new HttpError(409, {
+                message: "This email address already has an account.",
+                code: "email_taken",
+              });
+            }
+            throw new HttpError(404, { message: "Profile not found", code: "not_found" });
+          }
+          const plan = await billing.planFor(context.userId, context.plan);
+          sendJson(response, 200, {
+            profile: {
+              id: result.account.id,
+              name: result.account.name,
+              email: result.account.email,
+              plan,
+            },
+          });
+          return;
+        }
+        throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
+      }
+
+      if (pathname === "/api/settings/sessions") {
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        if (request.method === "GET") {
+          const records = await authStore.listSessions(context.userId);
+          sendJson(response, 200, {
+            sessions: records.map((record) => ({
+              id: record.id,
+              createdAt: record.createdAt,
+              expiresAt: record.expiresAt,
+              revokedAt: record.revokedAt,
+              current: context.sessionId === record.id,
+            })),
+          });
+          return;
+        }
+        throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
+      }
+
+      if (pathname === "/api/settings/sessions/revoke-others") {
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        if (request.method !== "POST") {
+          throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
+        }
+        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        const records = await authStore.listSessions(context.userId);
+        const at = new Date().toISOString();
+        let revoked = 0;
+        for (const record of records) {
+          if (record.revokedAt || record.id === context.sessionId) continue;
+          if (await authStore.revokeUserSession(context.userId, record.id, at)) revoked += 1;
+        }
+        sendJson(response, 200, { revoked });
+        return;
+      }
+
+      const sessionMatch = /^\/api\/settings\/sessions\/([^/]+)$/.exec(pathname);
+      if (sessionMatch) {
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        if (request.method !== "DELETE") {
+          throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
+        }
+        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        const sessionId = decodeURIComponent(sessionMatch[1]);
+        const revoked = await authStore.revokeUserSession(
+          context.userId,
+          sessionId,
+          new Date().toISOString(),
+        );
+        if (!revoked) throw new HttpError(404, { message: "Unknown session", code: "not_found" });
+        const headers: Record<string, string> =
+          context.sessionId === sessionId ? { "Set-Cookie": sessions.clearCookie() } : {};
+        sendJson(response, 200, { revoked: true, sessionId }, headers);
+        return;
+      }
 
       if (pathname === "/api/me" && request.method === "GET") {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });

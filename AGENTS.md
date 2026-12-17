@@ -109,7 +109,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `observability.ts` | `captureError`, sıfır bağımlılıklı Sentry envelope gönderimi, `SENTRY_*`, gizleme, süreç/mail/reverse bağlama noktaları; `docs/reference/observability.md` | Hata izleme değişince |
 | `billing.ts` | Billing store/gate/meter bağlantısı, kullanım sayımı, deneme (14 gün); `/api/quota` özeti | Ödeme yolu, kota özeti veya deneme |
 | `auth.ts` | İstekteki API anahtarı/OAuth kimliğini `AuthContext`e çevirir | Kimlik doğrulama |
-| `accounts.ts`, `auth-store.ts`, `sessions.ts`, `oauth.ts`, `api-keys.ts` | Kayıt/giriş, store seçimi, imzalı oturum çerezi, OAuth 2.1, kişisel anahtarlar | Hesap/oturum/oturum açma |
+| `accounts.ts`, `auth-store.ts`, `sessions.ts`, `oauth.ts`, `api-keys.ts` | Kayıt/giriş, profil adı/e-postası, oturum listeleme/sonlandırma, store seçimi, imzalı oturum çerezi, OAuth 2.1, kişisel anahtarlar | Hesap/oturum/ayarlar |
 | `web-search.ts` | Tavily/Brave anahtarlı arama, anahtarsız DuckDuckGo yedeği | Web araması değişince |
 | `jobs.ts` | Tersine mühendislik iş deposu ve SSE ilerleme akışı | `/api/reverse/jobs` işlerinde |
 | `reverse-queue.ts`, `reverse-guard.ts` | Sınırlı FIFO eşzamanlılık; `REVERSE_ROOTS` yol koruması | Tersine mühendislik sınırları |
@@ -130,9 +130,9 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `billing/src/meter.ts` | Polar kullanım olayı tamponu | Ölçüm/faturalama |
 | `billing/src/device.ts` | Deneme cihaz parmak izi (HMAC) | Deneme kötüye kullanımı |
 | `billing/src/memory-store.ts`, `index.ts` | Bellek içi billing store; paket dışa aktarımı | Billing geliştirme/test |
-| `db/src/schema.ts` | Kullanıcı, oturum, API anahtarı, proje, kota, webhook, `credit_balance`/`credit_ledger` tabloları | Şema/migration değişince |
+| `db/src/schema.ts` | Kullanıcı (`name`, `email`), oturum, API anahtarı, proje, kota, webhook, `credit_balance`/`credit_ledger` tabloları | Şema/migration değişince |
 | `db/src/credit-store.ts` | Kredi defteri arayüzü ve doğrulama yardımcıları (bellek + Postgres ortak) | Kredi veri katmanı işlerinde |
-| `db/drizzle/` | Sıralı SQL migration'ları ve meta snapshot'ları (`0007_credit_ledger.sql` kredi + RLS) | Yeni migration üretilince |
+| `db/drizzle/` | Sıralı SQL migration'ları ve meta snapshot'ları (`0007_credit_ledger.sql` kredi + RLS, `0008_profile_name.sql` kullanıcı adı) | Yeni migration üretilince |
 | `db/scripts/migrate.ts`, `app-role.ts` | Migration uygulama ve `architect_app` rolü kurulumu | DB göçü/dağıtım |
 | `db/src/tenant.ts`, `auth-store.ts`, `billing-store.ts`, `store.ts`, `types.ts`, `keys.ts`, `password.ts` | Tenant RLS, Postgres store'lar, plan tipleri, anahtar/parola kriptosu | DB/kiracı işlerinde |
 ### `archive/legal/` (arşivde, yayında değil)
