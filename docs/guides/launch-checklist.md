@@ -3,6 +3,8 @@
 Bu liste Architect Studio'nun canlı lansmanından önce kalan işleri sırayla toplar.
 Durum: 2026-12-17. Bir madde ancak doğrulandıktan sonra işaretlenir.
 
+Proje şimdilik hobi projesi olarak yayınlanır; ticari SaaS değildir. Hukuk metinleriarşivde (`archive/legal/`) durur ve lansman şartı değildir.
+
 ## 1. Tamamlananlar (17 Aralık 2026)
 
 - [x] Yapılandırılmış log (pino, `requestId`, `x-request-id`, `redact`, `flush`, `LOG_LEVEL`)
@@ -36,8 +38,13 @@ Durum: 2026-12-17. Bir madde ancak doğrulandıktan sonra işaretlenir.
 - [ ] Dependabot PR'ları gözden geçirildi; güvenlik PR'ları yeşilse merge edildi
 - [ ] PR #28 (gizlilik metni) karara bağlandı
 - [ ] Rate limit ve kimlik doğrulama prodda bir kez elle denendi
+- [ ] Rate limit çoklu instance testi: bellek yerine paylaşılan depo (DB/Redis) ya da tek instance kısıtı açıkça belgeli ve testli
+- [ ] WAF/DDoS katmanı testi: önünde bir katman (Cloudflare vb.) var ya da sınır açıkça belgeli
+- [ ] Yüklenen paket taraması: dosya türü/ boyut doğrulama testi ya da kabul edilen sınır açıkça belgeli
+- [ ] Güvenlik başlıkları (CSP, X-Content-Type-Options, HSTS) prod yanıtlarında testle doğrulandı
+- [ ] Prod sızma denemesi: yetkisiz erişim, başka kiracının verisi ve kotasız çağrı bir kez elle denendi
 
-## 5. Gelir ve krediler
+## 5. Gelir ve krediler (lansman sartı degil)
 
 - [ ] Ücretsiz katman limitleri (50/25/5) canlıda doğru uygulanıyor
 - [ ] Kredi defteri çalışıyor; kredi yükleme ve iade için panel ya da HTTP ucu kararı verildi
@@ -54,12 +61,10 @@ Durum: 2026-12-17. Bir madde ancak doğrulandıktan sonra işaretlenir.
 - [ ] Mobil görünüm elden geçirildi
 - [ ] Erişilebilirlik temel kontrolleri geçti (klavye, odak, etiketler, kontrast)
 
-## 7. Doküman ve hukuk
+## 7. Doküman ve sürüm
 
 - [ ] README, docs sitesi ve ADR'ler güncel; `check:links` yeşil
 - [ ] Docs sitesi canlıda yayında (GitHub Pages)
-- [ ] Hukuk metinleri kararı verildi: arşivde kalacak mı, lansmanda yayınlanacak mı
-- [ ] Yayınlanacaksa gizlilik, kullanım şartları ve KVKK/GDPR metinleri güncel ürünle uyumlu
 - [ ] Sürüm numarası ve CHANGELOG lansman sürümüne çekildi, etiket atıldı
 
 ## 8. Operasyon ve gözlem
@@ -93,8 +98,8 @@ Bunlar bugünü bozmaz, büyüme adımında karşımıza çıkar.
 
 | Karar | Durum | Not |
 |---|---|---|
-| Polar açılacak mı | bekliyor | Kapalıysa lansman ücretsiz katmanla yapılır |
+| Polar açılacak mı | bekliyor | Hobi lansmanı, ödeme şart değil |
 | Sandbox krediden düşülecek mi | bekliyor | Şu an düşmüyor |
 | Kredi yükleme ve iade ucu | bekliyor | Panel mi, HTTP ucu mu |
-| Hukuk metinleri yayınlanacak mı | bekliyor | Şu an `archive/legal/` altında |
+| Hukuk metinleri | arşivde | Hobi lansmanı, ileride ticarileşince ele alınacak |
 | PR #28 | bekliyor | Gizlilik metninden kişisel veri satırını kaldırıyor |
