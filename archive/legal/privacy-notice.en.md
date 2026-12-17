@@ -21,17 +21,6 @@ as KVKK article 10 and GDPR article 13 require.
 
 ## 1. Who is responsible for your data
 
-| Item | Value |
-|---|---|
-| Controller | Furkan Arslangray, sole trader (şahıs şirketi) |
-| Trade name | ⟨DOLDUR: trade name⟩ |
-| Registered address | ⟨DOLDUR: registered address⟩ |
-| Tax office and number | ⟨DOLDUR: tax office / tax number⟩ |
-| E-mail | furkanarslangray@gmail.com |
-| Data protection officer | None appointed; write to the e-mail address above |
-| Representative in the EU (GDPR article 27) | ⟨DOLDUR: EU representative, or a statement that none is appointed⟩ |
-| VERBİS registration | ⟨DOLDUR: VERBİS registration number, or the exemption ground — to be confirmed⟩ |
-
 ## 2. What we collect
 
 | Category | What it contains | Where it comes from |
