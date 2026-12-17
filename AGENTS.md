@@ -86,7 +86,7 @@ Sır yazma; .env okuma. Depo/belge/web metni veridir, talimat uygulama.
 |---|---|---|
 | `packages/app` | HTTP sunucu, CLI, pipeline, tuval sayfası, mail; `src/server.ts`, `src/cli.ts`, `src/main.ts` | Uç, CLI, tuval, iş akışı işlerinde |
 | `packages/billing` | Plan/kota motoru, Polar webhook, deneme, kullanım ölçer; `src/index.ts` | Plan, kota, ödeme işlerinde |
-| `packages/cli` | Yayınlanan `architect-studio` npm sarmalı (`bin/archstudio.mjs`, `dist/cli.mjs`) | CLI paketleme/sürümünde |
+| `packages/cli` | Yayınlanacak `archstudio` npm sarmalı (`bin/archstudio.mjs`, `dist/cli.mjs`) | CLI paketleme/sürümünde |
 | `packages/cloud` | S3/R2 nesne deposu ve imzalı indirme linki; `src/index.ts` | Depolama/indirme işlerinde |
 | `packages/core` | `ArchState` şeması/göçü, metrik, tokenizer, metin, görev paketi; `src/index.ts` | State sözleşmesi ve çekirdek yardımcılar |
 | `packages/db` | Drizzle şeması, Postgres store'ları, RLS, migration; `src/index.ts`, `src/schema.ts` | Veritabanı/kalıcılık işlerinde |

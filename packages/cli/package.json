@@ -1,13 +1,14 @@
 {
-  "name": "architect-studio",
+  "name": "archstudio",
   "version": "2.6.0",
   "private": false,
   "description": "AI Principal Architect \u2014 idea to a verified, entity-aware agent package",
   "type": "module",
   "bin": {
-    "architect-studio": "dist/cli.js"
+    "archstudio": "bin/archstudio.mjs"
   },
   "files": [
+    "bin",
     "dist",
     "README.md",
     "LICENSE"

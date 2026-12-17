@@ -1,5 +1,5 @@
 /**
- * Local proof that `npx architect-studio` works, without publishing anything.
+ * Local proof that `npx archstudio` works, without publishing anything.
  *
  * Builds the bundle, packs the real tarball with `npm pack`, then installs that
  * tarball into an empty temp directory through `npm exec` and runs `--version`.
@@ -43,7 +43,7 @@ try {
   console.log(`check:npx: ${packed.filename} ${sizeKib} KiB (${packed.entryCount} files)`);
   console.log(`check:npx: files ${files.join(", ")}`);
 
-  const required = ["LICENSE", "README.md", "dist/cli.js", "package.json"];
+  const required = ["LICENSE", "README.md", "bin/archstudio.mjs", "dist/cli.mjs", "package.json"];
   const missing = required.filter((file) => !files.includes(file));
   if (missing.length > 0) fail(`tarball is missing ${missing.join(", ")}`);
   const stray = files.filter((file) => file.includes("/src/") || file.endsWith(".ts") || file.endsWith(".map"));
@@ -57,7 +57,7 @@ try {
     "--no-fund",
     `--package=${tarball}`,
     "--",
-    "architect-studio",
+    "archstudio",
     "--version",
   ];
   let printed;
@@ -79,7 +79,7 @@ try {
 
   const reported = String(printed).trim();
   if (reported !== version) fail(`--version printed "${reported}", expected "${version}"`);
-  console.log(`check:npx: npx architect-studio --version → ${reported}`);
+  console.log(`check:npx: npx archstudio --version → ${reported}`);
   console.log("check:npx: ok");
 } finally {
   const leftovers = await readdir(scratch).catch(() => []);

@@ -1,5 +1,5 @@
 /**
- * Bundle for `npx architect-studio`.
+ * Bundle for `npx archstudio`.
  *
  * Same shape as `build-release.mjs`: first-party workspace packages are bundled
  * (they are never published), npm dependencies stay external and are declared by
@@ -14,7 +14,7 @@ import { build } from "esbuild";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packageDir = resolve(root, "packages/cli");
-const outfile = resolve(packageDir, "dist/cli.js");
+const outfile = resolve(packageDir, "dist/cli.mjs");
 
 const workspacePrefix = "@architect-studio/";
 
