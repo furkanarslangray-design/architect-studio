@@ -833,7 +833,7 @@ export function mergeReaFindings(state: ArchState, analysis: ReaAnalysis): { sta
  * `repoToState` plus REA: source scan first, then artifact/binary analysis
  * (the `rea` CLI when installed, the built-in analyzer otherwise).
  */
-export async function repoToStateWithRea(root: string, options: ReverseOptions = {}): Promise<ReverseResult> {
+async function analyzeRepoWithRea(root: string, options: ReverseOptions = {}): Promise<ReverseResult> {
   options.onPhase?.("scan");
   const base = repoToState(root, options);
   options.onPhase?.("rea");
@@ -851,10 +851,9 @@ export async function repoToStateWithRea(root: string, options: ReverseOptions =
   const errors = validateState(sanitized.state);
   if (errors.length > 0) {
     warnings.push(`REA merge produced an invalid architecture, keeping the source scan: ${errors.join("; ")}`);
-    const fallback = { ...base, rea: analysis };
-    return analyzeRepoWithModel(base.root, options, fallback);
+    return { ...base, rea: analysis };
   }
-  const result = {
+  return {
     ...base,
     state: sanitized.state,
     findings: [
@@ -868,7 +867,12 @@ export async function repoToStateWithRea(root: string, options: ReverseOptions =
     warnings,
     rea: analysis,
   };
-  return analyzeRepoWithModel(base.root, options, result);
+}
+
+/** Deterministic REA analysis plus the optional model pass when requested. */
+export async function repoToStateWithRea(root: string, options: ReverseOptions = {}): Promise<ReverseResult> {
+  const result = await analyzeRepoWithRea(root, options);
+  return analyzeRepoWithModel(result.root, options, result);
 }
 
 /**
@@ -933,11 +937,14 @@ export async function repoToStateCached(
 
   const runOptions = scanned ? { ...options, inventory: scanned } : options;
   if (modelRequested) {
-    const modelResult = await repoToStateWithModel(resolvedRoot, runOptions);
+    const base = options.useRea === true
+      ? await analyzeRepoWithRea(resolvedRoot, runOptions)
+      : repoToState(resolvedRoot, runOptions);
+    const modelResult = await analyzeRepoWithModel(resolvedRoot, runOptions, base);
     return { ...modelResult, cacheHit: false };
   }
   const result = options.useRea === true
-    ? await repoToStateWithRea(resolvedRoot, runOptions)
+    ? await analyzeRepoWithRea(resolvedRoot, runOptions)
     : repoToState(resolvedRoot, runOptions);
 
   if (enabled && key) {
