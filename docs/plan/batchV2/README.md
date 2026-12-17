@@ -92,7 +92,7 @@ Cheapest and most contained first, heaviest last: a pure calculation, then the s
 30. S3 - Prompt injection from scanned repositories
 31. S4 - Sandbox escape and resource exhaustion
 
-S1 to S4 are gates the owner asked for on 2026-12-11. S1 shipped (`a3c452a`), S2 shipped (2026-12-12) with row-level security on the five tenant tables, and S3 and S4 shipped with the 2.6.0 batch (`c6460fc`). The payment path exists and stays closed behind `BILLING_ENABLED` until the owner turns it on; the code and its tests do not wait for that switch.
+S1 to S4 are gates the owner asked for on 2026-12-11. S1 shipped (`a3c452a`), S2 shipped (2026-12-12) with row-level security on the five tenant tables, S3 shipped as `c1b77ef` (untrusted repo content wrapper + Zod model-reply validation), and S4 shipped as `f77aaab` (fixed container flags, bounded scanner, 30 s timeouts and quota charging for killed jobs). The payment path exists and stays closed behind `BILLING_ENABLED` for the hobby release; the code and its tests do not wait for that switch.
 
 ## Rules that every batch obeys
 
@@ -640,7 +640,7 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 | P0.5 8 quotas over HTTP and CLI | 0 | todo | - |
 | P0.6 9 quotas over MCP | 0 | todo | - |
 | P0.4 3.5 paid path against stubs | 0 | done — checkout, webhook and `billing_disabled` (2.6.0) | c6460fc |
-| P0.7 10 hosted MCP, keys, credits | 0 | partly done — `arch_live_*` keys shipped; no credit ledger (2.6.0) | c6460fc |
+| P0.7 10 hosted MCP, keys, credits | 0 | partly done — `arch_live_*` keys shipped and the credit ledger + `/api/credits` shipped (2.6.0); hosted multi-tenant MCP remains | c6460fc |
 | P0.8 11 secret gate and contract tests | 0 | todo | - |
 | G4 load and concurrency | 0.5 | todo | - |
 | P0.10 13 the interface | 0 | done — canvas, workspace list and run screen as one page (2.6.0) | c6460fc |
@@ -662,8 +662,8 @@ endpoint, reads the real file, or drives the real screen. Fixtures live next to 
 | P1.7 log diagnosis and PDF | 1 | todo | - |
 | S1 webhook security | 0 | done | a3c452a |
 | S2 tenant isolation | 0 | done | shipped 2026-12-12 |
-| S3 prompt injection | 0 | done — untrusted web results block, flagged lines, source notes (2.6.0) | c6460fc |
-| S4 sandbox limits | 0 | done — 30 s budget, 256 KiB output cap, `bwrap` hardening (2.6.0) | c6460fc |
+| S3 prompt injection | 0 | done — `<untrusted_repo_content>` wrapper, secret redaction and Zod validation of model replies (`c1b77ef`) | c1b77ef |
+| S4 sandbox limits | 0 | done — 512 MB / 0.5 CPU / 64 PID / no network / read-only + 64 MB tmpfs, scan 5,000 files / 1 MB / depth 12 / no symlinks, 30 s timeout (`f77aaab`) | f77aaab |
 
 ## Steps from the owner
 
@@ -689,12 +689,15 @@ Read this before a batch starts. It says what only the owner can do, what the te
 - Nothing here: S2's policies run as `architect_app`, and `packages/db/tests/tenant-rls.test.ts` proves them against the real role.
 
 ### Lines that are stale
-- P0.4 is blocked by the closed payment path (`BILLING_ENABLED` is off), not by a decision.
-- S3 and S4 are postponed, not queued.
+- P0.4 is intentionally closed for the hobby release (`BILLING_ENABLED` is off); Polar is not a launch requirement.
+- S3 and S4 are shipped on `main` (`c1b77ef`, `f77aaab`), not postponed; the old `wip/toplu`
+  branch is historical and has unmerged local-only commits.
+- P0.7 "no credit ledger" is fixed: the credit ledger and `/api/credits` exist beside the
+  monthly quotas; only the hosted multi-tenant MCP part of P0.7 is still incomplete.
 
 ### Half-finished work
-Every unfinished branch is collected in one place: `wip/toplu` (`56ba9cc`). S2 shipped from that
-work; S3 and S4 stay there until the owner puts them back in the queue.
+The old unfinished branch `wip/toplu` (`c734a69`) still exists locally with unique commits and
+is not merged; S2 shipped from that work, and S3/S4 landed separately on `main`.
 
 ### Decisions made
 | Decision | Value | Date |

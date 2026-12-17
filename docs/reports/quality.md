@@ -2,7 +2,7 @@
 
 - Kapsam: **tam depo**.
 - Üretim tarihi: 2026-12-17.
-- Kesin hata: **0** · Uyarı: **51** · Bilgi: **19**.
+- Kesin hata: **0** · Uyarı: **63** · Bilgi: **19**.
 
 Kontroller: kırık iç bağlantılar (`check:links`), Mermaid çizimi (`mermaid.parse`), TR/EN çiftleri, ⟨DOLDUR⟩ ve yürürlük tarihi, TODO/FIXME, kullanılmayan dosya/export, testsiz public fonksiyon, çakışan sabitler, yutulan istisna, kopyala-yapıştır bloğu, erişilebilirlik.
 
@@ -24,6 +24,11 @@ Yok.
 | `packages/app/src/contract.ts` | 37 | Kullanılmayan export: `ERROR_CODES`. |
 | `packages/app/src/contract.ts` | 136 | Kullanılmayan export: `creditsSchema`. |
 | `packages/app/src/jobs.ts` | 112 | Hata yutuluyor: boş `catch` bloğu. |
+| `packages/app/src/llm.ts` | 65 | Kullanılmayan export: `extractJson`. |
+| `packages/app/src/observability.ts` | 328 | Hata yutuluyor: boş `catch` bloğu. |
+| `packages/app/src/observability.ts` | 350 | Hata yutuluyor: boş `catch` bloğu. |
+| `packages/app/src/observability.ts` | 377 | Hata yutuluyor: boş `catch` bloğu. |
+| `packages/app/src/observability.ts` | 390 | Hata yutuluyor: boş `catch` bloğu. |
 | `packages/app/src/store.ts` | 459 | Hata yutuluyor: boş `catch` bloğu. |
 | `packages/billing/src/credits.ts` | 19 | Testte geçmeyen public fonksiyon: `creditOperationForAction`. |
 | `packages/billing/src/credits.ts` | 23 | Testte geçmeyen public fonksiyon: `creditCostFor`. |
@@ -42,6 +47,11 @@ Yok.
 | `packages/core/src/metrics.ts` | 38 | Testte geçmeyen public fonksiyon: `percentile`. |
 | `packages/core/src/metrics.ts` | 45 | Kullanılmayan export: `average`. |
 | `packages/core/src/metrics.ts` | 45 | Testte geçmeyen public fonksiyon: `average`. |
+| `packages/core/src/prompt.ts` | 67 | Testte geçmeyen public fonksiyon: `collectSensitiveEnvValues`. |
+| `packages/core/src/prompt.ts` | 81 | Testte geçmeyen public fonksiyon: `redactSensitiveText`. |
+| `packages/core/src/sandbox.ts` | 55 | Kullanılmayan export: `containerSandboxFlags`. |
+| `packages/core/src/sandbox.ts` | 55 | Testte geçmeyen public fonksiyon: `containerSandboxFlags`. |
+| `packages/core/src/schema.ts` | 106 | Testte geçmeyen public fonksiyon: `parseArchStateReply`. |
 | `packages/core/src/state-schema.ts` | 27 | Testte geçmeyen public fonksiyon: `isStateVersion`. |
 | `packages/core/src/task-packet.ts` | 66 | Testte geçmeyen public fonksiyon: `resolveTaskOptions`. |
 | `packages/core/src/tokenizer.ts` | 18 | Testte geçmeyen public fonksiyon: `estimateTokens`. |
@@ -57,13 +67,15 @@ Yok.
 | `packages/nx-plugin/src/generators/package/generator.ts` | 1 | Hiçbir dosya bu modülü içe aktarmıyor (kullanılmayan dosya olabilir). |
 | `packages/nx-plugin/src/index.ts` | 13 | Kullanılmayan export: `WORKSPACE_PLUGIN`. |
 | `packages/packager/src/opencode-agents.ts` | 3 | Testte geçmeyen public fonksiyon: `renderOpenCodeAgent`. |
-| `packages/reverse/src/cache.ts` | 191 | Hata yutuluyor: boş `catch` bloğu. |
+| `packages/reverse/src/cache.ts` | 193 | Hata yutuluyor: boş `catch` bloğu. |
 | `packages/reverse/src/clone.ts` | 283 | Hata yutuluyor: boş `catch` bloğu. |
 | `packages/reverse/src/clone.ts` | 390 | Hata yutuluyor: boş `catch` bloğu. |
-| `packages/reverse/src/index.ts` | 900 | Hata yutuluyor: boş `catch` bloğu. |
+| `packages/reverse/src/index.ts` | 411 | Kullanılmayan export: `repoToStateWithModel`. |
+| `packages/reverse/src/index.ts` | 954 | Hata yutuluyor: boş `catch` bloğu. |
 | `packages/reverse/src/rea.ts` | 128 | Testte geçmeyen public fonksiyon: `findBinary`. |
-| `packages/sandbox/src/index.ts` | 240 | Hata yutuluyor: boş `catch` bloğu. |
-| `packages/sandbox/src/index.ts` | 603 | Kullanılmayan export: `describePath`. |
+| `packages/sandbox/src/index.ts` | 35 | Kopyala-yapıştır olabilecek 10 satırlık blok: ilk görüldüğü yer packages/core/src/sandbox.ts:20. |
+| `packages/sandbox/src/index.ts` | 327 | Hata yutuluyor: boş `catch` bloğu. |
+| `packages/sandbox/src/index.ts` | 687 | Kullanılmayan export: `describePath`. |
 | `packages/validators/src/self-heal.ts` | 1 | Hiçbir dosya bu modülü içe aktarmıyor (kullanılmayan dosya olabilir). |
 
 ## Bilgi

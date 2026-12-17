@@ -3,7 +3,7 @@
 Bu liste Architect Studio'nun canlı lansmanından önce kalan işleri sırayla toplar.
 Durum: 2026-12-17. Bir madde ancak doğrulandıktan sonra işaretlenir.
 
-Proje şimdilik hobi projesi olarak yayınlanır; ticari SaaS değildir. Hukuk metinleriarşivde (`archive/legal/`) durur ve lansman şartı değildir.
+Proje şimdilik hobi projesi olarak yayınlanır; ticari SaaS değildir. Hukuk metinleri arşivde (`archive/legal/`) durur ve lansman şartı değildir. Polar ödeme yolu kapalıdır; ödeme, hukuk metinleri ve PR #28 maddeleri ticari SaaS lansmanı içindir, hobi lansmanı için şart değildir.
 
 ## 1. Tamamlananlar (17 Aralık 2026)
 
@@ -32,8 +32,8 @@ Proje şimdilik hobi projesi olarak yayınlanır; ticari SaaS değildir. Hukuk m
 
 ## 4. Güvenlik
 
-- [ ] S3 prompt injection main'de ve CI yeşil
-- [ ] S4 sandbox limitleri main'de ve CI yeşil
+- [x] S3 prompt injection main'de ve CI yeşil (`c1b77ef`)
+- [x] S4 sandbox limitleri main'de ve CI yeşil (`f77aaab`)
 - [ ] Sır taraması (gitleaks), Semgrep ve CodeQL main'de temiz
 - [ ] Dependabot PR'ları gözden geçirildi; güvenlik PR'ları yeşilse merge edildi
 - [ ] PR #28 (gizlilik metni) karara bağlandı
@@ -44,7 +44,10 @@ Proje şimdilik hobi projesi olarak yayınlanır; ticari SaaS değildir. Hukuk m
 - [ ] Güvenlik başlıkları (CSP, X-Content-Type-Options, HSTS) prod yanıtlarında testle doğrulandı
 - [ ] Prod sızma denemesi: yetkisiz erişim, başka kiracının verisi ve kotasız çağrı bir kez elle denendi
 
-## 5. Gelir ve krediler (lansman sartı degil)
+## 5. Gelir ve krediler (hobi lansmanı için şart değil)
+
+> Polar ödeme sağlayıcısı hobi yayınında kapalıdır (`BILLING_ENABLED=false`); bu bölümdeki
+> maddeler ticari SaaS lansmanı içindir, hobi lansmanı şartı değildir.
 
 - [ ] Ücretsiz katman limitleri (50/25/5) canlıda doğru uygulanıyor
 - [ ] Kredi defteri çalışıyor; kredi yükleme ve iade için panel ya da HTTP ucu kararı verildi

@@ -5,24 +5,24 @@ are deliberately omitted. The commercial checklist in
 [`release-checklist.md`](release-checklist.md) has
 the per-task prompts; the shipped history is in [`CHANGELOG.md`](../../CHANGELOG.md).
 
-## 2.5.0 — close the hosted gaps
+## Current (2.7.0, hobby release)
 
-- **Remote repository cloning.** `architect_reverse_engineer` and
-  `POST /api/reverse` accept an `owner/repo` or `https://github.com/…` target:
-  strict URL validation, `--depth 1`, no credentials on the argv, size and
-  file-count guards, and a temporary directory removed in `finally`.
-- **Remote-mode sandbox isolation.** With `ARCHITECT_REMOTE_MODE=1`, only
-  container drivers are eligible (`docker`/`podman`) with `--network none`,
-  memory/CPU caps, a read-only root and a non-root user; never fall back to
-  `temp-dir`.
-- **Audit trail.** An append-only `audit_events` row per tool call (who, what,
-  when, from which key) for billing disputes and incident response.
-- **API-key scopes.** Read-only vs. write keys, and key management over MCP as
-  well as HTTP.
-- **Configurable per-tool budgets.** Concurrency and timeout per tool instead of
-  process-wide values, so a long reverse cannot starve generate.
-- **Rate-limit headers.** `X-RateLimit-Limit/Remaining/Reset` and a per-tenant
-  usage summary endpoint.
+Shipped: MCP server and HTTP API, CLI, configurable reverse engineering with content-hash
+cache, content-addressed package downloads, accounts/OAuth/API keys, monthly quotas, credit
+ledger and `/api/credits`, Paid-path hooks behind `BILLING_ENABLED` (off for the hobby
+release), tenant isolation (S2), prompt-injection wrapper + Zod reply validation (S3),
+bounded sandbox/scan (S4), pino structured logs and optional Sentry error capture, and the
+single-page `/canvas` (state currently in `localStorage`). Legal texts stay archived until a
+commercial release.
+
+## Next, only if the project grows
+
+- **Read canvas state from the server** so a refresh restores the same project; keep the
+  local draft path as a fallback.
+- **Hosted gaps:** append-only audit trail, read-only vs write API-key scopes, configurable
+  per-tool budgets, and rate-limit headers with a usage summary.
+- **Evaluation and operations:** load-test profile for the reverse queue and meter, alerting
+  on 5xx/health, and a documented rollback routine.
 
 ## Later
 
@@ -40,8 +40,8 @@ the per-task prompts; the shipped history is in [`CHANGELOG.md`](../../CHANGELOG
 
 ## Non-goals
 
-- A bundled web UI (removed in 2.3.0 on purpose; clients are MCP agents, the API
-  and the CLI).
-- An npm registry package: the workspace packages are private and consumed from
-  source.
+- A separate React web app package: `/canvas` stays one server-rendered HTML page and the
+  main clients remain MCP agents, the API and the CLI.
+- Publishing the private workspace packages to npm; the `archstudio` CLI wrapper is the only
+  published package.
 - Running untrusted code without a container in a multi-tenant deployment.

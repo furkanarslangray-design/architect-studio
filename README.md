@@ -647,7 +647,7 @@ sequenceDiagram
     participant A as Coding agent / scanner
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.6.0), capabilities
+    M-->>A: serverInfo (2.7.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -865,28 +865,28 @@ flowchart LR
 ## Tests
 
 ```bash
-pnpm test        # nx run-many -t test — 634 tests in 91 files (625 run, 9 skipped)
+pnpm test        # nx run-many -t test — 682 tests in 104 files (673 passed, 9 skipped)
 pnpm typecheck   # nx run-many -t typecheck — 13 projects
 pnpm build       # typecheck + test
 ```
 
-A full `pnpm exec vitest run` on 2026-12-14 reported 91 test files (88 passed, 3 skipped) and
-634 tests (625 passed, 9 skipped). The suites that drive Postgres and an S3-compatible store
+A full `pnpm exec vitest run` on 2026-12-17 reported 104 test files (101 passed, 3 skipped) and
+682 tests (673 passed, 9 skipped). The suites that drive Postgres and an S3-compatible store
 skip locally without `TEST_DATABASE_URL` / `TEST_S3_*`; CI runs them.
 
 | Package | Test files |
 |---|---|
-| app | 49 |
-| core | 8 |
-| billing | 7 |
-| db | 7 |
+| app | 53 |
+| core | 12 |
+| billing | 8 |
+| db | 8 |
 | packager | 5 |
-| reverse | 5 |
-| mcp | 4 |
+| reverse | 6 |
+| mcp | 5 |
 | validators | 2 |
 | cloud | 1 |
 | generators | 1 |
-| sandbox | 1 |
+| sandbox | 2 |
 | test-utils | 1 |
 
 Coverage: core/state/diff/task-packet, 8-language i18n, generators, validators, packager,
@@ -977,9 +977,9 @@ projection of it, and the README is updated *from* the code — never the other 
 
 | Location | Value | Rule |
 |---|---|---|
-| `package.json` → `version` | `2.6.0` | Source of truth |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.6.0` | Served by `/`, `/api/health`, `/api/version` |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.6.0` | Reported in the MCP handshake |
+| `package.json` → `version` | `2.7.0` | Source of truth |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.7.0` | Served by `/`, `/api/health`, `/api/version` |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.7.0` | Reported in the MCP handshake |
 | This README title, badge and [Tests](#tests) table | follows the code | No independent number |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Private workspace packages; never published, never the release number |
 
@@ -1009,6 +1009,27 @@ the code, the README is wrong — fix the README in the same change.
 
 ## Deliberate limits
 
+- **This is a hobby project for now, not a commercial SaaS.** The Polar payment path is
+  closed: `BILLING_ENABLED` stays false, checkout and webhook answer `503 billing_disabled`,
+  and no subscription state leaves the process. The legal texts live in `archive/legal/` for
+  future use and are not published. Quotas are monthly counters per plan
+  (`packages/billing/src/plans.ts`); the credit ledger and `/api/credits` balance endpoint
+  exist alongside them. A plan at its limit answers `402` with the upgrade path in the body.
+- **Canvas state is local for now.** `packages/app/src/canvas-page.ts` holds the HTML, CSS
+  and script as a string, served by `sendHtml`. There is no React project, no bundler step
+  and no client-side router: each path (`/canvas`, `/workspace/{id}`) reloads the same
+  document, and the canvas state currently lives in `localStorage`; reading it back from the
+  server is the target.
+- **Prompt injection and sandboxing have explicit bounds.** S3 wraps untrusted repository
+  content in `<untrusted_repo_content>` and validates every model reply with Zod schemas.
+  S4 limits container sandboxes to 512 MB memory, 0.5 CPU, 64 PIDs, no network, a read-only
+  root with a 64 MB writable tmpfs, and bounds repository scans to 5,000 files, 1 MB per
+  file, depth 12, no symlink following and a 30 s timeout. Killed jobs count against quota.
+- **Logs are pino JSON and error tracking is optional.** Each request carries `requestId`
+  (also returned as `x-request-id`), secrets are redacted, and logs flush on shutdown.
+  Errors can be sent to Sentry with plain `fetch` when `SENTRY_DSN` is set; without it
+  nothing leaves the process. See `docs/reference/logging.md` and
+  `docs/reference/observability.md`.
 - **Local mode is single-user by design.** Without `OAUTH_ISSUER_URL` every request
   resolves to one local user on the `pro` plan (`packages/app/src/auth.ts`), so there is no
   sign-in and project history is not separated per person. Setting the OAuth variables —
@@ -1021,17 +1042,6 @@ the code, the README is wrong — fix the README in the same change.
 - **Hosted downloads need object storage.** With `S3_BUCKET` a package is uploaded under a
   content-addressed key and returned as a presigned URL; without it the ZIP is written to a
   local path and no download link is produced.
-- **Billing is Polar and opt-in.** Without `BILLING_ENABLED=true` the checkout and the
-  webhook answer `503 billing_disabled`; `POLAR_WEBHOOK_SECRET` registers the webhook route
-  and `POLAR_ACCESS_TOKEN` turns on metering. Without them quotas still apply from the local
-  `usage_events`, but no subscription state is received and nothing is reported outward.
-- **Credits are not implemented.** Quotas are monthly counters per plan
-  (`packages/billing/src/plans.ts`); there is no credit ledger and no balance endpoint. A
-  plan at its limit answers `402` with the upgrade path in the body.
-- **The canvas is one page, not an app package.** `packages/app/src/canvas-page.ts` holds the
-  HTML, CSS and script as a string, served by `sendHtml`. There is no React project, no
-  bundler step and no client-side router: each path (`/canvas`, `/workspace/{id}`) reloads
-  the same document, and the canvas state lives in `localStorage`.
 - Task text is templated per node kind; the LLM only produces the state.
 - Acceptance criteria are generated, not executed against the target codebase.
 - The sandbox isolates command execution; `podman`/`docker` images must already be pulled.

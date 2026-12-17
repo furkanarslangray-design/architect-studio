@@ -5,7 +5,7 @@ Bu dosya arayüzün tek kaynağıdır. Ekranlar, token'lar, metinler ve istekler
 ve `packages/billing/src/switch.ts` dosyalarındaki gerçek davranışla eşleşir. Kodda karşılığı
 olmayan bir şey burada "uç yok" diye yazılır, uydurulmaz.
 
-**Durum (2.6.0).** Tuval ve üretim akışı geldi. `packages/web` yok: `/canvas`, `/workspace`,
+**Durum (2.7.0).** Tuval ve üretim akışı geldi. `packages/web` yok: `/canvas`, `/workspace`,
 `/workspace/{id}` ve `/workspace/{id}/uret` yollarını `packages/app/src/canvas-page.ts` içindeki
 tek sayfa sunar (`sendHtml`). Sayfa React ya da paketleyici kullanmaz; her yol aynı belgeyi
 yükler ve tuval durumu `localStorage`'da durur. Giriş (§6.1), plan ve kota (§6.7) ile ayarlar
@@ -38,7 +38,7 @@ Sekiz ekran vardır. Düğüm paleti ve inspector, masaüstünde tuvalin panelid
 Ekranlar arası akış: giriş → workspace listesi → tuval → üretim akışı → plan. Plan ekranındaki
 `402` yanıtı kullanıcıyı yükseltmeye götürür; yükseltme kapalıysa "destek ile iletişim" gösterilir.
 
-**Bugün çalışan yollar** (2.6.0):
+**Bugün çalışan yollar** (2.7.0):
 
 | Yol | Ne sunar | Durum |
 | --- | --- | --- |

@@ -1,5 +1,9 @@
 # Açık konular — 2026-11-29 (v2.4.0)
 
+> **Tarihsel belge.** Bu sayfa 2026-11-29 tarihinde v2.4.0 için yazıldı; o günden sonraki
+> sürümlerde kapanan maddeleri ve eski sayıları taşır. Güncel durum için [README](../../README.md),
+> [CHANGELOG](../../CHANGELOG.md) ve [`docs/plan/`](README.md) kullanılmalıdır.
+
 Bu dosya kapatılan ve kapatılamayan hataları/eksikleri listeler.
 
 ## Bu turda kapatıldı
@@ -38,13 +42,16 @@ Bu dosya kapatılan ve kapatılamayan hataları/eksikleri listeler.
    dayanıklı), barındırılan kurulumda Postgres + Drizzle migrasyonlarıdır; ama sunucu tek
    süreç olarak çalışır — veritabanı başına bir örnek, lider seçimi/yatay ölçekleme yok.
 8. **Birlikte gelen web arayüzü yok.** Bu bilinçli bir ürün kararı: istemciler MCP
-   araçlarını veya HTTP API'yi kullanır.
+   araçlarını veya HTTP API'yi kullanır. *(Güncel not: 2.6.0'dan beri `/canvas` ve
+   `/workspace/{id}` tuvalleri var; bu madde 2026-11-29 durumunu anlatır.)*
 9. **Yerel mod tek kullanıcılıdır.** `OAUTH_ISSUER_URL` yokken her istek `pro` planındaki
    tek yerel kullanıcıya çözülür; kimlik doğrulama, kiracı ayrımı ve kullanıcı başına kota
    yalnızca OAuth yapılandırıldığında devreye girer (`packages/app/src/auth.ts`).
 
-## Doğrulama özeti
+## Doğrulama özeti (2026-11-29, tarihsel)
 
-- `pnpm typecheck` 9/9, `pnpm test` **358/358** (45 dosya, 8 paket).
+- `pnpm typecheck` 9/9, `pnpm test` **358/358** (45 dosya, 8 paket). O günden bu yana
+  test sayısı ve paketler büyüdü; güncel sayı README'dedir. Hukuk metinleri artık
+  `archive/legal/` altında arşivde, kredi defteri ve `/api/credits` ise 2.6.0'dan beri var.
 - `GET /` API karşılama JSON'u döner; `/app.js` ve `/styles.css` artık `404 not_found`.
 - Canlı DuckDuckGo: `kubernetes` → 3 sonuç.

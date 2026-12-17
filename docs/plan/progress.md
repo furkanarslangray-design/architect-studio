@@ -42,8 +42,34 @@ What shipped, in order. Commits are on `main`.
 - Batch 4.6 started twice and was cut short both times by the computer losing its connection.
   Remaining: two smoke-test errors, `FRONTEND.md`, one commit.
 
+## 2026-12-14
+
+- v2.6.0 shipped: canvas (`/canvas`), hosted MCP API keys, tenant isolation (S2), paid path
+  behind `BILLING_ENABLED`, legal texts moved to `archive/legal/`, and the plan tables updated.
+- A full test run passed 634 tests (625 passed, 9 skipped); tags and release workflow published
+  the 2.6.0 image.
+
+## 2026-12-17
+
+- Logger/pino work (`requestId`, `x-request-id`, redaction, flush), npx `archstudio` package,
+  CI routines (CodeQL, Semgrep, Consistency, Quality), five ADRs and documentation updates landed.
+- S3 prompt-injection hardening (`c1b77ef`): `<untrusted_repo_content>` wrapper, secret
+  redaction and Zod validation of model replies.
+- S4 sandbox/scan limits (`f77aaab`): fixed container flags (512 MB, 0.5 CPU, 64 PID, no
+  network, read-only root, 64 MB tmpfs), bounded repo scanner (5,000 files, 1 MB, depth 12, no
+  symlinks), 30 s timeout, killed jobs charged to quota.
+- Error observability (`d48ae71`): `captureError` with logger-rule redaction, zero-dependency
+  Sentry envelope transport when `SENTRY_DSN` is set, HTTP/reverse/mail/process bindings and
+  deduplication.
+- CodeQL follow-up: removed the polynomial regex in model JSON extraction and stopped writing
+  model replies to the reverse cache; docs/READMEs updated for v2.7.0.
+
 ## Open questions
 
-- Keep or drop the unfinished "Frontend Temizleme" line of work (the real Postgres test for
-  `createPostgresBillingStore`).
-- Who owns the npm package name, 2FA, the Polar secrets and the social preview upload.
+- Several old worktree branches (`wip/toplu`, `wip/p010-canvas-ui`, `wip/p04-paid-path`,
+  `wip/p07-credits`, `s2/tenant-isolation-backup`, `archive`, dependabot branches, and the
+  remote `freebuff/frontend-temizleme-...`) have unique commits and were not deleted; decide
+  whether to keep or drop them.
+- PR #28 (privacy notice personal-data removal) is still open and untouched.
+- Who owns the npm package name, 2FA, the Polar secrets (if the hobby project ever turns the
+  payment path on) and the social preview upload.

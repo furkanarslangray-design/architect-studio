@@ -1,6 +1,6 @@
 {
   "name": "archstudio",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "private": false,
   "description": "AI Principal Architect \u2014 idea to a verified, entity-aware agent package",
   "type": "module",

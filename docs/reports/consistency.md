@@ -1,6 +1,6 @@
 # Tutarsızlık raporu
 
-- Kapsam: **tam depo** (220 kaynak + tüm belgeler).
+- Kapsam: **tam depo** (234 kaynak + tüm belgeler).
 - Üretim tarihi: 2026-12-17.
 - Kesin çelişki: **0** · Uyarı: **1** · Bilgi: **34**.
 

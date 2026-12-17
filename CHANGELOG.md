@@ -5,6 +5,54 @@ All notable changes to this project are documented here. The format follows
 semantic versioning. The `## [x.y.z]` section for a tag's version is the body
 the release workflow publishes for that tag, so it must stay self-contained.
 
+## [2.7.0] - 2026-12-17
+
+Observability, hardening and release hygiene. The payment path stays off for the
+hobby release; this version makes the runtime easier to operate and narrows the
+security limits around model output and sandbox jobs.
+
+### Added
+
+- **Structured logging**: pino JSON lines with `requestId`/`x-request-id`, secret
+  redaction, `LOG_LEVEL`, and `flushLogger` on shutdown.
+- **Error observability beyond logs** (`packages/app/src/observability.ts`):
+  `captureError` builds an event with request id, route, method, status, version and
+  environment, masks secrets with the logger rules, and sends a Sentry envelope with
+  plain `fetch` when `SENTRY_DSN` is set (no SDK). Without the DSN it is a silent
+  no-op; network failures never break requests; duplicate events for the same
+  request/job/message id are dropped. Bound to HTTP 5xx responses, reverse job
+  failures, mail failures and `unhandledRejection`/`uncaughtException`.
+  `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE` are optional; `docs/reference/observability.md`
+  documents the transport and variables.
+- **`npx archstudio` package path**: single esbuild CLI bundle checked by
+  `pnpm build:cli` and `pnpm check:npx`.
+- **CI routines**: CodeQL, Semgrep, Consistency and Quality workflows; full scans
+  and PR reports; five architecture decision records (ADR 0001-0005) and the updated
+  documentation tree.
+- **Prompt-injection hardening (S3)**: untrusted repository content is wrapped in
+  `<untrusted_repo_content>`, secrets are redacted, and model replies are validated
+  with Zod schemas (`c1b77ef`).
+- **Sandbox and scan limits (S4)**: container runs use fixed limits of 512 MB
+  memory, 0.5 CPU, 64 PIDs, no network, read-only root and a 64 MB writable tmpfs;
+  repository scans stop at 5,000 files, 1 MB per file, depth 12, skip symlinks and
+  binary files; every sandbox/scan job has a 30 s `AbortSignal` timeout; killed jobs
+  are charged against quota (`f77aaab`).
+
+### Changed
+
+- README/README.tr, plan documents and the launch checklist describe the hobby
+  project status (Polar off, legal texts archived), the credit ledger alongside
+  monthly quotas, the canvas `localStorage` state and current test counts.
+- Reverse cache stores deterministic scans only; model replies from external HTTP
+  responses are never written to disk, and the model extraction path no longer uses
+  a backtracking regex.
+
+### Fixed
+
+- Lint: `prefer-string-starts-ends-with` in chat error handling.
+- CodeQL: polynomial ReDoS in model JSON fence extraction and HTTP-to-file data flow
+  through the reverse cache.
+
 ## [2.6.0] - 2026-12-14
 
 The canvas ships, and the hosted path gains the isolation and the limits it was

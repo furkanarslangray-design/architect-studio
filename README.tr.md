@@ -566,7 +566,7 @@ sequenceDiagram
     participant A as Kodlama ajanı / tarayıcı
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.6.0), capabilities
+    M-->>A: serverInfo (2.7.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -772,28 +772,28 @@ flowchart LR
 ## Testler
 
 ```bash
-pnpm test        # nx run-many -t test — 91 dosyada 634 test (625 koştu, 9 atlandı)
+pnpm test        # nx run-many -t test — 104 dosyada 682 test (673 geçti, 9 atlandı)
 pnpm typecheck   # nx run-many -t typecheck — 13 proje
 pnpm build       # typecheck + test
 ```
 
-2026-12-14 tarihli tam `pnpm exec vitest run` koşusu 91 test dosyası (88 geçti, 3 atlandı) ve
-634 test (625 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
+2026-12-17 tarihli tam `pnpm exec vitest run` koşusu 104 test dosyası (101 geçti, 3 atlandı) ve
+682 test (673 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
 `TEST_DATABASE_URL` / `TEST_S3_*` yokken yerelde atlanır; CI bunları koşar.
 
 | Paket | Test dosyası |
 |---|---|
-| app | 49 |
-| core | 8 |
-| billing | 7 |
-| db | 7 |
+| app | 53 |
+| core | 12 |
+| billing | 8 |
+| db | 8 |
 | packager | 5 |
-| reverse | 5 |
-| mcp | 4 |
+| reverse | 6 |
+| mcp | 5 |
 | validators | 2 |
 | cloud | 1 |
 | generators | 1 |
-| sandbox | 1 |
+| sandbox | 2 |
 | test-utils | 1 |
 
 Kapsam: core/state/diff/task-packet, 8 dilli i18n, generator'lar, doğrulayıcılar, packager,
@@ -880,9 +880,9 @@ README koddan güncellenir, tersi değil:
 
 | Yer | Değer | Kural |
 |---|---|---|
-| `package.json` → `version` | `2.6.0` | Tek kaynak |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.6.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.6.0` | MCP el sıkışmasında bildirilir |
+| `package.json` → `version` | `2.7.0` | Tek kaynak |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.7.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.7.0` | MCP el sıkışmasında bildirilir |
 | Bu README başlığı, rozetler ve [Testler](#testler) tablosu | kodu izler | Bağımsız sürüm numarası yok |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Özel workspace paketleri; yayınlanmaz, sürüm numarası değildir |
 
@@ -911,6 +911,27 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
 
 ## Bilinçli sınırlar
 
+- **Proje şimdilik hobi projesidir, ticari SaaS değildir.** Polar ödeme yolu kapalıdır:
+  `BILLING_ENABLED` false kalır, checkout ve webhook `503 billing_disabled` döner ve dışarıya
+  abonelik durumu çıkmaz. Hukuk metinleri ileride kullanılmak üzere `archive/legal/`
+  altında arşivdedir ve yayında değildir. Kotalar plan başına aylık sayaçtır
+  (`packages/billing/src/plans.ts`); kredi defteri ve `/api/credits` bakiye ucu bunların
+  yanında vardır. Hakkı dolan plan, gövdesinde yükseltme yolu olan `402` döner.
+- **Tuval durumu şu an yereldir.** `packages/app/src/canvas-page.ts` HTML, CSS ve betiği bir
+  dizede tutar ve `sendHtml` ile sunar. React projesi, paketleyici adımı ve istemci
+  yönlendiricisi yoktur: her yol (`/canvas`, `/workspace/{id}`) aynı belgeyi yükler, tuval
+  durumu şu an `localStorage`'da durur; sunucudan geri okuma hedeftir.
+- **Prompt injection ve sandbox sınırları açıkça sınırlıdır.** S3, güvenilmeyen depo
+  içeriğini `<untrusted_repo_content>` bloğuna sarar ve her model cevabını Zod şemalarıyla
+  doğrular. S4, container sandbox'larını 512 MB bellek, 0.5 CPU, 64 PID, ağ yok, salt okunur
+  kök ve 64 MB yazılabilir tmpfs ile sınırlar; depo taraması en fazla 5.000 dosya, dosya
+  başına 1 MB, derinlik 12, symlink yok ve 30 sn zaman aşımı kullanır. Öldürülen işler
+  kotadan düşer.
+- **Loglar pino JSON'dur, hata izleme isteğe bağlıdır.** Her istek `requestId` taşır
+  (`x-request-id` olarak da döner), sırlar maskelenir ve loglar kapanışta boşaltılır.
+  `SENTRY_DSN` verilirse hatalar düz `fetch` ile Sentry'ye gönderilir; yoksa süreçten
+  hiçbir şey çıkmaz. Ayrıntı: `docs/reference/logging.md` ve
+  `docs/reference/observability.md`.
 - **Yerel mod tek kullanıcılıdır (tasarım gereği).** `OAUTH_ISSUER_URL` yoksa her istek
   `pro` planındaki tek yerel kullanıcıya çözülür (`packages/app/src/auth.ts`): oturum açma
   yoktur ve proje geçmişi kişi başına ayrılmaz. Üretim korumasının zorunlu tuttuğu OAuth
@@ -924,18 +945,6 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
 - **Barındırılan indirmeler nesne depolama ister.** `S3_BUCKET` varsa paket içerik adresli
   anahtarla yüklenir ve presigned URL döner; yoksa ZIP yerel bir yola yazılır, indirme
   bağlantısı üretilmez.
-- **Faturalandırma Polar'a bağlıdır ve isteğe bağlıdır.** `BILLING_ENABLED=true` yokken
-  checkout ve webhook `503 billing_disabled` döner; `POLAR_WEBHOOK_SECRET` webhook rotasını
-  açar, `POLAR_ACCESS_TOKEN` ölçümlemeyi başlatır. İkisi yokken kotalar yerel
-  `usage_events` üzerinden yine uygulanır, ama abonelik durumu alınmaz ve dışarıya bir şey
-  bildirilmez.
-- **Kredi defteri yoktur.** Kotalar plan başına aylık sayaçtır
-  (`packages/billing/src/plans.ts`); kredi bakiyesi ve bakiye ucu yoktur. Hakkı dolan plan,
-  gövdesinde yükseltme yolu olan `402` döner.
-- **Tuval tek sayfadır, ayrı bir uygulama paketi değildir.**
-  `packages/app/src/canvas-page.ts` HTML, CSS ve betiği bir dizede tutar ve `sendHtml` ile
-  sunar. React projesi, paketleyici adımı ve istemci yönlendiricisi yoktur: her yol
-  (`/canvas`, `/workspace/{id}`) aynı belgeyi yükler, tuval durumu `localStorage`'da durur.
 - Görev metinleri node türüne göre şablonlanır; LLM yalnızca state üretir.
 - Kabul kriterleri üretilir, hedef kod tabanında çalıştırılmaz.
 - Sandbox komut çalıştırma izolasyonu sağlar; `podman`/`docker` imajı önceden çekilmiş
