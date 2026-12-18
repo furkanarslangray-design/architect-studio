@@ -35,9 +35,9 @@ const SCREEN_H = 1024;
 function rgb(hex) {
   const h = hex.replace("#", "");
   return {
-    r: parseInt(h.slice(0, 2), 16) / 255,
-    g: parseInt(h.slice(2, 4), 16) / 255,
-    b: parseInt(h.slice(4, 6), 16) / 255
+    r: Number.parseInt(h.slice(0, 2), 16) / 255,
+    g: Number.parseInt(h.slice(2, 4), 16) / 255,
+    b: Number.parseInt(h.slice(4, 6), 16) / 255
   };
 }
 

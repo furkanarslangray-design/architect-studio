@@ -2002,7 +2002,7 @@ function previewPayload(result: BuiltPackage, locale: Locale) {
       checksRun: result.validation.checksRun,
       issues: result.validation.issues,
     },
-    artifacts: Object.keys(result.files).sort(),
+    artifacts: Object.keys(result.files).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
   };
 }
 

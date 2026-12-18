@@ -29,9 +29,54 @@ const SKIP_DIRS = new Set([
   "dist",
 ]);
 
-const LINK = /!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
-const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
-const FENCE = /^\s*(```|~~~)/;
+function isFence(line) {
+  const trimmed = line.trimStart();
+  return trimmed.startsWith("```") || trimmed.startsWith("~~~");
+}
+
+function findLinks(line) {
+  const links = [];
+  let cursor = 0;
+  while (cursor < line.length) {
+    const open = line.indexOf("[", cursor);
+    if (open === -1) break;
+    const labelEnd = line.indexOf("]", open + 1);
+    if (labelEnd === -1) break;
+    if (line[labelEnd + 1] !== "(") {
+      cursor = labelEnd + 1;
+      continue;
+    }
+    const close = line.indexOf(")", labelEnd + 2);
+    if (close === -1) {
+      cursor = labelEnd + 1;
+      continue;
+    }
+    const inner = line.slice(labelEnd + 2, close);
+    let split = 0;
+    while (split < inner.length && /\s/.test(inner[split])) split += 1;
+    let targetEnd = split;
+    while (targetEnd < inner.length && !/\s/.test(inner[targetEnd])) targetEnd += 1;
+    const target = inner.slice(split, targetEnd);
+    const tail = inner.slice(targetEnd).trim();
+    const validTail = tail === "" || (tail.startsWith('"') && tail.endsWith('"') && !tail.slice(1, -1).includes('"'));
+    if (target && validTail) links.push(target);
+    cursor = close + 1;
+  }
+  return links;
+}
+
+function headingText(line) {
+  let level = 0;
+  while (level < line.length && level < 7 && line[level] === "#") level += 1;
+  if (level === 0 || level > 6 || !/\s/.test(line[level] ?? "")) return null;
+  let start = level;
+  while (start < line.length && /\s/.test(line[start])) start += 1;
+  let end = line.length;
+  while (end > start && /\s/.test(line[end - 1])) end -= 1;
+  while (end - start > 1 && line[end - 1] === "#") end -= 1;
+  while (end > start && /\s/.test(line[end - 1])) end -= 1;
+  return end > start ? line.slice(start, end) : null;
+}
 
 function walk(dir) {
   const files = [];
@@ -55,7 +100,7 @@ function stripCodeBlocks(text) {
   const out = [];
   let fenced = false;
   for (const line of lines) {
-    if (FENCE.test(line)) {
+    if (isFence(line)) {
       fenced = !fenced;
       out.push("");
       continue;
@@ -68,8 +113,8 @@ function stripCodeBlocks(text) {
 function headingSlugs(file) {
   const slugs = new Set();
   for (const line of stripCodeBlocks(readFileSync(file, "utf8"))) {
-    const match = HEADING.exec(line);
-    if (match) slugs.add(headingSlug(match[2]));
+    const text = headingText(line);
+    if (text) slugs.add(headingSlug(text));
   }
   return slugs;
 }
@@ -84,8 +129,7 @@ const markdown = walk(root).sort();
 for (const file of markdown) {
   const lines = stripCodeBlocks(readFileSync(file, "utf8"));
   lines.forEach((line, index) => {
-    for (const match of line.matchAll(LINK)) {
-      const raw = match[1];
+    for (const raw of findLinks(line)) {
       if (!raw || isExternal(raw)) continue;
 
       const [pathPart, anchor] = raw.split("#");

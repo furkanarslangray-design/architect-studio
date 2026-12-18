@@ -791,12 +791,38 @@ export const CLIENT_COMMON = `
  * same attributes let the client retranslate after a language change.
  */
 export function localizeHtml(html: string, locale: Locale): string {
-  return html
-    .replace(
-      /(<([a-zA-Z0-9]+)[^>]*\bdata-i18n="([^"]+)"[^>]*>)([^<]*)(<\/\2>)/g,
-      (match, open: string, _tag: string, key: string, _inner: string, close: string) =>
-        `${open}${t(locale, key as AnyMessageKey)}${close}`,
-    )
+  let out = html;
+  let cursor = 0;
+  const marker = ' data-i18n="';
+  while (true) {
+    const markerAt = out.indexOf(marker, cursor);
+    if (markerAt === -1) break;
+    const tagStart = out.lastIndexOf("<", markerAt);
+    const tagEnd = out.indexOf(">", markerAt);
+    if (tagStart === -1 || tagEnd === -1) break;
+    const openTag = out.slice(tagStart, tagEnd + 1);
+    const keyStart = markerAt + marker.length;
+    const keyEnd = out.indexOf('"', keyStart);
+    if (keyEnd === -1 || keyEnd > tagEnd) {
+      cursor = tagEnd + 1;
+      continue;
+    }
+    let nameEnd = 1;
+    while (nameEnd < openTag.length && /[a-zA-Z0-9]/.test(openTag[nameEnd])) nameEnd += 1;
+    const tag = openTag.slice(1, nameEnd);
+    const close = `</${tag}>`;
+    const contentStart = tagEnd + 1;
+    const contentEnd = tag ? out.indexOf(close, contentStart) : -1;
+    if (contentEnd === -1) {
+      cursor = tagEnd + 1;
+      continue;
+    }
+    const key = out.slice(keyStart, keyEnd);
+    const replacement = t(locale, key as AnyMessageKey);
+    out = out.slice(0, contentStart) + replacement + out.slice(contentEnd);
+    cursor = contentStart + replacement.length + close.length;
+  }
+  return out
     .replace(/\bdata-i18n-label="([^"]+)"/g, (_match, key: string) =>
       `data-i18n-label="${key}" aria-label="${t(locale, key as AnyMessageKey).replace(/"/g, "&quot;")}"`,
     )

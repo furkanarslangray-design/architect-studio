@@ -136,7 +136,9 @@ function chatCompletionsEndpoint(baseUrl: string | undefined): string {
   if (parsed.username || parsed.password) {
     throw new Error("LLM baseUrl must not embed credentials");
   }
-  return `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}/chat/completions`;
+  let pathname = parsed.pathname;
+  while (pathname.endsWith("/")) pathname = pathname.slice(0, -1);
+  return `${parsed.origin}${pathname}/chat/completions`;
 }
 
 /**

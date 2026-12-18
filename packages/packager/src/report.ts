@@ -16,7 +16,7 @@ export function renderManifest(
   summary: ManifestSummary = {},
   locale: Locale = DEFAULT_LOCALE,
 ): string {
-  const paths = Object.keys(files).sort();
+  const paths = Object.keys(files).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const failed = metrics.filter((metric) => !metric.pass);
   const taskFiles = paths.filter((path) => path.startsWith("tasks/"));
   const validation = summary.validation;

@@ -232,7 +232,7 @@ export function validateArtifacts(files: Record<string, string>, options: Valida
       if (!content) throw new Error(`missing agent definition ${path}`);
       if (!content.startsWith("---")) throw new Error(`${path} is missing frontmatter`);
       if (!content.includes("mode: subagent")) throw new Error(`${path} must declare mode: subagent`);
-      const steps = Number(/steps:\s*(\d+)/.exec(content)?.[1] ?? NaN);
+      const steps = Number(/steps:\s*(\d+)/.exec(content)?.[1] ?? Number.NaN);
       if (!Number.isFinite(steps) || steps > 8) throw new Error(`${path} must declare steps <= 8`);
     }
   });
@@ -351,7 +351,7 @@ function repairOnce(files: Record<string, string>): Record<string, string> {
       "## Contents",
       "",
       ...Object.keys(next)
-        .sort()
+        .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
         .map((path) => `- \`${path}\``),
       "",
       "## Metrics",

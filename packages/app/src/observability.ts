@@ -144,14 +144,27 @@ function stackFrames(stack: string | undefined): Array<Record<string, unknown>> 
   if (!stack) return [];
   const frames: Array<Record<string, unknown>> = [];
   for (const line of stack.split("\n").slice(1)) {
-    const match = line.trim().match(/^at\s+(?:(.*?)\s+\()?(.+?):(\d+):(\d+)\)?$/);
-    if (!match) continue;
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("at ")) continue;
+    let rest = trimmed.slice(3);
+    let fn = "";
+    const open = rest.indexOf(" (");
+    if (open !== -1 && rest.endsWith(")")) {
+      fn = rest.slice(0, open);
+      rest = rest.slice(open + 2, -1);
+    }
+    const parts = rest.split(":");
+    if (parts.length < 3) continue;
+    const col = parts.pop() ?? "";
+    const lineno = parts.pop() ?? "";
+    const filename = parts.join(":");
+    if (!filename || !/^\d+$/.test(lineno) || !/^\d+$/.test(col)) continue;
     const frame: Record<string, unknown> = {
-      filename: match[2],
-      lineno: Number(match[3]),
-      colno: Number(match[4]),
+      filename,
+      lineno: Number(lineno),
+      colno: Number(col),
     };
-    if (match[1]) frame.function = match[1];
+    if (fn) frame.function = fn;
     frames.push(frame);
   }
   return frames.reverse();

@@ -207,12 +207,14 @@ function parsePrismaModels(source: string): PrismaModel[] {
     for (const rawLine of body.split("\n")) {
       const line = rawLine.trim();
       if (!line || line.startsWith("//") || line.startsWith("@@")) continue;
-      const fieldMatch = line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s+([A-Za-z_][A-Za-z0-9_]*(?:\[\])?[?]?)\s*(.*)$/);
-      if (!fieldMatch) continue;
-      const [, fieldName, rawType, attributes] = fieldMatch;
-      const baseType = rawType.replace(/\[\]/g, "").replace(/\?$/, "");
+      const split = splitPrismaFieldLine(line);
+      if (!split) continue;
+      const { fieldName, rawType, attributes } = split;
+      let baseType = rawType;
+      if (baseType.endsWith("?")) baseType = baseType.slice(0, -1);
+      if (baseType.endsWith("[]")) baseType = baseType.slice(0, -2);
       const isRelation = modelNames.has(baseType);
-      const optional = rawType.endsWith("?") || /@relation/.test(attributes) || /\[\]/.test(rawType);
+      const optional = rawType.endsWith("?") || attributes.includes("@relation") || rawType.includes("[]");
       fields.push({
         name: fieldName,
         type: baseType,
@@ -225,6 +227,36 @@ function parsePrismaModels(source: string): PrismaModel[] {
     models.push({ name, fields });
   }
   return models;
+}
+
+function isIdentifier(value: string): boolean {
+  if (value.length === 0) return false;
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    const letter = (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 95;
+    const digit = code >= 48 && code <= 57;
+    if (i === 0 ? !letter : !(letter || digit)) return false;
+  }
+  return true;
+}
+
+function splitPrismaFieldLine(line: string): { fieldName: string; rawType: string; attributes: string } | undefined {
+  let firstEnd = 0;
+  while (firstEnd < line.length && !/\s/.test(line[firstEnd])) firstEnd += 1;
+  if (firstEnd === 0 || firstEnd === line.length) return undefined;
+  const fieldName = line.slice(0, firstEnd);
+  if (!isIdentifier(fieldName)) return undefined;
+  let secondStart = firstEnd;
+  while (secondStart < line.length && /\s/.test(line[secondStart])) secondStart += 1;
+  let secondEnd = secondStart;
+  while (secondEnd < line.length && !/\s/.test(line[secondEnd])) secondEnd += 1;
+  const rawType = line.slice(secondStart, secondEnd);
+  let baseType = rawType;
+  if (baseType.endsWith("?")) baseType = baseType.slice(0, -1);
+  if (baseType.endsWith("[]")) baseType = baseType.slice(0, -2);
+  if (baseType.includes("[") || baseType.includes("?") || !isIdentifier(baseType)) return undefined;
+  const attributes = line.slice(secondEnd).trim();
+  return { fieldName, rawType, attributes };
 }
 
 const PRISMA_TYPES: Record<string, Entity["fields"][number]["type"]> = {
@@ -497,7 +529,13 @@ export function repoToState(root: string, options: ReverseOptions = {}): Reverse
     : rootPkg?.workspaces?.packages ?? [];
   const workspaceDirs = new Set<string>();
   for (const pattern of workspacePatterns.slice(0, 24)) {
-    const base = pattern.replace(/\/\*+$/, "").replace(/\*+$/, "");
+    let base = pattern;
+    let hadStars = false;
+    while (base.endsWith("*")) {
+      base = base.slice(0, -1);
+      hadStars = true;
+    }
+    if (hadStars && base.endsWith("/")) base = base.slice(0, -1);
     const directory = join(resolvedRoot, base);
     if (!existsSync(directory)) continue;
     if (pattern.endsWith("*")) {
@@ -617,7 +655,13 @@ export function repoToState(root: string, options: ReverseOptions = {}): Reverse
   const adrFiles = files.filter((file) => /(^|\/)(adr|decisions)\/[^/]+\.md$/i.test(file.relativePath)).slice(0, 10);
   for (const [index, file] of adrFiles.entries()) {
     const content = readText(file.path);
-    const title = content.match(/^#\s+(.+)$/m)?.[1]?.trim();
+    let title: string | undefined;
+    for (const line of content.split("\n")) {
+      if (!line.startsWith("#") || line.length < 2 || !/\s/.test(line[1])) continue;
+      const value = line.slice(1).trim();
+      if (value) title = value;
+      break;
+    }
     if (!title) continue;
     const paragraph = content
       .split("\n")

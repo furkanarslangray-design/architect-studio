@@ -53,7 +53,7 @@ function walk(dir, filter, collected = []) {
     if (entry.isDirectory()) walk(full, filter, collected);
     else if (entry.isFile() && filter(full)) collected.push(normalize(relative(ROOT, full)));
   }
-  return collected.sort();
+  return collected.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
 const lineOf = (text, index) => text.slice(0, index).split("\n").length;
@@ -157,8 +157,15 @@ if (links.status !== 0) {
   const first = out.split("\n")[0] ?? "check:links failed";
   addHard("scripts/check-links.mjs", 1, `Kırık iç bağlantı: ${first}`);
   for (const line of out.split("\n").slice(1)) {
-    const match = /^\s*([^:\s]+):(\d+)\s+(.*)$/.exec(line);
-    if (match) addHard(match[1], Number(match[2]), `Kırık iç bağlantı: ${match[3]}`);
+    const trimmed = line.trim();
+    const colon = trimmed.indexOf(":");
+    if (colon <= 0) continue;
+    const file = trimmed.slice(0, colon);
+    if (/\s/.test(file)) continue;
+    let end = colon + 1;
+    while (end < trimmed.length && trimmed[end] >= "0" && trimmed[end] <= "9") end += 1;
+    if (end === colon + 1 || end >= trimmed.length || !/\s/.test(trimmed[end])) continue;
+    addHard(file, Number(trimmed.slice(colon + 1, end)), `Kırık iç bağlantı: ${trimmed.slice(end).trim()}`);
   }
 }
 
@@ -191,9 +198,25 @@ if (mermaid) {
   const blocks = [];
   for (const file of markdown) {
     const text = read(file);
-    const regex = /```mermaid\s*\n([\s\S]*?)```/g;
-    for (const match of text.matchAll(regex)) {
-      blocks.push({ file, line: lineOf(text, match.index ?? 0), code: match[1].trimEnd() });
+    let cursor = 0;
+    const marker = "```mermaid";
+    while (cursor < text.length) {
+      const start = text.indexOf(marker, cursor);
+      if (start === -1) break;
+      let lineEnd = start + marker.length;
+      let sawNewline = false;
+      while (lineEnd < text.length && /\s/.test(text[lineEnd])) {
+        if (text[lineEnd] === "\n") sawNewline = true;
+        lineEnd += 1;
+      }
+      if (!sawNewline) {
+        cursor = start + marker.length;
+        continue;
+      }
+      const close = text.indexOf("```", lineEnd);
+      if (close === -1) break;
+      blocks.push({ file, line: lineOf(text, start), code: text.slice(lineEnd, close).trimEnd() });
+      cursor = close + 3;
     }
   }
   for (const block of blocks) {
@@ -240,7 +263,14 @@ for (const file of legalFiles) {
   if (placeholders.length > 0) {
     addLegalWarn(file, placeholders[0], `Doldurulmamış ⟨DOLDUR⟩ alanı: ${placeholders.length} satır (${placeholders.slice(0, 6).join(", ")}${placeholders.length > 6 ? ", …" : ""}).`);
   }
-  if (!/(^|\n)#{1,2}\s+.*(Kaynaklar ve durum|Sources and status)/.test(text)) {
+  const hasStatusSection = mdl.some((line) => {
+    let level = 0;
+    while (level < line.length && line[level] === "#") level += 1;
+    if (level < 1 || level > 2 || !/\s/.test(line[level] ?? "")) return false;
+    const title = line.slice(level).trim();
+    return title.includes("Kaynaklar ve durum") || title.includes("Sources and status");
+  });
+  if (!hasStatusSection) {
     addLegalWarn(file, 1, "“Kaynaklar ve durum” bölümü yok.");
   }
 }
@@ -355,15 +385,42 @@ for (const [name, defs] of literalConsts) {
 // ---------------------------------------------------------------------------
 // 6. Swallowed exceptions and duplicate JSDoc blocks.
 // ---------------------------------------------------------------------------
+function catchBlocks(text) {
+  const blocks = [];
+  let cursor = 0;
+  while (cursor < text.length) {
+    const start = text.indexOf("catch", cursor);
+    if (start === -1) break;
+    let i = start + 5;
+    while (i < text.length && /\s/.test(text[i])) i += 1;
+    if (text[i] === "(") {
+      const close = text.indexOf(")", i + 1);
+      if (close === -1) break;
+      i = close + 1;
+      while (i < text.length && /\s/.test(text[i])) i += 1;
+    }
+    if (text[i] !== "{") {
+      cursor = start + 5;
+      continue;
+    }
+    const close = text.indexOf("}", i + 1);
+    if (close === -1) break;
+    const body = text.slice(i + 1, close);
+    if (!body.includes("{")) blocks.push({ index: start, body });
+    cursor = close + 1;
+  }
+  return blocks;
+}
+
 for (const file of srcFiles) {
   const text = read(file);
-  for (const match of text.matchAll(/catch\s*(?:\([^)]*\))?\s*\{([^{}]*)\}/g)) {
-    const body = match[1]
+  for (const block of catchBlocks(text)) {
+    const body = block.body
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/[^\n]*/g, "")
       .trim();
     if (body === "") {
-      addWarn(file, lineOf(text, match.index ?? 0), "Hata yutuluyor: boş `catch` bloğu.");
+      addWarn(file, lineOf(text, block.index), "Hata yutuluyor: boş `catch` bloğu.");
     }
   }
   const jsdocs = [...text.matchAll(/\/\*\*[\s\S]*?\*\/\s*(?=export\s)/g)];

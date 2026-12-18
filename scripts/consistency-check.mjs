@@ -52,7 +52,7 @@ function walk(dir, filter, collected = []) {
     if (entry.isDirectory()) walk(full, filter, collected);
     else if (entry.isFile() && filter(full)) collected.push(normalize(relative(ROOT, full)));
   }
-  return collected.sort();
+  return collected.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
 const lines = (file) => read(file).split(/\r?\n/);
@@ -131,25 +131,57 @@ const PLANS = plansMatch
 const entitlementsText = existsSync("packages/billing/src/entitlements.ts")
   ? read("packages/billing/src/entitlements.ts")
   : "";
+const QUOTA_FIELDS = ["generate", "chat", "reverse", "sandbox"];
 const DEFAULT_QUOTAS = {};
-for (const match of entitlementsText.matchAll(
-  /(\w+):\s*\{\s*generate:\s*([\d_]+),\s*chat:\s*([\d_]+),\s*reverse:\s*([\d_]+),\s*sandbox:\s*([\d_]+)\s*\}/g,
-)) {
-  DEFAULT_QUOTAS[match[1]] = {
-    generate: Number(match[2].replace(/_/g, "")),
-    chat: Number(match[3].replace(/_/g, "")),
-    reverse: Number(match[4].replace(/_/g, "")),
-    sandbox: Number(match[5].replace(/_/g, "")),
-  };
+for (const rawLine of entitlementsText.split("\n")) {
+  const line = rawLine.trim();
+  const colon = line.indexOf(":");
+  if (colon <= 0) continue;
+  const plan = line.slice(0, colon).trim();
+  if (!/^\w+$/.test(plan)) continue;
+  const rest = line.slice(colon + 1).trimStart();
+  if (!rest.startsWith("{") || !rest.endsWith("}")) continue;
+  const row = {};
+  let valid = true;
+  for (const field of QUOTA_FIELDS) {
+    const label = `${field}:`;
+    const at = rest.indexOf(label);
+    if (at === -1) {
+      valid = false;
+      break;
+    }
+    let start = at + label.length;
+    while (start < rest.length && /\s/.test(rest[start])) start += 1;
+    let end = start;
+    while (end < rest.length && /[\d_]/.test(rest[end])) end += 1;
+    if (end === start) {
+      valid = false;
+      break;
+    }
+    row[field] = Number(rest.slice(start, end).replaceAll("_", ""));
+  }
+  if (valid) DEFAULT_QUOTAS[plan] = row;
 }
 
 // Product ids decide which paid plans can be sold. Polar has a variable per plan.
 const envExampleFile = existsSync(".env.example") ? ".env.example" : "";
 const envExampleLines = envExampleFile ? lines(envExampleFile) : [];
 const envExample = new Map(); // name -> line
+function envNameInLine(text) {
+  let line = text.trimStart();
+  if (line.startsWith("#")) line = line.slice(1).trimStart();
+  const eq = line.indexOf("=");
+  if (eq < 2) return undefined;
+  const name = line.slice(0, eq);
+  if (name[0] < "A" || name[0] > "Z") return undefined;
+  for (const char of name.slice(1)) {
+    if (!((char >= "A" && char <= "Z") || (char >= "0" && char <= "9") || char === "_")) return undefined;
+  }
+  return name;
+}
 envExampleLines.forEach((text, index) => {
-  const match = /^\s*#?\s*([A-Z][A-Z0-9_]+)=/.exec(text);
-  if (match) envExample.set(match[1], index + 1);
+  const name = envNameInLine(text);
+  if (name) envExample.set(name, index + 1);
 });
 const productPlans = [];
 for (const plan of PLANS) {
@@ -223,10 +255,28 @@ if (serverFile) {
   }
   ROUTES.push({ path: "/", line: 1 });
 }
+function stripTemplateSegments(path) {
+  let out = "";
+  let i = 0;
+  while (i < path.length) {
+    if (path[i] === "{") {
+      const close = path.indexOf("}", i + 1);
+      if (close > i + 1) {
+        i = close + 1;
+        continue;
+      }
+    }
+    out += path[i];
+    i += 1;
+  }
+  return out;
+}
+
 const routeExists = (path) =>
   ROUTES.some((route) => {
-    const base = route.path.replace(/\/$/, "");
-    const target = path.replace(/\{[^}]+\}/g, "").replace(/\/$/, "");
+    const base = route.path.endsWith("/") ? route.path.slice(0, -1) : route.path;
+    let target = stripTemplateSegments(path);
+    if (target.endsWith("/")) target = target.slice(0, -1);
     return (
       route.path === path ||
       route.path === `${path}/` ||
@@ -401,8 +451,9 @@ for (const file of new Set(envDocFiles)) {
       inTable = false;
       continue;
     }
-    if (/^\s*\|?\s*[-:|\s]+\|?\s*$/.test(line)) continue;
-    const first = line.trim().replace(/^\||\|$/g, "").split("|")[0] ?? "";
+    const trimmedLine = line.trim();
+    if (trimmedLine.length > 0 && [...trimmedLine].every((char) => "-:| \t".includes(char))) continue;
+    const first = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|")[0] ?? "";
     for (const match of first.matchAll(/`([A-Z][A-Z0-9_<>-]+|ARCHITECT_QUOTA_[^`]*)`/g)) {
       recordDocEnv(stripTags(match[1]), file, i + 1);
       if (match[1].startsWith("ARCHITECT_QUOTA_")) recordDocEnv("ARCHITECT_QUOTA_", file, i + 1);
@@ -458,7 +509,8 @@ for (const file of endpointDocFiles) {
   const text = read(file);
   for (const match of text.matchAll(/\b(GET|POST|PUT|PATCH|DELETE)\s+(\/[A-Za-z0-9_./{}:-]+)/g)) {
     const method = match[1];
-    let path = match[2].replace(/[.,;:)]+$/, "");
+    let path = match[2];
+    while (path.length > 0 && ".,;:)]".includes(path[path.length - 1])) path = path.slice(0, -1);
     if (!path.startsWith("/api") && !path.startsWith("/oauth") && !path.startsWith("/token") && !path.startsWith("/authorize") && !path.startsWith("/revoke") && !path.startsWith("/register") && path !== "/mcp" && path !== "/") continue;
     if (path.includes("...")) continue;
     if (!routeExists(path)) {
@@ -553,11 +605,21 @@ for (const file of legalMarkdown) {
 }
 
 function sections(text) {
-  return [...text.matchAll(/^##\s+(.+)$/gm)].map((m) => ({
-    title: m[1].trim(),
-    number: /^(\d+)\./.exec(m[1].trim())?.[1] ?? null,
-    line: lineOf(text, m.index ?? 0),
-  }));
+  const result = [];
+  let offset = 0;
+  for (const line of text.split("\n")) {
+    const at = offset;
+    offset += line.length + 1;
+    if (!line.startsWith("##") || !/\s/.test(line[2] ?? "")) continue;
+    const title = line.slice(2).trim();
+    if (!title) continue;
+    result.push({
+      title,
+      number: /^(\d+)\./.exec(title)?.[1] ?? null,
+      line: lineOf(text, at),
+    });
+  }
+  return result;
 }
 for (const file of legalMarkdown) {
   if (file === legalReadme) continue;

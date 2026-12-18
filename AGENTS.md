@@ -45,6 +45,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `.nvmrc` | Node sürümü (24.22.1) | Toolchain kontrolünde |
 | `.env.example` | Ortam değişkeni adları ve açıklamaları (şablon) | Yeni/env değişkeni okunurken |
 | `.gitleaks.toml`, `.gitleaksignore` | Sır taraması kuralları ve istisnaları | Gizli tarama / güvenlik işinde |
+| `sonar-project.properties` | SonarCloud proje bağlantısı; `secrets:S6698` için CI/test fixture istisnası | SonarCloud kural/işaretleme değişince |
 | `Dockerfile`, `render.yaml` | Üretim imajı; Render Blueprint (Frankfurt) | Dağıtım, imaj, alt işleyici bölgesi |
 | `README.md`, `README.tr.md` | Ürün turu, kurulum, CLI/API/MCP kullanımı | Kullanıcıya dönük davranış veya sürüm satırı |
 | `FRONTEND.md` | Güncel arayüz sözleşmesi: ekranlar, yollar, uçlar, erişilebilirlik | Tuval/arayüz veya HTTP sözleşmesi işinde |
@@ -156,7 +157,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `docs/README.md` | Docs ağacının indeksi ve yayın adresi | Belge ararken ilk durak |
 | `docs/getting-started/` | Kurulum, ilk üretim, ilk MCP bağlantısı, local–hosted farkı | Kurulum/dağıtım şekli |
 | `docs/guides/` | Uçtan uca kullanım rehberleri (fikir→paket, repo→state, sohbet, sandbox); projenin neyi çözdüğü `what-it-solves.md` | Kullanım akışı |
-| `docs/reference/` | Uçlar, MCP araçları, `ArchState`, ortam değişkenleri, kotalar, krediler (`credits.md`), loglama (`logging.md`), hata izleme (`observability.md`), mail, clone | API/env/şema/kredi/log/gözlemlenebilirlik başvurusu |
+| `docs/reference/` | Uçlar, MCP araçları, `ArchState`, ortam değişkenleri, kotalar, krediler (`credits.md`), loglama (`logging.md`), hata izleme (`observability.md`), mail, clone, SonarCloud (`sonarcloud.md`) | API/env/şema/kredi/log/gözlemlenebilirlik/kalite başvurusu |
 | `docs/architecture.md` | Bileşen, istek ve kiracı veri yolu diyagramları | Mimari sorular |
 | `docs/operations/` | Dağıtım, migration, yedek, sağlık, test, CI/CD | Operasyon/CI işlerinde |
 | `docs/security/` | Tehdit modeli, gizlilik, sır yönetimi, release build | Güvenlik işlerinde |

@@ -70,7 +70,7 @@ export function fingerprintKey(entries: FingerprintEntry[], options: CacheKeyOpt
   hash.update(
     `useRea=${options.useRea === true};model=${options.model ?? ""};maxFiles=${
       options.maxFiles ?? ""
-    };maxDepth=${options.maxDepth ?? ""};ignore=${[...(options.ignore ?? [])].sort().join(",")}\n`,
+    };maxDepth=${options.maxDepth ?? ""};ignore=${[...(options.ignore ?? [])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(",")}\n`,
   );
   const sorted = [...entries].sort((left, right) => left.relativePath.localeCompare(right.relativePath));
   for (const entry of sorted) {

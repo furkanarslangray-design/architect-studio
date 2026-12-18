@@ -51,12 +51,20 @@ export interface AccountServiceOptions {
   now?: () => number;
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function isValidEmail(email: string): boolean {
+  if (/\s/.test(email)) return false;
+  const parts = email.split("@");
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  if (!local || !domain) return false;
+  const dot = domain.lastIndexOf(".");
+  return dot > 0 && dot < domain.length - 1;
+}
 
 export function normalizeEmail(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const email = value.trim().toLowerCase();
-  if (email.length < 3 || email.length > 254 || !EMAIL_PATTERN.test(email)) return undefined;
+  if (email.length < 3 || email.length > 254 || !isValidEmail(email)) return undefined;
   return email;
 }
 

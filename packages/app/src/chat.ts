@@ -381,11 +381,60 @@ const MODIFIER_WORDS = new Set([
   "birincil",
 ]);
 
-const FIELD_PATTERNS: RegExp[] = [
-  /([A-Za-z_][A-Za-z0-9_]*)\s+(?:alan[ıi]?|field|kolon|column|s[üu]tun|property|attribute|özellik)/i,
-  /([A-Za-z_][A-Za-z0-9_]*)\s+(?:ekle|koy|olsun|olmal[ıi])\b/i,
-  /\b(?:add|ekle|koy)\s+([A-Za-z_][A-Za-z0-9_]*)/i,
-];
+const FIELD_KEYWORDS = ["alan", "field", "kolon", "column", "sütun", "sutun", "property", "attribute", "özellik"];
+const FIELD_ADD_KEYWORDS = ["ekle", "koy", "olsun", "olmalı", "olmali"];
+const FIELD_ADD_EN_KEYWORDS = ["add", "ekle", "koy"];
+
+function isIdentifierStart(char: string | undefined): boolean {
+  return char !== undefined && /[A-Za-z_]/.test(char);
+}
+
+function isIdentifierPart(char: string | undefined): boolean {
+  return char !== undefined && /[A-Za-z0-9_]/.test(char);
+}
+
+function isWordChar(char: string | undefined): boolean {
+  return char !== undefined && /[A-Za-z0-9_]/.test(char);
+}
+
+function identifierBefore(message: string, keywords: readonly string[], requireBoundary: boolean): string | undefined {
+  for (let i = 0; i < message.length; i += 1) {
+    if (!isIdentifierStart(message[i])) continue;
+    let end = i + 1;
+    while (end < message.length && isIdentifierPart(message[end])) end += 1;
+    let next = end;
+    while (next < message.length && /\s/.test(message[next])) next += 1;
+    if (next > end && next < message.length) {
+      const rest = message.slice(next);
+      const lower = rest.toLocaleLowerCase("tr");
+      for (const keyword of keywords) {
+        if (!lower.startsWith(keyword)) continue;
+        const trailing = rest[keyword.length];
+        if (!requireBoundary || !isWordChar(trailing)) return message.slice(i, end);
+      }
+    }
+    i = end - 1;
+  }
+  return undefined;
+}
+
+function identifierAfter(message: string, keywords: readonly string[]): string | undefined {
+  const lower = message.toLocaleLowerCase("tr");
+  for (let i = 0; i < message.length; i += 1) {
+    if (isWordChar(message[i - 1])) continue;
+    for (const keyword of keywords) {
+      if (!lower.startsWith(keyword, i)) continue;
+      let next = i + keyword.length;
+      if (!/\s/.test(message[next] ?? "")) continue;
+      while (next < message.length && /\s/.test(message[next])) next += 1;
+      if (!isIdentifierStart(message[next])) continue;
+      let end = next + 1;
+      while (end < message.length && isIdentifierPart(message[end])) end += 1;
+      return message.slice(next, end);
+    }
+  }
+  return undefined;
+}
 
 function isValidFieldCandidate(candidate: string, entity: Entity | undefined): boolean {
   const lower = candidate.toLowerCase();
@@ -397,8 +446,12 @@ function isValidFieldCandidate(candidate: string, entity: Entity | undefined): b
 }
 
 function extractFieldName(message: string, entity: Entity | undefined): string | undefined {
-  for (const pattern of FIELD_PATTERNS) {
-    const candidate = message.match(pattern)?.[1];
+  const candidates = [
+    identifierBefore(message, FIELD_KEYWORDS, false),
+    identifierBefore(message, FIELD_ADD_KEYWORDS, true),
+    identifierAfter(message, FIELD_ADD_EN_KEYWORDS),
+  ];
+  for (const candidate of candidates) {
     if (candidate && isValidFieldCandidate(candidate, entity)) return candidate;
   }
   // Last resort: the first meaningful identifier. Apostrophe fragments such as

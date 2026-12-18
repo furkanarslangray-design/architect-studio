@@ -253,7 +253,7 @@ export async function architectGenerate(rawInput: unknown, context?: ToolContext
         wave: packet.parallelGroup,
         dependsOn: packet.dependsOn,
       })),
-      artifacts: Object.keys(built.files).sort(),
+      artifacts: Object.keys(built.files).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
     });
   } catch (error) {
     return safeFailure(error);
@@ -288,7 +288,7 @@ export async function architectPreview(rawInput: unknown, context?: ToolContext)
         checksRun: built.validation.checksRun,
         issues: built.validation.issues,
       },
-      artifacts: Object.keys(built.files).sort(),
+      artifacts: Object.keys(built.files).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
       ...(input.includeFiles ? { files: built.files } : {}),
     });
   } catch (error) {
@@ -311,7 +311,7 @@ export async function architectValidate(rawInput: unknown, context?: ToolContext
         LIMITS.previewTimeoutMs,
         "architect_validate",
       );
-      return ok({ validation: built.validation, metrics: built.metrics, artifacts: Object.keys(built.files).sort() });
+      return ok({ validation: built.validation, metrics: built.metrics, artifacts: Object.keys(built.files).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) });
     }
     throw new McpToolError("invalid_input", "Provide `files` (a path → content map) or a `state`.");
   } catch (error) {

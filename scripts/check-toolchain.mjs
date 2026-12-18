@@ -61,6 +61,29 @@ if (/corepack\s+prepare\s+pnpm@/.test(dockerfile)) {
   problems.push("Dockerfile pins pnpm itself; `corepack enable` should read packageManager instead");
 }
 
+function findActionSetupVersion(yaml) {
+  const lines = yaml.split("\n");
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!lines[i].includes("pnpm/action-setup@")) continue;
+    let j = i + 1;
+    if (j >= lines.length || lines[j].trim() !== "with:") continue;
+    for (j += 1; j < lines.length; j += 1) {
+      const line = lines[j];
+      const trimmed = line.trim();
+      if (trimmed === "") break;
+      if (trimmed.startsWith("version:")) {
+        let value = trimmed.slice("version:".length).trim();
+        if (value.startsWith('"') || value.startsWith("'")) value = value.slice(1);
+        let end = 0;
+        while (end < value.length && /[\w.]/.test(value[end])) end += 1;
+        return end > 0 ? value.slice(0, end) : undefined;
+      }
+      if (!/^\s+\w+:/.test(line)) break;
+    }
+  }
+  return undefined;
+}
+
 const pnpmVersion = packageManager?.split("@")[1];
 const workflowDir = join(".github", "workflows");
 for (const file of readdirSync(workflowDir).filter((name) => /\.ya?ml$/.test(name))) {
@@ -71,10 +94,10 @@ for (const file of readdirSync(workflowDir).filter((name) => /\.ya?ml$/.test(nam
     problems.push(`${path}: setup-node does not read .nvmrc`);
   }
 
-  if (/pnpm\/action-setup@/.test(yaml)) {
-    const pinned = /pnpm\/action-setup@[\w.]+\s*\n\s*with:\s*\n(?:\s+\w+:.*\n)*?\s+version:\s*["']?([\w.]+)/.exec(yaml);
-    if (pinned && pnpmVersion && pinned[1] !== pnpmVersion) {
-      problems.push(`${path}: pnpm/action-setup pins ${pinned[1]}, packageManager is ${pnpmVersion}`);
+  if (yaml.includes("pnpm/action-setup@")) {
+    const pinned = findActionSetupVersion(yaml);
+    if (pinned && pnpmVersion && pinned !== pnpmVersion) {
+      problems.push(`${path}: pnpm/action-setup pins ${pinned}, packageManager is ${pnpmVersion}`);
     }
     if (!pinned && !packageManager) {
       problems.push(`${path}: pnpm/action-setup has no version and package.json has no packageManager`);

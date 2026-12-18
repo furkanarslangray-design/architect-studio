@@ -64,7 +64,7 @@ function walk(dir, base = dir) {
     if (entry.isDirectory()) found.push(...walk(full, base));
     else if (entry.isFile() && entry.name.endsWith(".md")) found.push(toPosix(relative(base, full)));
   }
-  return found.sort();
+  return found.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
 function outFor(rel) {
@@ -78,16 +78,74 @@ function relUrl(fromOut, toOut) {
 }
 
 function titleOf(markdown, fallback) {
-  const match = /^#\s+(.+)$/m.exec(markdown);
-  return match ? match[1].trim() : fallback;
+  for (const line of markdown.split("\n")) {
+    if (line.startsWith("#") && /\s/.test(line[1] ?? "")) {
+      const title = line.slice(1).trim();
+      if (title) return title;
+    }
+  }
+  return fallback;
+}
+
+function stripMarkdownLinks(text) {
+  let out = "";
+  let cursor = 0;
+  while (cursor < text.length) {
+    const open = text.indexOf("[", cursor);
+    if (open === -1) {
+      out += text.slice(cursor);
+      break;
+    }
+    const labelEnd = text.indexOf("]", open + 1);
+    if (labelEnd === -1) {
+      out += text.slice(cursor);
+      break;
+    }
+    if (labelEnd === open + 1 || text[labelEnd + 1] !== "(") {
+      out += text.slice(cursor, open + 1);
+      cursor = open + 1;
+      continue;
+    }
+    const close = text.indexOf(")", labelEnd + 2);
+    if (close === -1) {
+      out += text.slice(cursor);
+      break;
+    }
+    out += text.slice(cursor, open) + text.slice(open + 1, labelEnd);
+    cursor = close + 1;
+  }
+  return out;
+}
+
+function stripBlockPrefixes(text) {
+  return text
+    .split("\n")
+    .map((line) => {
+      let i = 0;
+      while (i < line.length && /\s/.test(line[i])) i += 1;
+      let markerEnd = i;
+      if (line[i] === "#") {
+        let hashes = 0;
+        while (hashes < 6 && line[i + hashes] === "#") hashes += 1;
+        if (hashes === 0 || !/\s/.test(line[i + hashes] ?? "")) return line;
+        markerEnd = i + hashes;
+      } else if (line[i] === "-" || line[i] === "*" || line[i] === "+" || line[i] === ">") {
+        markerEnd = i + 1;
+      } else {
+        return line;
+      }
+      if (!/\s/.test(line[markerEnd] ?? "")) return line;
+      while (markerEnd < line.length && /\s/.test(line[markerEnd])) markerEnd += 1;
+      return line.slice(markerEnd);
+    })
+    .join("\n");
 }
 
 const plain = (text) =>
-  text
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+  stripBlockPrefixes(
+    stripMarkdownLinks(text.replace(/!\[[^\]]*\]\([^)]*\)/g, "")),
+  )
     .replace(/`([^`]+)`/g, "$1")
-    .replace(/^\s*(#{1,6}|[-*+]|>)\s+/gm, "")
     .replace(/[*_~|]/g, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -147,7 +205,7 @@ function ensureDirIndexes() {
       dir = posix.dirname(dir);
     }
   }
-  for (const dir of [...dirs].sort()) {
+  for (const dir of [...dirs].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
     if (dirIndex.has(dir)) continue;
     const hasReadme = pages.has(`${dir}/README.md`);
     if (hasReadme) {
@@ -164,7 +222,7 @@ function ensureDirIndexes() {
     for (const page of children.sort((a, b) => a.rel.localeCompare(b.rel))) {
       lines.push(`- [${page.title}](${posix.basename(page.rel)})`);
     }
-    for (const sub of subdirs.sort()) {
+    for (const sub of subdirs.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
       const label = sub.split("/").pop();
       lines.push(`- [${label}/](${label}/)`);
     }
@@ -211,12 +269,60 @@ for (const page of pages.values()) {
 
 const mermaidSource = join(ROOT, "node_modules/mermaid/dist/mermaid.min.js");
 const hasMermaid = existsSync(mermaidSource);
+const PLACEHOLDER = "\uE000";
+
+function replaceMarkdownLinks(value, page) {
+  let out = "";
+  let cursor = 0;
+  while (cursor < value.length) {
+    const open = value.indexOf("[", cursor);
+    if (open === -1) {
+      out += value.slice(cursor);
+      break;
+    }
+    const labelEnd = value.indexOf("]", open + 1);
+    if (labelEnd === -1 || labelEnd === open + 1 || value[labelEnd + 1] !== "(") {
+      out += value.slice(cursor, open + 1);
+      cursor = open + 1;
+      continue;
+    }
+    const close = value.indexOf(")", labelEnd + 2);
+    if (close === -1) {
+      out += value.slice(cursor);
+      break;
+    }
+    const inner = value.slice(labelEnd + 2, close);
+    let split = 0;
+    while (split < inner.length && !/\s/.test(inner[split])) split += 1;
+    const href = inner.slice(0, split);
+    let tailStart = split;
+    while (tailStart < inner.length && /\s/.test(inner[tailStart])) tailStart += 1;
+    const title = inner.slice(tailStart);
+    const validTitle = title === "" || (title.startsWith("&quot;") && title.endsWith("&quot;"));
+    if (!href || !validTitle) {
+      out += value.slice(cursor, open + 1);
+      cursor = open + 1;
+      continue;
+    }
+    const label = value.slice(open + 1, labelEnd);
+    const target = rewriteHref(href, page);
+    if (!target) {
+      out += value.slice(cursor, close + 1);
+      cursor = close + 1;
+      continue;
+    }
+    const external = /^[a-z][a-z0-9+.-]*:/i.test(target) && !target.startsWith("#");
+    out += `${value.slice(cursor, open)}<a href="${target}"${external ? ' target="_blank" rel="noreferrer"' : ""}>${label}</a>`;
+    cursor = close + 1;
+  }
+  return out;
+}
 
 function inline(text, page) {
   const codes = [];
   let value = text.replace(/`([^`]+)`/g, (_, code) => {
     codes.push(`<code>${escapeHtml(code)}</code>`);
-    return `\u0000${codes.length - 1}\u0000`;
+    return `${PLACEHOLDER}${codes.length - 1}${PLACEHOLDER}`;
   });
 
   value = escapeHtml(value);
@@ -226,12 +332,7 @@ function inline(text, page) {
     return target ? `<img src="${target}" alt="${alt}">` : match;
   });
 
-  value = value.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (match, label, href) => {
-    const target = rewriteHref(href, page);
-    if (!target) return match;
-    const external = /^[a-z][a-z0-9+.-]*:/i.test(target) && !target.startsWith(`#`);
-    return `<a href="${target}"${external ? ' target="_blank" rel="noreferrer"' : ""}>${label}</a>`;
-  });
+  value = replaceMarkdownLinks(value, page);
 
   value = value.replace(/&lt;(https?:\/\/[^&\s]+)&gt;/g, '<a href="$1" target="_blank" rel="noreferrer">$1</a>');
   value = value.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
@@ -239,9 +340,21 @@ function inline(text, page) {
   value = value.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
   value = value.replace(/~~([^~]+)~~/g, "<del>$1</del>");
 
-  // The NUL wrapper is this file's own placeholder marker, not user input.
-  // oxlint-disable-next-line no-control-regex
-  return value.replace(/\u0000(\d+)\u0000/g, (_, index) => codes[Number(index)]);
+  // The private-use wrapper is this file's own placeholder marker, not user input.
+  const parts = value.split(PLACEHOLDER);
+  if (parts.length === 1) return value;
+  let restored = parts[0];
+  for (let i = 1; i < parts.length; i += 2) {
+    const raw = parts[i];
+    const index = /^\d+$/.test(raw) ? Number(raw) : -1;
+    if (index >= 0 && index < codes.length) {
+      restored += codes[index];
+    } else {
+      restored += `${PLACEHOLDER}${raw}${PLACEHOLDER}`;
+    }
+    restored += parts[i + 1] ?? "";
+  }
+  return restored;
 }
 
 /** Rewrites a Markdown href for the static site. Returns null to keep it raw. */
@@ -284,7 +397,75 @@ function rewriteHref(href, page) {
   return `${relUrl(page.out, targetPage.out)}${hash ? `#${hash}` : ""}`;
 }
 
-const LIST_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+function leadingIndent(line) {
+  let i = 0;
+  while (i < line.length && /\s/.test(line[i])) i += 1;
+  return i;
+}
+
+function parseListItem(line) {
+  const indentLength = leadingIndent(line);
+  let i = indentLength;
+  let markerEnd = i;
+  let ordered = false;
+  if (line[i] === "-" || line[i] === "*" || line[i] === "+") {
+    markerEnd = i + 1;
+  } else {
+    let j = i;
+    while (j < line.length && line[j] >= "0" && line[j] <= "9") j += 1;
+    if (j > i && (line[j] === "." || line[j] === ")")) {
+      markerEnd = j + 1;
+      ordered = true;
+    } else {
+      return null;
+    }
+  }
+  if (!/\s/.test(line[markerEnd] ?? "")) return null;
+  while (markerEnd < line.length && /\s/.test(line[markerEnd])) markerEnd += 1;
+  return { indentLength, ordered, text: line.slice(markerEnd) };
+}
+
+function parseFence(line) {
+  const start = leadingIndent(line);
+  const marker = line.startsWith("```", start) ? "```" : line.startsWith("~~~", start) ? "~~~" : null;
+  if (!marker) return null;
+  let i = start + 3;
+  let lang = "";
+  while (i < line.length && /[\w-]/.test(line[i])) {
+    lang += line[i];
+    i += 1;
+  }
+  while (i < line.length && /\s/.test(line[i])) i += 1;
+  if (i !== line.length) return null;
+  return { marker, lang };
+}
+
+function parseHeading(line) {
+  let level = 0;
+  while (level < line.length && level < 7 && line[level] === "#") level += 1;
+  if (level === 0 || level > 6 || !/\s/.test(line[level] ?? "")) return null;
+  let start = level;
+  while (start < line.length && /\s/.test(line[start])) start += 1;
+  let end = line.length;
+  while (end > start && /\s/.test(line[end - 1])) end -= 1;
+  while (end - start > 1 && line[end - 1] === "#") end -= 1;
+  while (end > start && /\s/.test(line[end - 1])) end -= 1;
+  if (end <= start) return null;
+  return { level, text: line.slice(start, end) };
+}
+
+function isTableSeparator(line) {
+  if (line.length === 0) return false;
+  for (const char of line) {
+    if (!" \t:|\r-".includes(char)) return false;
+  }
+  return true;
+}
+
+function hasMermaidBlock(markdown) {
+  return markdown.split("\n").some((line) => line.trimStart().startsWith("```mermaid"));
+}
+
 const isBlockStart = (lines, index) => {
   const line = lines[index];
   return (
@@ -293,8 +474,8 @@ const isBlockStart = (lines, index) => {
     /^#{1,6}\s/.test(line) ||
     /^\s*>/.test(line) ||
     /^(-{3,}|\*{3,}|_{3,})\s*$/.test(line) ||
-    LIST_ITEM.test(line) ||
-    (line.includes("|") && index + 1 < lines.length && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[index + 1]))
+    parseListItem(line) !== null ||
+    (line.includes("|") && index + 1 < lines.length && isTableSeparator(lines[index + 1]))
   );
 };
 
@@ -310,10 +491,10 @@ function renderBlocks(lines, page) {
       continue;
     }
 
-    const fence = /^\s*(```|~~~)\s*([\w-]*)\s*$/.exec(line);
+    const fence = parseFence(line);
     if (fence) {
-      const marker = fence[1];
-      const lang = fence[2];
+      const marker = fence.marker;
+      const lang = fence.lang;
       const body = [];
       i++;
       while (i < lines.length && !lines[i].trimStart().startsWith(marker)) body.push(lines[i++]);
@@ -327,10 +508,10 @@ function renderBlocks(lines, page) {
       continue;
     }
 
-    const heading = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    const heading = parseHeading(line);
     if (heading) {
-      const level = heading[1].length;
-      const text = heading[2];
+      const level = heading.level;
+      const text = heading.text;
       const id = headingSlug(text);
       html += `<h${level} id="${id}"><a class="anchor" href="#${id}" aria-label="Link to this section">#</a>${inline(text, page)}</h${level}>\n`;
       i++;
@@ -350,7 +531,7 @@ function renderBlocks(lines, page) {
       continue;
     }
 
-    if (line.includes("|") && i + 1 < lines.length && /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(lines[i + 1])) {
+    if (line.includes("|") && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
       const cells = (row) =>
         row
           .trim()
@@ -374,7 +555,7 @@ function renderBlocks(lines, page) {
       continue;
     }
 
-    if (LIST_ITEM.test(line)) {
+    if (parseListItem(line)) {
       const [list, next] = renderList(lines, i, page);
       html += `${list}\n`;
       i = next;
@@ -391,15 +572,16 @@ function renderBlocks(lines, page) {
 }
 
 function renderList(lines, start, page) {
-  const indent = lines[start].match(/^\s*/)[0].length;
-  const ordered = /^\s*\d/.test(lines[start]);
+  const first = parseListItem(lines[start]);
+  const indent = first ? first.indentLength : leadingIndent(lines[start]);
+  const ordered = first?.ordered ?? false;
   let html = ordered ? "<ol>" : "<ul>";
   let i = start;
 
   while (i < lines.length) {
-    const match = LIST_ITEM.exec(lines[i]);
-    if (!match) break;
-    const itemIndent = match[1].length;
+    const item = parseListItem(lines[i]);
+    if (!item) break;
+    const itemIndent = item.indentLength;
     if (itemIndent < indent) break;
     if (itemIndent > indent) {
       const [sub, next] = renderList(lines, i, page);
@@ -407,16 +589,16 @@ function renderList(lines, start, page) {
       i = next;
       continue;
     }
-    if (/^\s*\d/.test(lines[i]) !== ordered) break;
+    if (item.ordered !== ordered) break;
 
-    let text = match[3];
+    let text = item.text;
     i++;
     const continuation = [];
     while (
       i < lines.length &&
       lines[i].trim() &&
-      !LIST_ITEM.test(lines[i]) &&
-      lines[i].match(/^\s*/)[0].length > itemIndent
+      !parseListItem(lines[i]) &&
+      leadingIndent(lines[i]) > itemIndent
     ) {
       continuation.push(lines[i++].trim());
     }
@@ -424,8 +606,8 @@ function renderList(lines, start, page) {
 
     let itemHtml = inline(text, page);
     if (i < lines.length) {
-      const nested = LIST_ITEM.exec(lines[i]);
-      if (nested && nested[1].length > itemIndent) {
+      const nested = parseListItem(lines[i]);
+      if (nested && nested.indentLength > itemIndent) {
         const [sub, next] = renderList(lines, i, page);
         itemHtml += sub;
         i = next;
@@ -440,7 +622,7 @@ function renderList(lines, start, page) {
 function renderPage(page) {
   const body = renderBlocks(page.markdown.replace(/\r\n/g, "\n").split("\n"), page);
   const searchUrl = relUrl(page.out, "search-index.json");
-  const pageMermaid = hasMermaid && /^\s*```mermaid/m.test(page.markdown);
+  const pageMermaid = hasMermaid && hasMermaidBlock(page.markdown);
 
   const sidebar = nav
     .map((group) => {
@@ -527,13 +709,13 @@ function searchIndex() {
       });
     };
     for (const line of lines) {
-      const heading = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+      const heading = parseHeading(line);
       if (heading) {
         flush();
         current = {
           title: page.title,
-          heading: heading[2].replace(/`/g, ""),
-          url: `${page.out}#${headingSlug(heading[2])}`,
+          heading: heading.text.replace(/`/g, ""),
+          url: `${page.out}#${headingSlug(heading.text)}`,
           body: [],
         };
       } else if (!/^\s*$/.test(line) && !/^(```|~~~)/.test(line)) {

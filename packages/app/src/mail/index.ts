@@ -132,7 +132,8 @@ function slug(value: string): string {
       .toLowerCase()
       .normalize("NFKD")
       .replace(/[^\p{Letter}\p{Number}]+/gu, "-")
-      .replace(/^-+|-+$/g, "")
+      .replace(/^-+/, "")
+      .replace(/-+$/, "")
       .slice(0, 60) || "message"
   );
 }
