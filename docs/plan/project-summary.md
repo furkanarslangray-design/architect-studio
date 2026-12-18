@@ -1,4 +1,4 @@
-# PROJECT-SUMMARY — AI Principal Architect (v2.7.0)
+# PROJECT-SUMMARY — AI Principal Architect (v2.8.0)
 
 Yeni geliştirici devir teslim notu. Son güncelleme: 2026-12-17.
 
@@ -6,7 +6,7 @@ Yeni geliştirici devir teslim notu. Son güncelleme: 2026-12-17.
 
 **Klasör:** `/home/furkanarslangray/architect-studio` (bu çalışma kopyasında worktree)
 **Branch:** `mvp` / `main` (çalışma dalı `freebuff/frontend-temizleme-ve-frontend-spec-olu-turma`)
-**Durum:** v2.7.0 — Nx monorepo (13 proje), sohbet motoru, morluto/rea köprüsü, MCP
+**Durum:** v2.8.0 — Nx monorepo (13 proje), sohbet motoru, morluto/rea köprüsü, MCP
 güvenlik sertleştirmesi, sınırlı önbellekler, hesaplar, beş planlı kota modeli, Polar
 ödeme yolu, kiracı izolasyonu, sandbox sınırları ve tuval arayüzü tamamlandı. Depo bir MCP
 sunucusu, HTTP API, CLI ve `/canvas` tuval sayfası olarak çalışır; hukuki metinler
@@ -284,8 +284,8 @@ idea / ArchState / repository
 
 - **Tuval (P0.10):** `packages/app/src/canvas-page.ts` tek HTML belgesini dizede tutar;
   `/canvas`, `/workspace`, `/workspace/{id}` ve `/workspace/{id}/uret` onu sunar. React yok,
-  derleme adımı yok; durum şu an `localStorage`'da durur çünkü revizyon listesi `state`
-  taşımaz. Hedef, tuval durumunu sunucudan geri okuyup yenilemede aynı projeyi açmaktır.
+  derleme adımı yok; durum `PUT /api/projects/{id}/canvas` ile sunucuya ayrı revizyon olarak
+  kaydedilir ve sayfa açılışta son durumu sunucudan okur (`localStorage` yalnız yedektir).
 - **Önizleme ve üretim akışı:** `POST /api/preview` özeti ayrı panelde; `POST /api/generate`
   ZIP'i, `POST /api/sandbox` gerçek `stdout`, `stderr` ve `exitCode`'u verir. `402` ve `503`
   bantları; sahte yanıt yok.
@@ -419,8 +419,8 @@ sandbox 12, mcp 21 — toplam **358 test, 45 dosya**.
   yoktur.
 - Rate limit süreç başına; çok örnekli dağıtımda paylaşılmaz.
 - **Tuval ayrı bir web uygulaması değil:** `/canvas` ve `/workspace/{id}` tek HTML belgesi
-  sunar; ayrı React uygulaması yoktur. Tuval durumu şu an `localStorage`'dadır; sunucudan
-  geri okuma hedeftir.
+  sunar; ayrı React uygulaması yoktur. Tuval durumu sunucudaki revizyonlardan okunup oraya
+  kaydedilir; `localStorage` yalnız sunucuda state yokken yedektir.
 - Görev metinleri şablon; LLM yalnızca state üretir. Kabul kriterleri hedef repoda
   çalıştırılmaz.
 - Sandbox `podman`/`docker` sürücüleri imajın önceden çekilmiş olmasını bekler; Docker

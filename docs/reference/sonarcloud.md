@@ -28,6 +28,7 @@ for p in packages/*/tsconfig.json; do ./node_modules/.bin/tsc --noEmit -p "$p"; 
 node scripts/check-links.mjs
 ```
 
-The next SonarCloud scan after a push to `main` closes the issues fixed in the
-commit; the ignored test-credential findings stay suppressed by the properties
-file.
+Version 2.8.0 closed the 63 open findings from the first scan: 58 were fixed in
+code and configuration, and 5 test-credential findings are excluded by the
+properties file. A push to `main` starts a new automatic scan that confirms the
+closed issues.

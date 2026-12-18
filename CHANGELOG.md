@@ -5,6 +5,47 @@ All notable changes to this project are documented here. The format follows
 semantic versioning. The `## [x.y.z]` section for a tag's version is the body
 the release workflow publishes for that tag, so it must stay self-contained.
 
+## [2.8.0] - 2026-12-18
+
+UI polish, SonarCloud cleanup and documentation refresh. Behaviour of the HTTP and MCP
+contracts is unchanged.
+
+### Added
+
+- **Sign-in, workspace, plan and settings screens**: `/giris`, `/workspace`,
+  `/hesap/plan` and `/hesap/ayarlar` render through `packages/app/src/ui-shell.ts` with
+  shared dark tokens, header and side navigation; settings lets the user change the
+  interface language through `PATCH /api/settings/profile {locale}`.
+- **Interface language persistence**: the chosen language is stored on the account
+  (`users.locale`, migration `0009_user_locale.sql`; `arch_locale` cookie in local mode)
+  and all canvas and screen text comes from the `packages/core/src/i18n/ui.ts` catalog
+  (8 languages).
+- **Canvas modernization**: `/canvas` and `/workspace/{id}` save the canvas to the server
+  as restorable revisions with `PUT /api/projects/{id}/canvas`; the page reads the latest
+  state on open, `localStorage` is only a fallback, and a stale `version` answers
+  `409 version_conflict`.
+- **SonarCloud cleanup**: 63 open findings addressed — 34 regex backtracking rewrites,
+  12 explicit sort comparators, 4 workflow job-level write permissions, 2 control-character
+  regex removals, 3 `Number.parseInt` fixes, 1 `Number.NaN`, 1 loopback IPv4-mapped check,
+  and 5 test-credential findings suppressed by `sonar-project.properties`. Added
+  `docs/reference/sonarcloud.md`.
+
+### Changed
+
+- `packages/app/src/observability.ts`: `captureError` sends a Sentry envelope with plain
+  `fetch` when `SENTRY_DSN` is set (no SDK); bound to HTTP 5xx, reverse jobs, mail and
+  process errors. `docs/reference/observability.md` documents the transport.
+- README and README.tr "Deliberate limits" / "Bilinçli sınırlar" describe the current
+  state: pino logs, server-backed canvas revisions, account-saved language, credit ledger
+  beside monthly quotas, Polar off, archived legal texts, hobby status, S3/S4 sandbox
+  limits and SonarCloud.
+- Roadmap and project summary no longer describe the canvas state as `localStorage`-only.
+
+### Fixed
+
+- Lint, typecheck and script checks stay green after the SonarCloud rewrites; regexes in
+  scripts use plain string scanning where a pattern could backtrack.
+
 ## [2.7.0] - 2026-12-17
 
 Observability, hardening and release hygiene. The payment path stays off for the

@@ -570,7 +570,7 @@ sequenceDiagram
     participant A as Kodlama ajanı / tarayıcı
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.7.0), capabilities
+    M-->>A: serverInfo (2.8.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -776,19 +776,19 @@ flowchart LR
 ## Testler
 
 ```bash
-pnpm test        # nx run-many -t test — 104 dosyada 682 test (673 geçti, 9 atlandı)
+pnpm test        # nx run-many -t test — 110 dosyada 721 test (712 geçti, 9 atlandı)
 pnpm typecheck   # nx run-many -t typecheck — 13 proje
 pnpm build       # typecheck + test
 ```
 
-2026-12-17 tarihli tam `pnpm exec vitest run` koşusu 104 test dosyası (101 geçti, 3 atlandı) ve
-682 test (673 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
+2026-12-18 tarihli tam `pnpm exec vitest run` koşusu 110 test dosyası (107 geçti, 3 atlandı) ve
+721 test (712 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
 `TEST_DATABASE_URL` / `TEST_S3_*` yokken yerelde atlanır; CI bunları koşar.
 
 | Paket | Test dosyası |
 |---|---|
-| app | 53 |
-| core | 12 |
+| app | 58 |
+| core | 13 |
 | billing | 8 |
 | db | 8 |
 | packager | 5 |
@@ -884,9 +884,9 @@ README koddan güncellenir, tersi değil:
 
 | Yer | Değer | Kural |
 |---|---|---|
-| `package.json` → `version` | `2.7.0` | Tek kaynak |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.7.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.7.0` | MCP el sıkışmasında bildirilir |
+| `package.json` → `version` | `2.8.0` | Tek kaynak |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.8.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.8.0` | MCP el sıkışmasında bildirilir |
 | Bu README başlığı, rozetler ve [Testler](#testler) tablosu | kodu izler | Bağımsız sürüm numarası yok |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Özel workspace paketleri; yayınlanmaz, sürüm numarası değildir |
 
@@ -939,6 +939,15 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
   `SENTRY_DSN` verilirse hatalar düz `fetch` ile Sentry'ye gönderilir; yoksa süreçten
   hiçbir şey çıkmaz. Ayrıntı: `docs/reference/logging.md` ve
   `docs/reference/observability.md`.
+- **Arayüz dili hesaba kaydedilir.** Ekranlar (`/giris`, `/workspace`, `/hesap/plan`,
+  `/hesap/ayarlar`) ve tuval, metinlerini `packages/core/src/i18n/ui.ts` kataloğundan alır
+  (8 dil). Oturum açmış kullanıcı dili `PATCH /api/settings/profile {locale}` ile kaydeder
+  (`users.locale`, migration `0009_user_locale.sql`); yerel modda `arch_locale` çerezinde
+  tutulur.
+- **Statik analiz SonarCloud'da çalışır.** Proje `sonar-project.properties` üzerinden
+  bağlıdır; sürüm 2.8.0 açık bulguları temizledi. Tek kural istisnası, CI servis
+  konteynerindeki ve `scripts/dev-services.sh` içindeki geçici test parolalarını kapsar.
+  Ayrıntı: `docs/reference/sonarcloud.md`.
 - **Yerel mod tek kullanıcılıdır (tasarım gereği).** `OAUTH_ISSUER_URL` yoksa her istek
   `pro` planındaki tek yerel kullanıcıya çözülür (`packages/app/src/auth.ts`): oturum açma
   yoktur ve proje geçmişi kişi başına ayrılmaz. Üretim korumasının zorunlu tuttuğu OAuth

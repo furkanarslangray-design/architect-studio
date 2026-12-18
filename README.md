@@ -661,7 +661,7 @@ sequenceDiagram
     participant A as Coding agent / scanner
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.7.0), capabilities
+    M-->>A: serverInfo (2.8.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -879,19 +879,19 @@ flowchart LR
 ## Tests
 
 ```bash
-pnpm test        # nx run-many -t test — 682 tests in 104 files (673 passed, 9 skipped)
+pnpm test        # nx run-many -t test — 721 tests in 110 files (712 passed, 9 skipped)
 pnpm typecheck   # nx run-many -t typecheck — 13 projects
 pnpm build       # typecheck + test
 ```
 
-A full `pnpm exec vitest run` on 2026-12-17 reported 104 test files (101 passed, 3 skipped) and
-682 tests (673 passed, 9 skipped). The suites that drive Postgres and an S3-compatible store
+A full `pnpm exec vitest run` on 2026-12-18 reported 110 test files (107 passed, 3 skipped) and
+721 tests (712 passed, 9 skipped). The suites that drive Postgres and an S3-compatible store
 skip locally without `TEST_DATABASE_URL` / `TEST_S3_*`; CI runs them.
 
 | Package | Test files |
 |---|---|
-| app | 53 |
-| core | 12 |
+| app | 58 |
+| core | 13 |
 | billing | 8 |
 | db | 8 |
 | packager | 5 |
@@ -991,9 +991,9 @@ projection of it, and the README is updated *from* the code — never the other 
 
 | Location | Value | Rule |
 |---|---|---|
-| `package.json` → `version` | `2.7.0` | Source of truth |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.7.0` | Served by `/`, `/api/health`, `/api/version` |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.7.0` | Reported in the MCP handshake |
+| `package.json` → `version` | `2.8.0` | Source of truth |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.8.0` | Served by `/`, `/api/health`, `/api/version` |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.8.0` | Reported in the MCP handshake |
 | This README title, badge and [Tests](#tests) table | follows the code | No independent number |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Private workspace packages; never published, never the release number |
 
@@ -1046,6 +1046,15 @@ the code, the README is wrong — fix the README in the same change.
   Errors can be sent to Sentry with plain `fetch` when `SENTRY_DSN` is set; without it
   nothing leaves the process. See `docs/reference/logging.md` and
   `docs/reference/observability.md`.
+- **The interface language belongs to the account.** The screens (`/giris`, `/workspace`,
+  `/hesap/plan`, `/hesap/ayarlar`) and the canvas take their text from the 8-language
+  catalog in `packages/core/src/i18n/ui.ts`. A signed-in user saves the language with
+  `PATCH /api/settings/profile {locale}` (`users.locale`, migration `0009_user_locale.sql`);
+  local mode keeps it in the `arch_locale` cookie.
+- **Static analysis runs on SonarCloud.** The project is connected through
+  `sonar-project.properties`; version 2.8.0 cleared the open findings. The only rule
+  exception ignores the disposable test passwords in the CI service container and
+  `scripts/dev-services.sh`. See `docs/reference/sonarcloud.md`.
 - **Local mode is single-user by design.** Without `OAUTH_ISSUER_URL` every request
   resolves to one local user on the `pro` plan (`packages/app/src/auth.ts`), so there is no
   sign-in and project history is not separated per person. Setting the OAuth variables —

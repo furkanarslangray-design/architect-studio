@@ -51,7 +51,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `FRONTEND.md` | Güncel arayüz sözleşmesi: ekranlar, yollar, uçlar, erişilebilirlik | Tuval/arayüz veya HTTP sözleşmesi işinde |
 | `FRONTEND_SPEC.md` | Eski web arayüzü spesifikasyonu (tarihsel) | Yalnız geçmiş bağlamı okunurken |
 | `STATE.md` | S4 sandbox sınırları için kısa devir notu | S4 işine devam ederken |
-| `CHANGELOG.md` | Sürüm sürüm değişiklikler; en üst 2.7.0 | Sürüm ve release işinde |
+| `CHANGELOG.md` | Sürüm sürüm değişiklikler; en üst 2.8.0 | Sürüm ve release işinde |
 | `LICENSE` | Apache-2.0 lisansı | Lisans/atıf işinde |
 | `SECURITY.md`, `SUPPORT.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` | Güvenlik, destek, katkı ve davranış kuralları | Süreç veya politika sorusunda |
 | `examples/` | Örnek `ArchState`, corpus ve eval girdileri | State örneği veya eval işinde |
