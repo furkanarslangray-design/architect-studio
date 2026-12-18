@@ -27,7 +27,8 @@ Architect Studio açık kaynak, BYOK öncelikli bir **mimari derleyicidir**. Bir
 `ArchState` JSON'unu veya mevcut bir depoyu kodlama ajanının inşa edebileceği bir pakete
 çevirir: mimari dokümanı, ADR'ler, OpenAPI/AsyncAPI/Prisma sözleşmeleri, Mermaid diyagramı,
 token bütçeli bağımsız görev paketleri ve deterministik, akışlı bir ZIP. Aynı boru hattı CLI,
-HTTP API, MCP sunucusu ve `/canvas` adresinde birlikte gelen tuval sayfası olarak sunulur.
+HTTP API, MCP sunucusu ve birlikte gelen ekranlarla (`/giris`, `/workspace`, `/canvas`,
+`/hesap/plan`, `/hesap/ayarlar`) sunulur.
 
 ### Neden Architect Studio
 
@@ -37,9 +38,10 @@ HTTP API, MCP sunucusu ve `/canvas` adresinde birlikte gelen tuval sayfası olar
   bileşen dosyalarını okur; opsiyonel `morluto/rea` köprüsü ikili düzeyinde bulgular ekler.
 - **MCP öncelikli.** stdio ve Streamable HTTP üzerinden dört araç; Claude Code, Claude
   Desktop, Cursor, VS Code ve OpenCode aynı paketten inşa eder.
-- **Tuval kutuda gelir.** `pnpm start` `/canvas` adresini sunar: düğüm paleti, tuval,
-  inspector ve durum çubuğu; Önizleme ve Üret gerçek uçlara bağlıdır. Tek statik sayfa,
-  derlenecek ayrı bir uygulama yok.
+- **Ekranlar kutuda gelir.** `pnpm start` `/giris` (giriş/kayıt), `/workspace` (kartlarla
+  workspace listesi; oluştur, yeniden adlandır, sil), `/hesap/plan` (kota, kredi, kullanım),
+  `/hesap/ayarlar` (profil, API anahtarları, oturumlar) ve `/canvas` tuvalini sunar. Düz
+  HTML/CSS/JS; derlenecek ayrı bir uygulama yok.
 - **Deterministik ve doğrulanmış.** Sabit ZIP zaman damgası ve sıralaması, kararlı `sha256`,
   self-heal'li deterministik doğrulama ve opsiyonel sandbox doğrulaması.
 - **Yerel öncelikli, istendiğinde barındırılan.** Varsayılan loopback ve satıcı çağrısı yok;
@@ -340,8 +342,10 @@ ajan yöneticileri karıştırmaz.
 | GET | `/` | API karşılama JSON'u (`name`, `version`, `mode`, `endpoints`) |
 | GET | `/api/health` | `{ ok, version }` |
 | GET | `/api/version` | Sürüm, tokenizer ve diller |
-| GET | `/canvas` | Tuval sayfası (tek HTML belgesi, derleme adımı yok) |
-| GET | `/workspace`, `/workspace/{id}`, `/workspace/{id}/uret` | Aynı sayfa: workspace listesi, tuval ve üretim ekranı |
+| GET | `/giris` | Giriş ve kayıt ekranı |
+| GET | `/workspace` | Workspace listesi (kartlar, oluştur, yeniden adlandır, sil) |
+| GET | `/canvas`, `/workspace/{id}`, `/workspace/{id}/uret` | Tuval, workspace tuvali ve üretim ekranı (tek HTML belgesi, derleme adımı yok) |
+| GET | `/hesap/plan`, `/hesap/ayarlar` | Plan/kota ve ayarlar (profil, API anahtarları, oturumlar) ekranları |
 | GET | `/api/i18n?locale=tr` | Mesaj kataloğu |
 | GET | `/api/sandboxes` | Algılanan sandbox sürücüleri |
 | POST | `/api/preview` | State + diyagram + dosyalar + görevler + metrikler + doğrulama |

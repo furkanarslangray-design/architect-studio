@@ -71,6 +71,13 @@ export const CANVAS_PAGE = `<!doctype html>
   }
   .brand { font-weight: 600; }
   .workspace-name { color: var(--muted); margin-left: 8px; }
+  .topnav { display: flex; align-items: center; gap: 4px; margin-left: 12px; }
+  .topnav a {
+    color: var(--muted); text-decoration: none; font-size: 12px; padding: 6px 8px;
+    border-radius: 6px; transition: color 120ms cubic-bezier(0.2, 0, 0, 1), background 120ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .topnav a:hover { color: var(--fg); background: var(--card-hover); }
+  .topnav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .top-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 
   .btn {
@@ -295,6 +302,9 @@ export const CANVAS_PAGE = `<!doctype html>
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
   }
+  @media (max-width: 720px) {
+    .topnav { display: none; }
+  }
   @media (max-width: 1023px) {
     #canvas-view { grid-template-columns: 200px 1fr; }
     #run-view { grid-template-columns: 1fr; }
@@ -308,6 +318,11 @@ export const CANVAS_PAGE = `<!doctype html>
   <a class="logo" href="/workspace" aria-label="Workspace listesi">A</a>
   <span class="brand">architect-studio</span>
   <span class="workspace-name" id="workspace-name">yükleniyor…</span>
+  <nav class="topnav" aria-label="Hesap ve gezinme">
+    <a href="/workspace">Workspace'ler</a>
+    <a href="/hesap/plan">Plan</a>
+    <a href="/hesap/ayarlar">Ayarlar</a>
+  </nav>
   <div class="top-actions">
     <button class="btn" id="back" type="button" hidden>Tuval</button>
     <button class="btn" id="preview" type="button" disabled>Önizleme</button>

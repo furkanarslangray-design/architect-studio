@@ -5,12 +5,14 @@ Bu dosya arayüzün tek kaynağıdır. Ekranlar, token'lar, metinler ve istekler
 ve `packages/billing/src/switch.ts` dosyalarındaki gerçek davranışla eşleşir. Kodda karşılığı
 olmayan bir şey burada "uç yok" diye yazılır, uydurulmaz.
 
-**Durum (2.7.0).** Tuval ve üretim akışı geldi. `packages/web` yok: `/canvas`, `/workspace`,
-`/workspace/{id}` ve `/workspace/{id}/uret` yollarını `packages/app/src/canvas-page.ts` içindeki
-tek sayfa sunar (`sendHtml`). Sayfa React ya da paketleyici kullanmaz; her yol aynı belgeyi
-yükler ve tuval durumu sunucudaki revizyonlardan okunup oraya kaydedilir. Giriş (§6.1), plan ve kota (§6.7) ile ayarlar
-(§6.8) ekranları henüz yoktur: uçları çalışır, ekranı yoktur. Palet (§6.4) ve inspector (§6.5)
-tuvalin panelidir, ayrı bir yol değildir. Sürüm notu: [`CHANGELOG.md`](CHANGELOG.md).
+**Durum (2.7.0).** Arayüz ekranları geldi. `packages/web` yok: `/giris`, `/workspace`,
+`/hesap/plan` ve `/hesap/ayarlar` ekranlarını `packages/app/src/ui-shell.ts` ile
+`auth-page.ts`, `workspaces-page.ts`, `plan-page.ts`, `settings-page.ts` sunar (`appPage`);
+`/canvas`, `/workspace/{id}` ve `/workspace/{id}/uret` yolları `canvas-page.ts` içindeki tuval
+sayfasını sunar (`sendHtml`). Sayfa React ya da paketleyici kullanmaz; her ekran aynı karanlık
+tasarım token'larını, ortak başlığı ve yan menüyü kullanır, tuval durumu sunucudaki
+revizyonlardan okunup oraya kaydedilir. Palet (§6.4) ve inspector (§6.5) tuvalin panelidir,
+ayrı bir yol değildir. Sürüm notu: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## 1. Ürün tanımı
 
@@ -42,11 +44,20 @@ Ekranlar arası akış: giriş → workspace listesi → tuval → üretim akı�
 
 | Yol | Ne sunar | Durum |
 | --- | --- | --- |
+| `/giris` | giriş / kayıt formu; e-posta + parola, oturum çerezi, hata ve yükleniyor durumu | var |
+| `/workspace` | workspace listesi; kartlar, arama, oluştur, yeniden adlandır, onaylı sil, boş durum | var |
 | `/canvas` | boş tuval, palet, inspector, durum çubuğu | var |
-| `/workspace` | workspace listesi (projeler `GET /api/projects`'ten) | var |
 | `/workspace/{id}` | tuval; kayıt revizyon oluşturur | var |
 | `/workspace/{id}/uret` | önizleme özeti, üretim adımları, log, ZIP indirme | var |
-| `/giris`, `/hesap/plan`, `/hesap/ayarlar` | — | uçlar var, ekran yok |
+| `/hesap/plan` | plan, aylık kota çubuğu, kredi, sıfırlanma tarihi, günlük/haftalık kullanım | var |
+| `/hesap/ayarlar` | profil, API anahtarları (bir kez görünen token), oturum listesi/sonlandırma | var |
+
+Yeni ekranlar ortak 56 px başlık, 232 px yan menü, tasarım token'ları, düğme/alan/rozet/bant
+bileşenleri, iskelet yükleme, boş durum, toast ve onay dialog'unu paylaşır. Dar ekranda yan menü
+gizlenir, başlıktaki gezinme bağlantıları görünür ve içerik tek kolona iner. Tuval sayfasının üst
+barında Workspace'ler, Plan ve Ayarlar bağlantıları vardır. Tasarım dili (renkler, boşluklar,
+butonlar, 8 ekran mockup'ı) `design/figma-canvas-plugin/code.js` ile aynıdır; Figma MCP hesabında
+hazır dosya bulunmadığı için mockup'lar bu kaynaktan ve bu belgeden okundu.
 
 ## 3. Ana ekran: mimari tuvali
 
@@ -71,6 +82,7 @@ Masaüstünde dört bölge ve bir durum çubuğu vardır. Referans çerçeve 144
 | --- | --- |
 | Logo | Workspace listesine döner |
 | Workspace adı | Projenin adı (`GET /api/projects/{id}` → `project.name`); yanında revizyon sayısı |
+| Gezinme | Workspace'ler (`/workspace`), Plan (`/hesap/plan`), Ayarlar (`/hesap/ayarlar`) bağlantıları; dar ekranda gizlenir |
 | `Önizleme` (Preview) | `POST /api/preview`; sonuç üretim akışı ekranında açılır |
 | `Üret` (Generate) | `POST /api/generate`; ZIP indirilir, başlıklar özet olarak gösterilir |
 
@@ -320,6 +332,11 @@ Plan başına aylık kota (`DEFAULT_QUOTAS`, `GET /api/me` aynı sayıları dön
   bakiyesi (`credits.balance`), sıfırlanma tarihi (`resetsAt`, sonraki ayın ilk UTC anı) ve son 24
   saat / son 7 gün toplam kullanımı (`usage.daily`, `usage.weekly`) tek yanıtta gelir. Aylık kota
   ile kredi bakiyesi yan yana gösterilir; krediler yalnız aylık kota dolunca harcanır.
+- Ekran dört kota satırını (`generate`, `chat`, `reverse`, `sandbox`) kullanılan/kalan sayısı ve
+  çubukla gösterir. `generate` hakkı bitmişse ve kredi bakiyesi de sıfırsa "Üretime başla" düğmesi
+  kapalıdır; nedeni görünür metin ve `aria-describedby` ile yazar. Kota bitmiş ama kredi varsa
+  düğme açık kalır ve krediden harcanacağı yazılır. `POST /api/billing/checkout` `503` dönerse
+  yükseltme düğmesi "Destek ile iletişim" olur ve ikinci istek göndermez.
 - `used` alanı `/api/me` içinde yoktur; ekran `/api/me` yanıtındaki yalnız hakkı gösterir. Aylık
   kullanım ve kalan hak için `/api/quota` okunur. "Kalan" sayısı uydurulmaz.
 - **402 `payment_required`** gövdesi: `error`, `code`, `reason` (`credits_exhausted` \|
@@ -360,7 +377,9 @@ Plan başına aylık kota (`DEFAULT_QUOTAS`, `GET /api/me` aynı sayıları dön
   için silme `404 not_found` döner.
 - Oturum listesi `tokenHash` içermez; `current: true` isteği yapan çerez oturumunu gösterir.
   Başka hesabın oturumunu silmek `404 not_found` döner. `revoke-others` geçerli oturumu bırakır,
-  diğer etkin oturumları kapatır ve kapatılan sayısını verir.
+  diğer etkin oturumları kapatır ve kapatılan sayısını verir. Geçerli oturum silinirse çerez
+  temizlenir ve ekran `/giris` sayfasına döner; diğer oturumlar ve anahtar iptalleri onay dialog'u
+  ister. Düz API anahtarı yalnızca dialog'da görünür, kapatılınca DOM'dan silinir.
 - Dil değişimi `GET /api/i18n` kataloğunu tazeler ve `<html lang>` değerini günceller.
 
 ## 7. Boş, yükleme ve hata durumları
@@ -372,8 +391,8 @@ Plan başına aylık kota (`DEFAULT_QUOTAS`, `GET /api/me` aynı sayıları dön
 | Palet | — | 6 satır iskelet | Uç yok; ağ hatası palet içinde bant olarak |
 | Inspector | "Düğüm seçilmedi" | Alanlar iskelet | Kayıt hatası `Kaydet` yanında satır içi hata |
 | Üretim akışı | "Henüz çalıştırma yok" + "Önizle" | Adım listesi + iskelet log | `402` → kota bandı; `400` → kod ve mesaj; `timedOut` → uyarı |
-| Plan / kota | — | Ölçer iskeleti | `/api/me` hatasında son bilinen değer + uyarı bandı |
-| Ayarlar | "Anahtar yok" + "Anahtar oluştur" | Liste iskeleti | `400`, `401`, `403`, `404`, `405`, `409`, `429` için satır içi mesaj |
+| Plan / kota | — | Ölçer iskeleti | `/api/quota` veya `/api/me` hatasında uyarı bandı + `Yeniden dene` |
+| Ayarlar | "Anahtar yok" + "Anahtar oluştur" | Liste iskeleti | `400`, `401`, `403`, `404`, `405`, `409`, `429` için satır içi mesaj; oturum listesi boşsa açıklayıcı boş durum |
 | Giriş / kayıt | — | Düğme yükleniyor durumu | Alan altında hata; `429` için geri sayım |
 
 Genel kurallar:

@@ -22,8 +22,8 @@ describe("canvas page route", () => {
     await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
   });
 
-  it("serves the canvas at /canvas and under /workspace", async () => {
-    for (const path of ["/canvas", "/workspace", "/workspace/demo-project", "/workspace/demo-project/uret"]) {
+  it("serves the canvas at /canvas and under /workspace/:id", async () => {
+    for (const path of ["/canvas", "/workspace/demo-project", "/workspace/demo-project/uret"]) {
       const response = await fetch(`${baseUrl}${path}`);
       expect(response.status, path).toBe(200);
       expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");

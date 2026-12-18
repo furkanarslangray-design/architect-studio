@@ -28,8 +28,8 @@ Architect Studio is an open-source, BYOK-first **architecture compiler**. It tak
 sentence, an `ArchState` JSON or an existing repository and produces a package a coding
 agent can build from: an architecture document, ADRs, OpenAPI/AsyncAPI/Prisma contracts, a
 Mermaid diagram, self-contained task packets with token budgets, and a deterministic,
-streamed ZIP. The same pipeline is exposed as a CLI, an HTTP API, an MCP server and a
-bundled canvas page at `/canvas`.
+streamed ZIP. The same pipeline is exposed as a CLI, an HTTP API, an MCP server and
+bundled screens (`/giris`, `/workspace`, `/canvas`, `/hesap/plan`, `/hesap/ayarlar`).
 
 ### Why Architect Studio
 
@@ -39,9 +39,10 @@ bundled canvas page at `/canvas`.
   and component files; an optional `morluto/rea` bridge adds binary-level findings.
 - **MCP-first.** Four tools over stdio and Streamable HTTP, so Claude Code, Claude Desktop,
   Cursor, VS Code and OpenCode build from the same package the CLI does.
-- **A canvas in the box.** `pnpm start` serves `/canvas`: a node palette, the architecture
-  canvas, an inspector and a status bar, with Preview and Generate wired to the real
-  endpoints. One static page, no separate app to build.
+- **Screens in the box.** `pnpm start` serves `/giris` (sign-in/register), `/workspace`
+  (workspace cards with create/rename/delete), `/hesap/plan` (quota, credits, usage),
+  `/hesap/ayarlar` (profile, API keys, sessions) and the canvas at `/canvas` with a node
+  palette, inspector and status bar. Plain HTML/CSS/JS, no separate app to build.
 - **Deterministic and verified.** Fixed ZIP timestamps and ordering, a stable `sha256`,
   deterministic validation with self-heal, and optional sandbox verification.
 - **Local-first, hosted when you want.** Loopback by default with no vendor calls; the
@@ -243,6 +244,7 @@ pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extr
 | **MCP** | `architect_generate`, `architect_preview`, `architect_validate`, `architect_reverse_engineer`. |
 | **Web search** | Fresh references through Tavily/Brave keys or a keyless DuckDuckGo fallback. |
 | **Canvas** | `/canvas` and `/workspace/{id}/uret`: palette, canvas, inspector, status bar, Preview (`POST /api/preview`), Generate (`POST /api/generate` then `POST /api/sandbox`) with `stdout`, `stderr` and `exitCode`, and the `402`/`503` banners. |
+| **App screens** | `/giris` sign-in/register, `/workspace` workspace cards (create, rename, confirmed delete, empty state), `/hesap/plan` quota/credits/usage, `/hesap/ayarlar` profile, one-time API tokens and session management; shared dark token shell, responsive, keyboard accessible. |
 | **Tenant isolation** | An account owns its projects, revisions, keys and usage. Another account's project id answers `403 forbidden`, an unknown id `404`. Hosted rows carry `user_id`, and Postgres row-level security is applied by migration `0006_tenant_isolation.sql`. |
 | **Sandbox limits** | A 30 s default budget kills the whole process group, captured output stops at 256 KiB, `bwrap` runs with `--noroot --caps.drop=all --seccomp`, and API keys never pass to the child. |
 | **Nx monorepo** | 13 workspace projects, cached `test`/`typecheck` through `nx run-many`, an `nx graph` architecture map and a local `package` generator. |
@@ -384,8 +386,10 @@ target so a downstream agent does not mix managers.
 | GET | `/` | API welcome JSON (`name`, `version`, `mode`, `endpoints`) |
 | GET | `/api/health` | `{ ok, version }` |
 | GET | `/api/version` | Version, tokenizer and languages |
-| GET | `/canvas` | The canvas page (one HTML document, no build step) |
-| GET | `/workspace`, `/workspace/{id}`, `/workspace/{id}/uret` | The same page for a workspace, a canvas and the run screen |
+| GET | `/giris` | Sign-in and registration screen |
+| GET | `/workspace` | Workspace list screen (cards, create, rename, delete) |
+| GET | `/canvas`, `/workspace/{id}`, `/workspace/{id}/uret` | Canvas, workspace canvas and run screen (one HTML document, no build step) |
+| GET | `/hesap/plan`, `/hesap/ayarlar` | Plan/quota and settings (profile, API keys, sessions) screens |
 | GET | `/api/i18n?locale=tr` | Message catalog |
 | GET | `/api/sandboxes` | Detected sandbox drivers |
 | POST | `/api/preview` | State + diagram + files + tasks + metrics + validation |

@@ -408,6 +408,11 @@ for (const file of srcFiles) {
 // ---------------------------------------------------------------------------
 const htmlSources = [
   "packages/app/src/canvas-page.ts",
+  "packages/app/src/ui-shell.ts",
+  "packages/app/src/auth-page.ts",
+  "packages/app/src/workspaces-page.ts",
+  "packages/app/src/plan-page.ts",
+  "packages/app/src/settings-page.ts",
   ...walk("scripts", (f) => f.endsWith("build-docs.mjs")),
   ...walk(".", (f) => f.endsWith(".html") && !f.startsWith("design/")),
 ];

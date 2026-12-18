@@ -63,7 +63,11 @@ import {
   workspaceWriteSchema,
 } from "./contract";
 import { periodEnd, periodStart } from "@architect-studio/billing";
+import { AUTH_PAGE } from "./auth-page";
 import { CANVAS_PAGE } from "./canvas-page";
+import { PLAN_PAGE } from "./plan-page";
+import { SETTINGS_PAGE } from "./settings-page";
+import { WORKSPACES_PAGE } from "./workspaces-page";
 import {
   PASSWORD_MIN_LENGTH,
   createAccountService,
@@ -1078,14 +1082,29 @@ export function createServer(options: ServerOptions = {}) {
         return;
       }
 
-      // The architecture canvas (FRONTEND.md §3). The page is static; every
+      // The app screens (FRONTEND.md §2, §6). Every page is static; every
       // read and write it makes goes through the API routes above.
-      if (
-        request.method === "GET" &&
-        (pathname === "/canvas" || pathname === "/workspace" || pathname.startsWith("/workspace/"))
-      ) {
-        sendHtml(response, 200, CANVAS_PAGE);
-        return;
+      if (request.method === "GET") {
+        if (pathname === "/giris") {
+          sendHtml(response, 200, AUTH_PAGE);
+          return;
+        }
+        if (pathname === "/workspace") {
+          sendHtml(response, 200, WORKSPACES_PAGE);
+          return;
+        }
+        if (pathname === "/hesap/plan") {
+          sendHtml(response, 200, PLAN_PAGE);
+          return;
+        }
+        if (pathname === "/hesap/ayarlar") {
+          sendHtml(response, 200, SETTINGS_PAGE);
+          return;
+        }
+        if (pathname === "/canvas" || pathname.startsWith("/workspace/")) {
+          sendHtml(response, 200, CANVAS_PAGE);
+          return;
+        }
       }
 
       if (request.method === "GET" && request.url === "/") {

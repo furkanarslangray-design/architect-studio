@@ -102,7 +102,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | Yol | Ne yapar | Ne zaman bakılır |
 |---|---|---|
 | `http.ts` | Gövde okuma, JSON/HTML yanıtı, güvenlik başlıkları, boyut sınırı | HTTP yanıtı/başlığı değişince |
-| `server.ts` | Tüm HTTP uçları (`/api/me`, `/api/credits`, `/api/workspaces`, tuval, ...), yönlendirme, `APP_VERSION`, hız sınırı | Uç veya sunucu davranışı |
+| `server.ts` | Tüm HTTP uçları (`/api/me`, `/api/credits`, `/api/workspaces`, tuval, ...), ekran sayfaları (`/giris`, `/workspace`, `/hesap/plan`, `/hesap/ayarlar`, `/canvas`), yönlendirme, `APP_VERSION`, hız sınırı | Uç, sayfa veya sunucu davranışı |
 | `pipeline.ts` | Fikir/state/depo → önizleme → paket hattı | Üretim hattı değişince |
 | `llm.ts` | BYOK model çağrısı; anahtar yalnız istekle gelir, saklanmaz | Model/chat davranışı |
 | `logger.ts` | Pino JSON log; `LOG_LEVEL`, `requestId` child logger, `redact`, `flushLogger`; `docs/reference/logging.md` | Loglama değişince |
@@ -115,7 +115,8 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `reverse-queue.ts`, `reverse-guard.ts` | Sınırlı FIFO eşzamanlılık; `REVERSE_ROOTS` yol koruması | Tersine mühendislik sınırları |
 | `mcp-http.ts` | `/mcp` üzerinden durumsuz Streamable HTTP taşıması | MCP HTTP uç noktası |
 | `config.ts`, `listen-host.ts` | Üretim zorunlu env denetimi; loopback/HOST politikası | Production/env güvenliği |
-| `contract.ts`, `store.ts`, `canvas-page.ts` | Uç sözleşmesi ve şemalar; proje/revizyon deposu (workspace oluştur/adlandır/sil dahil); tek HTML tuval sayfası; tuval `GET/PUT /api/projects/{id}/canvas` revizyon + `version` çakışması | API sözleşmesi, workspace/proje kaydı, tuval |
+| `contract.ts`, `store.ts`, `canvas-page.ts` | Uç sözleşmesi ve şemalar; proje/revizyon deposu (workspace oluştur/adlandır/sil dahil); tek HTML tuval sayfası (üst barda ekran bağlantıları); tuval `GET/PUT /api/projects/{id}/canvas` revizyon + `version` çakışması | API sözleşmesi, workspace/proje kaydı, tuval |
+| `ui-shell.ts`, `auth-page.ts`, `workspaces-page.ts`, `plan-page.ts`, `settings-page.ts` | Ortak karanlık token'lar, başlık/yan menü, dialog/toast, form ve iskelet bileşenleri; `/giris`, `/workspace`, `/hesap/plan`, `/hesap/ayarlar` ekranları; `screens.test.ts` HTTP + JSDOM testleri | Arayüz ekranı, stil veya sayfa davranışı |
 | `chat.ts`, `mail/index.ts` | Sohbetle mimari düzenleme; işlemsel e-posta gönderimi | Sohbet veya mail işlerinde |
 | `cli.ts`, `main.ts`, `doctor.ts`, `init.ts`, `eval*.ts` | CLI komutları, release girişi, doctor/init, eval | CLI/eval işlerinde |
 ### `packages/billing/src/` ve `packages/db`

@@ -50,7 +50,19 @@ const EXEMPT: ReadonlyArray<{ path: string; reason: string }> = [
   },
   {
     path: "/workspace",
-    reason: "Same canvas page under the route the interface uses (`/workspace/:id`); the client reads the id.",
+    reason: "Workspace list page (FRONTEND.md §6.2): HTML, not an API endpoint; it calls the API itself.",
+  },
+  {
+    path: "/giris",
+    reason: "Sign-in and registration page (FRONTEND.md §6.1): HTML, not an API endpoint.",
+  },
+  {
+    path: "/hesap/plan",
+    reason: "Plan and quota page (FRONTEND.md §6.7): HTML, not an API endpoint.",
+  },
+  {
+    path: "/hesap/ayarlar",
+    reason: "Settings page (FRONTEND.md §6.8): HTML, not an API endpoint.",
   },
   {
     path: "/api/webhooks/polar",
