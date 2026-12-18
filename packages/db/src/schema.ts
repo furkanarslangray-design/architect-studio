@@ -27,6 +27,8 @@ export const users = pgTable(
     email: text("email"),
     /** Display name the account owner can edit in settings. */
     name: text("name"),
+    /** Interface locale chosen in settings (one of the eight supported tags). */
+    locale: text("locale"),
     /** `scrypt$N$r$p$salt$digest`; null for an account that never set a password. */
     passwordHash: text("password_hash"),
     /** Denormalized cache of billing state; `billing` is the only writer. */

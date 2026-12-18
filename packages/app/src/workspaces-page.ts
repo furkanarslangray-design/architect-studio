@@ -1,10 +1,12 @@
-import { appPage } from "./ui-shell";
+import { t, type Locale } from "@architect-studio/core";
+
+import { appPage, localizeHtml } from "./ui-shell";
 
 const WORKSPACES_BODY = `
 <div class="page-head">
   <div>
     <p class="label">Çalışma alanı</p>
-    <h1>Workspace'ler</h1>
+    <h1 data-i18n="page.workspaces.title">Workspace'ler</h1>
     <p>Projelerini kartlarda gör, yeni bir mimari aç, adını değiştir ya da sil.</p>
   </div>
   <div class="page-actions">
@@ -15,7 +17,7 @@ const WORKSPACES_BODY = `
 
 <div class="banner" id="workspace-banner" role="alert" hidden>
   <div class="banner-body"><span class="banner-text"></span><span class="banner-code" id="workspace-banner-code"></span></div>
-  <button class="btn btn-secondary btn-sm" id="workspace-retry" type="button">Yeniden dene</button>
+  <button class="btn btn-secondary btn-sm" id="workspace-retry" type="button" data-i18n="common.retry">Yeniden dene</button>
 </div>
 <div class="banner warn" id="mode-banner" role="status" hidden>
   <div class="banner-body"><span class="banner-text">Bu sunucuda geçmiş kalıcı değil (mode: memory). Kayıt yine de revizyon olarak gönderilir.</span></div>
@@ -333,10 +335,15 @@ const WORKSPACES_SCRIPT = `
   load();
 `;
 
-export const WORKSPACES_PAGE = appPage({
-  title: "Workspace'ler",
-  active: "workspaces",
-  description: "Architect Studio workspace listesi.",
-  body: WORKSPACES_BODY,
-  script: WORKSPACES_SCRIPT,
-});
+export function renderWorkspacesPage(locale: Locale = "tr"): string {
+  return appPage({
+    title: t(locale, "page.workspaces.title"),
+    active: "workspaces",
+    description: "Architect Studio workspace list.",
+    body: localizeHtml(WORKSPACES_BODY, locale),
+    script: WORKSPACES_SCRIPT,
+    locale,
+  });
+}
+
+export const WORKSPACES_PAGE = renderWorkspacesPage("tr");

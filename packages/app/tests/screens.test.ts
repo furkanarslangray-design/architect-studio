@@ -736,4 +736,131 @@ describe("settings screen", () => {
     expect(window.document.getElementById("toast")?.textContent).toContain("1 oturum sonlandırıldı");
     dom.window.close();
   });
+
+  it("changes and saves the interface language from the settings screen", async () => {
+    const state = settingsRoutes();
+    state.routes["GET /api/settings/profile"] = () =>
+      response(200, { profile: { id: "u1", name: "Furkan", email: "ada@example.test", plan: "pro", locale: "tr" } });
+    state.routes["PATCH /api/settings/profile"] = (call) => {
+      const body = call.body as { locale?: string };
+      return response(200, { profile: { id: "u1", name: "Furkan", email: "ada@example.test", plan: "pro", locale: body.locale } });
+    };
+    state.routes["GET /api/i18n?locale=fr"] = () =>
+      response(200, {
+        locale: "fr",
+        defaultLocale: "en",
+        locales: [],
+        messages: { "settings.language": "Langue", "settings.languageSaved": "Langue enregistrée." },
+      });
+    const { dom, calls } = render(SETTINGS_PAGE, { path: "/hesap/ayarlar", routes: state.routes });
+    const { window } = dom;
+    await wait();
+
+    const select = window.document.getElementById("language-select") as HTMLSelectElement;
+    expect(select.options).toHaveLength(8);
+    expect(select.value).toBe("tr");
+    select.value = "fr";
+    select.dispatchEvent(new window.Event("change", { bubbles: true }));
+    await wait(80);
+
+    const patched = calls.find((call) => call.method === "PATCH" && call.url === "/api/settings/profile");
+    expect(patched?.body).toEqual({ locale: "fr" });
+    expect(patched?.headers["x-csrf-token"]).toBe("csrf-s");
+    expect(window.document.documentElement.lang).toBe("fr");
+    expect(window.document.getElementById("language-title")?.textContent).toBe("Langue");
+    dom.window.close();
+  });
+});
+
+describe("language selection over HTTP", () => {
+  it("serves pages and /api/i18n in the saved profile language", async () => {
+    const hosted = createServer({
+      rateLimitPerMinute: 0,
+      auth: {
+        issuerUrl: "https://auth.example.test",
+        store: createMemoryAuthStore(),
+        sessionSecret: "screens-locale-secret",
+      },
+    });
+    await new Promise<void>((resolve) => hosted.listen(0, "127.0.0.1", () => resolve()));
+    const hostedUrl = `http://127.0.0.1:${(hosted.address() as AddressInfo).port}`;
+    try {
+      const plain = await (await fetch(`${hostedUrl}/workspace`)).text();
+      expect(plain).toContain('<html lang="tr">');
+      expect(plain).toContain("Workspace'ler");
+
+      const registered = await fetch(`${hostedUrl}/api/auth/register`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: "locale@example.test", password: "correct horse battery" }),
+      });
+      expect(registered.status).toBe(201);
+      const cookie = (registered.headers.getSetCookie?.() ?? [])[0]?.split(";")[0] ?? "";
+      const body = (await registered.json()) as { csrfToken: string };
+
+      const saved = await fetch(`${hostedUrl}/api/settings/profile`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", cookie, "x-csrf-token": body.csrfToken },
+        body: JSON.stringify({ locale: "de" }),
+      });
+      expect(saved.status).toBe(200);
+      const savedBody = (await saved.json()) as { profile: { locale: string } };
+      expect(savedBody.profile.locale).toBe("de");
+
+      const catalog = (await (await fetch(`${hostedUrl}/api/i18n`, { headers: { cookie } })).json()) as {
+        locale: string;
+        messages: Record<string, string>;
+      };
+      expect(catalog.locale).toBe("de");
+      expect(catalog.messages["canvas.title"]).toBe("Architektur-Canvas");
+      expect(catalog.messages["nav.settings"]).toBe("Einstellungen");
+
+      const germanPage = await (await fetch(`${hostedUrl}/hesap/ayarlar`, { headers: { cookie } })).text();
+      expect(germanPage).toContain('<html lang="de">');
+      expect(germanPage).toContain("Einstellungen");
+      expect(germanPage).toContain("Sprache");
+      expect(germanPage).toContain('<option value="de" selected>');
+
+      const canvasPage = await (await fetch(`${hostedUrl}/workspace/demo`, { headers: { cookie } })).text();
+      expect(canvasPage).toContain('<html lang="de">');
+      expect(canvasPage).toContain("Architektur-Canvas");
+
+      const explicit = (await (await fetch(`${hostedUrl}/api/i18n?locale=fr`)).json()) as { locale: string };
+      expect(explicit.locale).toBe("fr");
+    } finally {
+      await new Promise<void>((resolve, reject) => hosted.close((error) => (error ? reject(error) : resolve())));
+    }
+  });
+
+  it("keeps a local-mode language choice through the locale cookie", async () => {
+    const local = createServer({ rateLimitPerMinute: 0 });
+    await new Promise<void>((resolve) => local.listen(0, "127.0.0.1", () => resolve()));
+    const localUrl = `http://127.0.0.1:${(local.address() as AddressInfo).port}`;
+    try {
+      const response = await fetch(`${localUrl}/api/settings/profile`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", "x-csrf-token": "local" },
+        body: JSON.stringify({ locale: "es" }),
+      });
+      expect(response.status).toBe(200);
+      const payload = (await response.json()) as { profile: { locale: string } };
+      expect(payload.profile.locale).toBe("es");
+      const setCookie = response.headers.getSetCookie?.() ?? [];
+      expect(setCookie.join(";")).toContain("arch_locale=es");
+
+      const cookie = "arch_locale=es";
+      const page = await (await fetch(`${localUrl}/workspace`, { headers: { cookie } })).text();
+      expect(page).toContain('<html lang="es">');
+      expect(page).toContain("Espacios de trabajo");
+
+      const catalog = (await (await fetch(`${localUrl}/api/i18n`, { headers: { cookie } })).json()) as {
+        locale: string;
+        messages: Record<string, string>;
+      };
+      expect(catalog.locale).toBe("es");
+      expect(catalog.messages["canvas.title"]).toBe("Lienzo de arquitectura");
+    } finally {
+      await new Promise<void>((resolve, reject) => local.close((error) => (error ? reject(error) : resolve())));
+    }
+  });
 });

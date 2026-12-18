@@ -12,6 +12,7 @@ import {
 import { TOKENIZER_ID } from "@architect-studio/core";
 import {
   DEFAULT_LOCALE,
+  isLocale,
   localeNames,
   messagesFor,
   normalizeLocale,
@@ -63,11 +64,11 @@ import {
   workspaceWriteSchema,
 } from "./contract";
 import { periodEnd, periodStart } from "@architect-studio/billing";
-import { AUTH_PAGE } from "./auth-page";
-import { CANVAS_PAGE } from "./canvas-page";
-import { PLAN_PAGE } from "./plan-page";
-import { SETTINGS_PAGE } from "./settings-page";
-import { WORKSPACES_PAGE } from "./workspaces-page";
+import { renderAuthPage } from "./auth-page";
+import { renderCanvasPage } from "./canvas-page";
+import { renderPlanPage } from "./plan-page";
+import { renderSettingsPage } from "./settings-page";
+import { renderWorkspacesPage } from "./workspaces-page";
 import {
   PASSWORD_MIN_LENGTH,
   createAccountService,
@@ -96,7 +97,7 @@ import {
 } from "./mail";
 import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
-import { createSessionService, tokensEqual, type SessionService } from "./sessions";
+import { createSessionService, parseCookies, tokensEqual, type SessionService } from "./sessions";
 
 export const APP_VERSION = "2.7.0";
 
@@ -806,15 +807,20 @@ export function createServer(options: ServerOptions = {}) {
 
       if (pathname === "/api/settings/profile") {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        const cookieLocale = parseCookies(request.headers.cookie).get("arch_locale");
+        const localeCookieHeader = (locale: string) =>
+          `arch_locale=${locale}; Path=/; Max-Age=31536000; SameSite=Lax`;
         if (request.method === "GET") {
           const plan = await billing.planFor(context.userId, context.plan);
           const account = await authStore.getAccount(context.userId);
+          const savedLocale = isLocale(account?.locale) ? account.locale : isLocale(cookieLocale) ? cookieLocale : undefined;
           sendJson(response, 200, {
             profile: {
               id: context.userId,
               name: account?.name ?? null,
               email: account?.email ?? null,
               plan,
+              ...(savedLocale ? { locale: savedLocale } : {}),
             },
           });
           return;
@@ -826,7 +832,7 @@ export function createServer(options: ServerOptions = {}) {
           if (!parsed.success) {
             throw new HttpError(400, { message: "Invalid profile update", code: "invalid_profile" });
           }
-          const update: { name?: string | null; email?: string } = {};
+          const update: { name?: string | null; email?: string; locale?: string } = {};
           if (parsed.data.name !== undefined) update.name = parsed.data.name;
           if (parsed.data.email !== undefined) {
             const email = normalizeEmail(parsed.data.email);
@@ -835,8 +841,29 @@ export function createServer(options: ServerOptions = {}) {
             }
             update.email = email;
           }
+          if (parsed.data.locale !== undefined) update.locale = parsed.data.locale;
           const result = await authStore.updateAccount(context.userId, update);
           if (!result.ok) {
+            // Local mode has no account row: the language choice still sticks
+            // through the locale cookie, while other profile fields stay 404.
+            if (result.reason === "not_found" && update.locale && update.name === undefined && update.email === undefined) {
+              const plan = await billing.planFor(context.userId, context.plan);
+              sendJson(
+                response,
+                200,
+                {
+                  profile: {
+                    id: context.userId,
+                    name: null,
+                    email: null,
+                    plan,
+                    locale: update.locale,
+                  },
+                },
+                { "Set-Cookie": localeCookieHeader(update.locale) },
+              );
+              return;
+            }
             if (result.reason === "email_taken") {
               throw new HttpError(409, {
                 message: "This email address already has an account.",
@@ -846,14 +873,22 @@ export function createServer(options: ServerOptions = {}) {
             throw new HttpError(404, { message: "Profile not found", code: "not_found" });
           }
           const plan = await billing.planFor(context.userId, context.plan);
-          sendJson(response, 200, {
-            profile: {
-              id: result.account.id,
-              name: result.account.name,
-              email: result.account.email,
-              plan,
+          const headers: Record<string, string> = {};
+          if (update.locale) headers["Set-Cookie"] = localeCookieHeader(update.locale);
+          sendJson(
+            response,
+            200,
+            {
+              profile: {
+                id: result.account.id,
+                name: result.account.name,
+                email: result.account.email,
+                plan,
+                ...(isLocale(result.account.locale) ? { locale: result.account.locale } : {}),
+              },
             },
-          });
+            headers,
+          );
           return;
         }
         throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
@@ -1058,7 +1093,25 @@ export function createServer(options: ServerOptions = {}) {
 
       if (request.method === "GET" && request.url?.startsWith("/api/i18n")) {
         const url = new URL(request.url, "http://localhost");
-        const requested = normalizeLocale(url.searchParams.get("locale") ?? undefined, DEFAULT_LOCALE);
+        const requestedParam = url.searchParams.get("locale");
+        let savedLocale: string | undefined;
+        if (!requestedParam) {
+          try {
+            const ctx = await authenticator.resolve(request);
+            savedLocale = (await authStore.getAccount(ctx.userId))?.locale ?? undefined;
+          } catch {
+            savedLocale = undefined;
+          }
+          if (!isLocale(savedLocale)) {
+            const cookieLocale = parseCookies(request.headers.cookie).get("arch_locale");
+            if (isLocale(cookieLocale)) savedLocale = cookieLocale;
+          }
+        }
+        const requested = isLocale(requestedParam)
+          ? requestedParam
+          : isLocale(savedLocale)
+            ? savedLocale
+            : normalizeLocale(requestedParam ?? request.headers["accept-language"], DEFAULT_LOCALE);
         sendJson(response, 200, {
           locale: requested,
           defaultLocale: DEFAULT_LOCALE,
@@ -1085,24 +1138,44 @@ export function createServer(options: ServerOptions = {}) {
       // The app screens (FRONTEND.md §2, §6). Every page is static; every
       // read and write it makes goes through the API routes above.
       if (request.method === "GET") {
-        if (pathname === "/giris") {
-          sendHtml(response, 200, AUTH_PAGE);
-          return;
-        }
-        if (pathname === "/workspace") {
-          sendHtml(response, 200, WORKSPACES_PAGE);
-          return;
-        }
-        if (pathname === "/hesap/plan") {
-          sendHtml(response, 200, PLAN_PAGE);
-          return;
-        }
-        if (pathname === "/hesap/ayarlar") {
-          sendHtml(response, 200, SETTINGS_PAGE);
-          return;
-        }
-        if (pathname === "/canvas" || pathname.startsWith("/workspace/")) {
-          sendHtml(response, 200, CANVAS_PAGE);
+        const pagePath =
+          pathname === "/giris" ||
+          pathname === "/workspace" ||
+          pathname === "/hesap/plan" ||
+          pathname === "/hesap/ayarlar" ||
+          pathname === "/canvas" ||
+          pathname.startsWith("/workspace/");
+        if (pagePath) {
+          let savedLocale: string | undefined;
+          try {
+            const ctx = await authenticator.resolve(request);
+            savedLocale = (await authStore.getAccount(ctx.userId))?.locale ?? undefined;
+          } catch {
+            savedLocale = undefined;
+          }
+          const cookieLocale = parseCookies(request.headers.cookie).get("arch_locale");
+          const pageLocale: Locale = isLocale(savedLocale)
+            ? savedLocale
+            : isLocale(cookieLocale)
+              ? cookieLocale
+              : normalizeLocale(request.headers["accept-language"], "tr");
+          if (pathname === "/giris") {
+            sendHtml(response, 200, renderAuthPage(pageLocale));
+            return;
+          }
+          if (pathname === "/workspace") {
+            sendHtml(response, 200, renderWorkspacesPage(pageLocale));
+            return;
+          }
+          if (pathname === "/hesap/plan") {
+            sendHtml(response, 200, renderPlanPage(pageLocale));
+            return;
+          }
+          if (pathname === "/hesap/ayarlar") {
+            sendHtml(response, 200, renderSettingsPage(pageLocale));
+            return;
+          }
+          sendHtml(response, 200, renderCanvasPage(pageLocale));
           return;
         }
       }

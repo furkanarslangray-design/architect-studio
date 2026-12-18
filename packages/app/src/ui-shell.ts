@@ -1,3 +1,5 @@
+import { messagesFor, t, type AnyMessageKey, type Locale } from "@architect-studio/core";
+
 /**
  * Shared HTML shell, design tokens and browser helpers for the app screens
  * (`/giris`, `/workspace`, `/hesap/plan`, `/hesap/ayarlar`).
@@ -468,11 +470,11 @@ export const UI_CSS = `
 
 type Active = "workspaces" | "plan" | "settings";
 
-function headerNav(active: Active): string {
+function headerNav(active: Active, locale: Locale): string {
   const items: Array<{ id: Active; href: string; label: string }> = [
-    { id: "workspaces", href: "/workspace", label: "Workspace'ler" },
-    { id: "plan", href: "/hesap/plan", label: "Plan" },
-    { id: "settings", href: "/hesap/ayarlar", label: "Ayarlar" },
+    { id: "workspaces", href: "/workspace", label: t(locale, "nav.workspaces") },
+    { id: "plan", href: "/hesap/plan", label: t(locale, "nav.plan") },
+    { id: "settings", href: "/hesap/ayarlar", label: t(locale, "nav.settings") },
   ];
   return items
     .map(
@@ -482,11 +484,11 @@ function headerNav(active: Active): string {
     .join("");
 }
 
-function sidebarNav(active: Active): string {
+function sidebarNav(active: Active, locale: Locale): string {
   const items: Array<{ id: Active; href: string; label: string; glyph: string }> = [
-    { id: "workspaces", href: "/workspace", label: "Workspace'ler", glyph: "▦" },
-    { id: "plan", href: "/hesap/plan", label: "Plan ve kota", glyph: "◔" },
-    { id: "settings", href: "/hesap/ayarlar", label: "Ayarlar", glyph: "⚙" },
+    { id: "workspaces", href: "/workspace", label: t(locale, "nav.workspaces"), glyph: "▦" },
+    { id: "plan", href: "/hesap/plan", label: t(locale, "nav.plan"), glyph: "◔" },
+    { id: "settings", href: "/hesap/ayarlar", label: t(locale, "nav.settings"), glyph: "⚙" },
   ];
   return items
     .map(
@@ -496,13 +498,13 @@ function sidebarNav(active: Active): string {
     .join("");
 }
 
-export function appHeader(active: Active): string {
+export function appHeader(active: Active, locale: Locale = "tr"): string {
   return `<header class="app-header">
-  <a class="brand" href="/workspace" aria-label="Architect Studio ana sayfa">
+  <a class="brand" href="/workspace" aria-label="${t(locale, "app.homeLabel")}">
     <span class="logo" aria-hidden="true">A</span>
     <span class="brand-text">architect-studio</span>
   </a>
-  <nav class="header-nav" aria-label="Ana gezinme">${headerNav(active)}</nav>
+  <nav class="header-nav" aria-label="${t(locale, "nav.label")}">${headerNav(active, locale)}</nav>
   <div class="header-right">
     <div class="header-user">
       <span class="badge" id="header-plan">plan</span>
@@ -512,15 +514,15 @@ export function appHeader(active: Active): string {
 </header>`;
 }
 
-export function appSidebar(active: Active): string {
-  return `<aside class="sidebar" aria-label="Yan menü">
+export function appSidebar(active: Active, locale: Locale = "tr"): string {
+  return `<aside class="sidebar" aria-label="${t(locale, "sidebar.label")}">
   <div class="sidebar-group">
-    <span class="sidebar-label">Çalışma alanı</span>
-    <nav class="stack" style="gap:4px" aria-label="Ekranlar">${sidebarNav(active)}</nav>
+    <span class="sidebar-label">${t(locale, "sidebar.group")}</span>
+    <nav class="stack" style="gap:4px" aria-label="${t(locale, "sidebar.screens")}">${sidebarNav(active, locale)}</nav>
   </div>
   <div class="sidebar-foot">
-    <p class="hint" id="sidebar-plan">Plan yükleniyor…</p>
-    <button class="btn btn-secondary btn-sm" id="logout" type="button">Çıkış yap</button>
+    <p class="hint" id="sidebar-plan">${t(locale, "sidebar.planLoading")}</p>
+    <button class="btn btn-secondary btn-sm" id="logout" type="button">${t(locale, "common.logout")}</button>
   </div>
 </aside>`;
 }
@@ -529,6 +531,34 @@ export function appSidebar(active: Active): string {
 export const CLIENT_COMMON = `
   var APP = (function () {
     var csrf = null;
+    var messages = (window.__MESSAGES__ && typeof window.__MESSAGES__ === "object") ? window.__MESSAGES__ : {};
+    var locale = typeof window.__LOCALE__ === "string" ? window.__LOCALE__ : "tr";
+
+    function t(key, vars) {
+      var template = Object.prototype.hasOwnProperty.call(messages, key) ? messages[key] : key;
+      if (!vars) return template;
+      return String(template).replace(/\\{(\\w+)\\}/g, function (match, name) {
+        return vars[name] === undefined ? match : String(vars[name]);
+      });
+    }
+
+    function applyI18n() {
+      var nodes = document.querySelectorAll("[data-i18n]");
+      for (var i = 0; i < nodes.length; i += 1) {
+        var key = nodes[i].getAttribute("data-i18n");
+        if (key) nodes[i].textContent = t(key);
+      }
+      var labels = document.querySelectorAll("[data-i18n-label]");
+      for (var j = 0; j < labels.length; j += 1) {
+        var labelKey = labels[j].getAttribute("data-i18n-label");
+        if (labelKey) labels[j].setAttribute("aria-label", t(labelKey));
+      }
+      var placeholders = document.querySelectorAll("[data-i18n-placeholder]");
+      for (var k = 0; k < placeholders.length; k += 1) {
+        var placeholderKey = placeholders[k].getAttribute("data-i18n-placeholder");
+        if (placeholderKey) placeholders[k].setAttribute("placeholder", t(placeholderKey));
+      }
+    }
     var toastTimer = null;
     var pendingConfirm = null;
     var lastFocus = null;
@@ -563,7 +593,13 @@ export const CLIENT_COMMON = `
     function errorText(result) {
       var data = (result && result.data) || {};
       var code = errorCode(result);
-      var messages = {
+      if (locale !== "tr") {
+        if (data.error) return String(data.error);
+        if (data.message) return String(data.message);
+        if (result && result.status === 0) return t("common.networkError");
+        return t("common.requestFailed");
+      }
+      var messagesByCode = {
         invalid_credentials: "E-posta veya parola yanlış.",
         email_taken: "Bu e-posta adresiyle bir hesap var. Giriş yapmayı dene.",
         invalid_email: "Geçerli bir e-posta adresi gir.",
@@ -586,7 +622,7 @@ export const CLIENT_COMMON = `
         invalid_device: "Cihaz bilgisi geçersiz.",
         version_conflict: "Bu tuval başka bir sekmede değişti. Son sürümü yeniden yükle."
       };
-      if (messages[code]) return messages[code];
+      if (messagesByCode[code]) return messagesByCode[code];
       if (data.error) return String(data.error);
       if (data.message) return String(data.message);
       if (result && result.status === 0) return "Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.";
@@ -608,7 +644,7 @@ export const CLIENT_COMMON = `
       var date = new Date(value);
       if (isNaN(date.getTime())) return "—";
       try {
-        return new Intl.DateTimeFormat("tr-TR", withTime
+        return new Intl.DateTimeFormat(locale, withTime
           ? { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }
           : { day: "numeric", month: "long", year: "numeric" }
         ).format(date);
@@ -651,11 +687,11 @@ export const CLIENT_COMMON = `
           if (data.csrfToken) setCsrf(data.csrfToken);
           var user = data.user || {};
           var email = byId("header-email");
-          if (email) email.textContent = user.email || (user.authenticated ? "" : "yerel kullanıcı");
+          if (email) email.textContent = user.email || (user.authenticated ? "" : t("common.localUser"));
           var plan = byId("header-plan");
           if (plan && user.plan) plan.textContent = user.plan;
           var sidePlan = byId("sidebar-plan");
-          if (sidePlan && user.plan) sidePlan.textContent = "Plan: " + user.plan;
+          if (sidePlan && user.plan) sidePlan.textContent = t("sidebar.plan", { plan: user.plan });
           var logout = byId("logout");
           if (logout && !user.authenticated) logout.hidden = true;
         }
@@ -672,7 +708,7 @@ export const CLIENT_COMMON = `
           redirect("/giris");
         }).catch(function () {
           logout.disabled = false;
-          showToast("Çıkış yapılamadı. Ağı kontrol edip yeniden dene.", "error");
+          showToast(t("common.networkError"), "error");
         });
       });
     }
@@ -710,13 +746,13 @@ export const CLIENT_COMMON = `
       var message = byId("confirm-message");
       var ok = byId("confirm-ok");
       var cancel = byId("confirm-cancel");
-      if (title) title.textContent = options.title || "Onay gerekli";
+      if (title) title.textContent = options.title || t("common.confirmNeeded");
       if (message) message.textContent = options.message || "";
       if (ok) {
-        ok.textContent = options.confirmLabel || "Onayla";
+        ok.textContent = options.confirmLabel || t("common.confirm");
         ok.className = "btn " + (options.danger === false ? "btn-primary" : "btn-danger");
       }
-      if (cancel) cancel.textContent = options.cancelLabel || "Vazgeç";
+      if (cancel) cancel.textContent = options.cancelLabel || t("common.cancel");
       lastFocus = document.activeElement;
       dialog.hidden = false;
       if (cancel && cancel.focus) cancel.focus();
@@ -725,9 +761,14 @@ export const CLIENT_COMMON = `
 
     setupConfirm();
     bindLogout();
+    applyI18n();
 
     return {
       byId: byId,
+      t: t,
+      locale: locale,
+      setMessages: function (next) { if (next && typeof next === "object") messages = next; },
+      applyI18n: applyI18n,
       request: request,
       setCsrf: setCsrf,
       errorCode: errorCode,
@@ -744,43 +785,73 @@ export const CLIENT_COMMON = `
   })();
 `;
 
+/**
+ * Replaces static `data-i18n` text and label/placeholder attributes at render
+ * time, so a page arrives in the chosen language before any script runs. The
+ * same attributes let the client retranslate after a language change.
+ */
+export function localizeHtml(html: string, locale: Locale): string {
+  return html
+    .replace(
+      /(<([a-zA-Z0-9]+)[^>]*\bdata-i18n="([^"]+)"[^>]*>)([^<]*)(<\/\2>)/g,
+      (match, open: string, _tag: string, key: string, _inner: string, close: string) =>
+        `${open}${t(locale, key as AnyMessageKey)}${close}`,
+    )
+    .replace(/\bdata-i18n-label="([^"]+)"/g, (_match, key: string) =>
+      `data-i18n-label="${key}" aria-label="${t(locale, key as AnyMessageKey).replace(/"/g, "&quot;")}"`,
+    )
+    .replace(/\bdata-i18n-placeholder="([^"]+)"/g, (_match, key: string) =>
+      `data-i18n-placeholder="${key}" placeholder="${t(locale, key as AnyMessageKey).replace(/"/g, "&quot;")}"`,
+    );
+}
+
+const ESCAPE: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+function escapeAttr(value: string): string {
+  return value.replace(/[&<>"]/g, (char) => ESCAPE[char] ?? char);
+}
+
 export function appPage(options: {
   title: string;
   active: Active;
   description: string;
   body: string;
   script: string;
+  locale?: Locale;
 }): string {
   const { title, active, description, body, script } = options;
+  const locale = options.locale ?? "tr";
+  const messages = JSON.stringify(messagesFor(locale)).replace(/</g, "\\u003c");
   return `<!doctype html>
-<html lang="tr">
+<html lang="${locale}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="${description}">
-<title>${title} — architect-studio</title>
+<meta name="description" content="${escapeAttr(description)}">
+<title>${escapeAttr(title)} — architect-studio</title>
 <style>${UI_CSS}</style>
 </head>
 <body>
-${appHeader(active)}
+${appHeader(active, locale)}
 <div class="app-shell">
-${appSidebar(active)}
+${appSidebar(active, locale)}
 <main class="main" id="main">
 ${body}
 </main>
 </div>
 <div class="modal-backdrop" id="confirm-dialog" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
-    <h2 id="confirm-title">Onay gerekli</h2>
+    <h2 id="confirm-title">${t(locale, "common.confirmNeeded")}</h2>
     <p id="confirm-message"></p>
     <div class="dialog-actions">
-      <button class="btn btn-secondary" id="confirm-cancel" type="button">Vazgeç</button>
-      <button class="btn btn-danger" id="confirm-ok" type="button">Onayla</button>
+      <button class="btn btn-secondary" id="confirm-cancel" type="button">${t(locale, "common.cancel")}</button>
+      <button class="btn btn-danger" id="confirm-ok" type="button">${t(locale, "common.confirm")}</button>
     </div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
+window.__LOCALE__ = ${JSON.stringify(locale)};
+window.__MESSAGES__ = ${messages};
 (function () {
   "use strict";
 ${CLIENT_COMMON}

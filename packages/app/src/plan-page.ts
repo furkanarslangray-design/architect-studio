@@ -1,10 +1,12 @@
-import { appPage } from "./ui-shell";
+import { t, type Locale } from "@architect-studio/core";
+
+import { appPage, localizeHtml } from "./ui-shell";
 
 const PLAN_BODY = `
 <div class="page-head">
   <div>
     <p class="label">Hesap</p>
-    <h1>Plan ve kota</h1>
+    <h1 data-i18n="page.plan.title">Plan ve kota</h1>
     <p>Planını, aylık haklarını, kredi bakiyeni ve son kullanımı tek yerde gör.</p>
   </div>
   <div class="page-actions">
@@ -14,7 +16,7 @@ const PLAN_BODY = `
 
 <div class="banner" id="plan-banner" role="alert" hidden>
   <div class="banner-body"><span class="banner-text"></span><span class="banner-code" id="plan-banner-code"></span></div>
-  <button class="btn btn-secondary btn-sm" id="plan-retry" type="button">Yeniden dene</button>
+  <button class="btn btn-secondary btn-sm" id="plan-retry" type="button" data-i18n="common.retry">Yeniden dene</button>
 </div>
 
 <div class="stack" id="plan-loading" aria-hidden="true">
@@ -333,10 +335,15 @@ const PLAN_SCRIPT = `
   load();
 `;
 
-export const PLAN_PAGE = appPage({
-  title: "Plan ve kota",
-  active: "plan",
-  description: "Architect Studio plan, kota, kredi ve kullanım ekranı.",
-  body: PLAN_BODY,
-  script: PLAN_SCRIPT,
-});
+export function renderPlanPage(locale: Locale = "tr"): string {
+  return appPage({
+    title: t(locale, "page.plan.title"),
+    active: "plan",
+    description: "Architect Studio plan, quota, credits and usage screen.",
+    body: localizeHtml(PLAN_BODY, locale),
+    script: PLAN_SCRIPT,
+    locale,
+  });
+}
+
+export const PLAN_PAGE = renderPlanPage("tr");

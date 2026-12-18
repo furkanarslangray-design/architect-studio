@@ -1,10 +1,12 @@
-import { appPage } from "./ui-shell";
+import { localeNames, t, type Locale } from "@architect-studio/core";
+
+import { appPage, localizeHtml } from "./ui-shell";
 
 const SETTINGS_BODY = `
 <div class="page-head">
   <div>
-    <p class="label">Hesap</p>
-    <h1>Ayarlar</h1>
+    <p class="label" data-i18n="page.settings.account">Hesap</p>
+    <h1 data-i18n="page.settings.title">Ayarlar</h1>
     <p>Profilini, API anahtarlarını ve açık oturumlarını yönet. Tehlikeli işlemler onay ister.</p>
   </div>
   <div class="page-actions">
@@ -14,14 +16,28 @@ const SETTINGS_BODY = `
 
 <div class="banner" id="settings-banner" role="alert" hidden>
   <div class="banner-body"><span class="banner-text"></span><span class="banner-code" id="settings-banner-code"></span></div>
-  <button class="btn btn-secondary btn-sm" id="settings-retry" type="button">Yeniden dene</button>
+  <button class="btn btn-secondary btn-sm" id="settings-retry" type="button" data-i18n="common.retry">Yeniden dene</button>
 </div>
 
 <div class="stack-lg">
+  <section class="panel" id="language-section" aria-labelledby="language-title">
+    <div class="row-between" style="margin-bottom:14px">
+      <div>
+        <h2 id="language-title" style="margin:0" data-i18n="settings.language">Dil</h2>
+        <p class="hint" style="margin:2px 0 0" data-i18n="settings.languageHint">Arayüz, sayfa başlıkları ve üretilen belgeler bu dili kullanır.</p>
+      </div>
+    </div>
+    <div class="field" style="margin:0;max-width:320px">
+      <label for="language-select" data-i18n="settings.languageLabel">Arayüz dili</label>
+      <select class="input" id="language-select">__LANGUAGE_OPTIONS__</select>
+    </div>
+    <p class="hint" id="language-note" role="status" aria-live="polite"></p>
+  </section>
+
   <section class="panel" id="profile-section" aria-labelledby="profile-title">
     <div class="row-between" style="margin-bottom:14px">
       <div>
-        <h2 id="profile-title" style="margin:0">Profil</h2>
+        <h2 id="profile-title" style="margin:0" data-i18n="page.settings.profile">Profil</h2>
         <p class="hint" style="margin:2px 0 0">Girişte ve bildirimlerde kullanılan ad ve e-posta.</p>
       </div>
       <span class="badge" id="profile-plan">plan</span>
@@ -49,7 +65,7 @@ const SETTINGS_BODY = `
   <section class="panel" id="keys-section" aria-labelledby="keys-title">
     <div class="row-between" style="margin-bottom:14px">
       <div>
-        <h2 id="keys-title" style="margin:0">API anahtarları</h2>
+        <h2 id="keys-title" style="margin:0" data-i18n="page.settings.keys">API anahtarları</h2>
         <p class="hint" style="margin:2px 0 0">Düz anahtar yalnız oluşturma anında bir kez gösterilir; sunucu yalnızca ön eki saklar.</p>
       </div>
     </div>
@@ -73,7 +89,7 @@ const SETTINGS_BODY = `
   <section class="panel" id="sessions-section" aria-labelledby="sessions-title">
     <div class="row-between" style="margin-bottom:14px">
       <div>
-        <h2 id="sessions-title" style="margin:0">Oturumlar</h2>
+        <h2 id="sessions-title" style="margin:0" data-i18n="page.settings.sessions">Oturumlar</h2>
         <p class="hint" style="margin:2px 0 0">Bu cihazda açık oturumları gör; tek oturumu ya da diğer tüm oturumları sonlandır.</p>
       </div>
       <button class="btn btn-danger" id="revoke-others" type="button">Diğer oturumları sonlandır</button>
@@ -106,6 +122,44 @@ const SETTINGS_BODY = `
 
 const SETTINGS_SCRIPT = `
   var token = null;
+  var languageSelect = APP.byId("language-select");
+  var languageNote = APP.byId("language-note");
+
+  function renderLanguage(locale) {
+    if (!languageSelect || !locale) return;
+    for (var i = 0; i < languageSelect.options.length; i += 1) {
+      if (languageSelect.options[i].value === locale) languageSelect.selectedIndex = i;
+    }
+  }
+
+  if (languageSelect) {
+    languageSelect.addEventListener("change", function () {
+      var next = languageSelect.value;
+      languageSelect.disabled = true;
+      APP.request("PATCH", "/api/settings/profile", { locale: next }).then(function (result) {
+        languageSelect.disabled = false;
+        if (APP.handleUnauthorized(result)) return;
+        if (!result.ok) {
+          APP.setBanner(banner, APP.errorText(result), APP.errorCode(result), "danger");
+          return;
+        }
+        var saved = (result.data && result.data.profile && result.data.profile.locale) || next;
+        document.documentElement.lang = saved;
+        if (languageNote) languageNote.textContent = APP.t("settings.languageSaved");
+        APP.request("GET", "/api/i18n?locale=" + encodeURIComponent(saved)).then(function (catalog) {
+          if (catalog.ok && catalog.data && catalog.data.messages && window.__MESSAGES__) {
+            window.__MESSAGES__ = catalog.data.messages;
+            APP.setMessages(catalog.data.messages);
+            APP.applyI18n();
+            if (languageNote) languageNote.textContent = APP.t("settings.languageSaved");
+          }
+        }).catch(function () { return null; });
+      }).catch(function () {
+        languageSelect.disabled = false;
+        APP.setBanner(banner, APP.t("common.networkError"), "network_error", "danger");
+      });
+    });
+  }
 
   var banner = APP.byId("settings-banner");
   var profileLoading = APP.byId("profile-loading");
@@ -151,6 +205,7 @@ const SETTINGS_SCRIPT = `
     profileName.value = profile.name || "";
     profileEmail.value = profile.email || "";
     profilePlan.textContent = profile.plan || "—";
+    renderLanguage(profile.locale || APP.locale);
   }
 
   function renderKeys(result) {
@@ -561,10 +616,25 @@ const SETTINGS_SCRIPT = `
   load();
 `;
 
-export const SETTINGS_PAGE = appPage({
-  title: "Ayarlar",
-  active: "settings",
-  description: "Architect Studio profil, API anahtarları ve oturum ayarları.",
-  body: SETTINGS_BODY,
-  script: SETTINGS_SCRIPT,
-});
+function languageOptions(locale: Locale): string {
+  return localeNames()
+    .map(
+      (item) =>
+        `<option value="${item.id}"${item.id === locale ? " selected" : ""}>${item.label}</option>`,
+    )
+    .join("");
+}
+
+export function renderSettingsPage(locale: Locale = "tr"): string {
+  const body = localizeHtml(SETTINGS_BODY.replace("__LANGUAGE_OPTIONS__", languageOptions(locale)), locale);
+  return appPage({
+    title: t(locale, "page.settings.title"),
+    active: "settings",
+    description: "Architect Studio profile, API keys and sessions.",
+    body,
+    script: SETTINGS_SCRIPT,
+    locale,
+  });
+}
+
+export const SETTINGS_PAGE = renderSettingsPage("tr");

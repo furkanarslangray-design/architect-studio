@@ -24,6 +24,7 @@ function toAccount(row: {
   id: string;
   email: string | null;
   name?: string | null;
+  locale?: string | null;
   passwordHash: string | null;
   plan: string;
   createdAt: Date | string;
@@ -34,6 +35,7 @@ function toAccount(row: {
     id: row.id,
     email: row.email,
     name: row.name ?? null,
+    locale: row.locale ?? null,
     passwordHash: row.passwordHash,
     plan: parsePlan(row.plan),
     createdAt: toIso(row.createdAt),
@@ -63,6 +65,8 @@ export interface AccountRecord {
   id: string;
   email: string;
   name: string | null;
+  /** Saved interface locale, null until the owner picks one. */
+  locale?: string | null;
   passwordHash: string;
   plan: Plan;
   createdAt: string;
@@ -120,7 +124,7 @@ export interface AuthStore {
   /** Updates the editable profile fields; email uniqueness is checked here. */
   updateAccount(
     userId: string,
-    input: { name?: string | null; email?: string },
+    input: { name?: string | null; email?: string; locale?: string },
   ): Promise<UpdateAccountResult>;
 
   saveSession(session: SessionRecord): Promise<void>;
@@ -291,6 +295,7 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
           id: schema.users.id,
           email: schema.users.email,
           name: schema.users.name,
+          locale: schema.users.locale,
           passwordHash: schema.users.passwordHash,
           plan: schema.users.plan,
           createdAt: schema.users.createdAt,
@@ -308,6 +313,7 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
           id: schema.users.id,
           email: schema.users.email,
           name: schema.users.name,
+          locale: schema.users.locale,
           passwordHash: schema.users.passwordHash,
           plan: schema.users.plan,
           createdAt: schema.users.createdAt,
@@ -326,6 +332,7 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
           id: schema.users.id,
           email: schema.users.email,
           name: schema.users.name,
+          locale: schema.users.locale,
           passwordHash: schema.users.passwordHash,
           plan: schema.users.plan,
           createdAt: schema.users.createdAt,
@@ -355,9 +362,10 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
         if (taken[0] && taken[0].id !== id) return { ok: false, reason: "email_taken" };
       }
       try {
-        const values: { name?: string | null; email?: string } = {};
+        const values: { name?: string | null; email?: string; locale?: string } = {};
         if (input.name !== undefined) values.name = input.name;
         if (email) values.email = email;
+        if (input.locale !== undefined) values.locale = input.locale;
         const rows = await db
           .update(schema.users)
           .set(values)
@@ -366,6 +374,7 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
             id: schema.users.id,
             email: schema.users.email,
             name: schema.users.name,
+            locale: schema.users.locale,
             passwordHash: schema.users.passwordHash,
             plan: schema.users.plan,
             createdAt: schema.users.createdAt,

@@ -150,16 +150,19 @@ export const profileSchema = z.object({
   name: z.string().nullable(),
   email: z.string().nullable(),
   plan: z.string().min(1),
+  locale: z.string().min(2).optional(),
 });
 export const profileResponseSchema = z.object({ profile: profileSchema });
 export const profileUpdateSchema = z
   .object({
     name: z.string().trim().min(1).max(80).nullable().optional(),
     email: z.string().min(3).max(254).optional(),
+    locale: z.enum(["tr", "en", "de", "es", "fr", "pt", "ja", "zh"]).optional(),
   })
-  .refine((value) => value.name !== undefined || value.email !== undefined, {
-    message: "name or email is required",
-  });
+  .refine(
+    (value) => value.name !== undefined || value.email !== undefined || value.locale !== undefined,
+    { message: "name, email or locale is required" },
+  );
 
 export const apiKeySchema = z.object({
   id: z.string().min(1),

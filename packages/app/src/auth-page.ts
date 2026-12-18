@@ -1,3 +1,5 @@
+import { t, type Locale } from "@architect-studio/core";
+
 import { UI_CSS } from "./ui-shell";
 
 const AUTH_CSS = `
@@ -199,13 +201,15 @@ const AUTH_SCRIPT = `
     .catch(function () { return null; });
 `;
 
-export const AUTH_PAGE = `<!doctype html>
-<html lang="tr">
+function renderAuth(locale: Locale): string {
+  const loginTitle = t(locale, "page.login.title");
+  return `<!doctype html>
+<html lang="${locale}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Architect Studio giriş ve kayıt ekranı.">
-<title>Giriş — architect-studio</title>
+<meta name="description" content="Architect Studio sign in and registration.">
+<title>${loginTitle} — architect-studio</title>
 <style>${UI_CSS}${AUTH_CSS}</style>
 </head>
 <body>
@@ -214,16 +218,16 @@ export const AUTH_PAGE = `<!doctype html>
     <span class="logo" aria-hidden="true">A</span>
     <span>architect-studio</span>
   </a>
-  <span class="badge">TR</span>
+  <span class="badge">${locale.toUpperCase()}</span>
 </header>
 <main class="auth-layout">
   <section class="auth-card" aria-labelledby="auth-title">
     <div class="auth-brand"><span class="logo" aria-hidden="true">A</span><span>architect-studio</span></div>
     <div class="auth-tabs" role="tablist" aria-label="Giriş veya kayıt">
-      <button class="auth-tab" id="auth-mode-login" role="tab" type="button" aria-selected="true">Giriş yap</button>
-      <button class="auth-tab" id="auth-mode-register" role="tab" type="button" aria-selected="false">Kayıt ol</button>
+      <button class="auth-tab" id="auth-mode-login" role="tab" type="button" aria-selected="true">${loginTitle}</button>
+      <button class="auth-tab" id="auth-mode-register" role="tab" type="button" aria-selected="false">${t(locale, "page.login.register")}</button>
     </div>
-    <h1 id="auth-title">Giriş yap</h1>
+    <h1 id="auth-title">${loginTitle}</h1>
     <p class="subtitle" id="auth-subtitle">Mimariyi kur, paketi üret. Oturumun çerezle açılır.</p>
     <div class="form-error" id="auth-error" role="alert" hidden></div>
     <form id="auth-form" novalidate>
@@ -240,7 +244,7 @@ export const AUTH_PAGE = `<!doctype html>
       <div class="form-error" id="auth-error-detail" hidden>
         <span class="sr-only">Hata kodu: </span><span class="mono" id="auth-error-code"></span>
       </div>
-      <button class="btn btn-primary auth-submit" id="auth-submit" type="submit">Giriş yap</button>
+      <button class="btn btn-primary auth-submit" id="auth-submit" type="submit">${loginTitle}</button>
     </form>
     <p class="auth-switch"><span id="auth-switch-text">Hesabın yok mu?</span> <button id="auth-switch-button" type="button">Kayıt ol</button></p>
     <p class="auth-note">Yerel modda giriş yoktur; bu ekran atlanır ve doğrudan workspace listesi açılır. Oturum çerezi HttpOnly ve SameSite=Lax ile ayarlanır.</p>
@@ -259,3 +263,10 @@ ${AUTH_SCRIPT}
 </script>
 </body>
 </html>`;
+}
+
+export function renderAuthPage(locale: Locale = "tr"): string {
+  return renderAuth(locale);
+}
+
+export const AUTH_PAGE = renderAuthPage("tr");

@@ -4,7 +4,7 @@ import type { Server } from "node:http";
 import { JSDOM } from "jsdom";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { CANVAS_PAGE } from "../src/canvas-page";
+import { CANVAS_PAGE, renderCanvasPage } from "../src/canvas-page";
 import { createServer } from "../src/server";
 
 describe("canvas page route", () => {
@@ -137,7 +137,7 @@ const SANDBOX_BODY = {
  * test can prove what the canvas asked for and what it sent.
  */
 function renderCanvas(
-  options: { routes?: Record<string, Handler>; path?: string; storage?: Record<string, string> } = {},
+  options: { routes?: Record<string, Handler>; path?: string; storage?: Record<string, string>; html?: string } = {},
 ) {
   const calls: FakeCall[] = [];
   const routes: Record<string, Handler> = {
@@ -198,7 +198,7 @@ function renderCanvas(
     ...options.routes,
   };
 
-  const dom = new JSDOM(CANVAS_PAGE, {
+  const dom = new JSDOM(options.html ?? CANVAS_PAGE, {
     url: `http://127.0.0.1${options.path ?? "/canvas"}`,
     runScripts: "dangerously",
     beforeParse(window) {
@@ -347,6 +347,168 @@ describe("canvas behaviour", () => {
     expect(window.document.getElementById("banner")?.hidden).toBe(false);
     expect(window.document.getElementById("banner-code")?.textContent).toBe("version_conflict");
     expect(window.document.getElementById("save-state")?.textContent).toBe("kaydedilemedi");
+    dom.window.close();
+  });
+
+  it("renders the server canvas revision and saves the next edit against that version", async () => {
+    const serverState = {
+      version: 1,
+      nodes: [
+        { id: "a", kind: "service", name: "Orders API", props: { x: 40, y: 80, port: 8080 } },
+        { id: "b", kind: "database", name: "Orders DB", props: { x: 300, y: 80 } },
+      ],
+      edges: [{ id: "e1", from: "a", to: "b", protocol: "sql" }],
+      decisions: [],
+      entities: [],
+    };
+    const { dom, calls } = renderCanvas({
+      path: "/workspace/p1",
+      routes: {
+        "GET /api/projects/p1/canvas": () =>
+          response(200, {
+            project: { id: "p1", name: "Shop", createdAt: "2026-12-14T00:00:00.000Z", revisionCount: 2 },
+            version: "rev-2",
+            revisionId: "rev-2",
+            state: serverState,
+            revisions: [{ id: "rev-2" }, { id: "rev-1" }],
+            packages: 0,
+          }),
+        "PUT /api/projects/p1/canvas": () =>
+          response(201, {
+            revision: { id: "rev-3", projectId: "p1", message: "", source: "canvas", createdAt: "2026-12-18T00:00:00.000Z" },
+            version: "rev-3",
+            revisionId: "rev-3",
+          }),
+      },
+    });
+    const { window } = dom;
+    await wait();
+
+    expect(window.document.querySelectorAll(".node")).toHaveLength(2);
+    expect(window.document.querySelectorAll("polyline")).toHaveLength(1);
+    expect(window.document.getElementById("save-state")?.textContent).toBe("kaydedildi");
+    expect(window.document.getElementById("workspace-name")?.textContent).toContain("Shop");
+
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    (window.document.getElementById("save") as HTMLButtonElement).click();
+    await wait();
+    const put = calls.find((call) => call.method === "PUT");
+    const body = put?.body as { version: string; state: { nodes: unknown[] } };
+    expect(body.version).toBe("rev-2");
+    expect(body.state.nodes).toHaveLength(3);
+    expect(window.document.getElementById("save-state")?.textContent).toBe("kaydedildi");
+    dom.window.close();
+  });
+
+  it("offers a reload on 409 and loads the latest revision from the server", async () => {
+    let reloaded = false;
+    const latestState = {
+      version: 1,
+      nodes: [{ id: "z", kind: "service", name: "Newest API", props: { x: 40, y: 80 } }],
+      edges: [],
+      decisions: [],
+      entities: [],
+    };
+    const { dom, calls } = renderCanvas({
+      path: "/workspace/p1",
+      routes: {
+        "GET /api/projects/p1/canvas": () =>
+          response(200, reloaded
+            ? {
+                project: { id: "p1", name: "Demo", createdAt: "2026-12-14T00:00:00.000Z", revisionCount: 1 },
+                version: "rev-9",
+                revisionId: "rev-9",
+                state: latestState,
+                revisions: [{ id: "rev-9" }],
+                packages: 0,
+              }
+            : {
+                project: { id: "p1", name: "Demo", createdAt: "2026-12-14T00:00:00.000Z", revisionCount: 0 },
+                version: null,
+                revisionId: null,
+                state: null,
+                revisions: [],
+                packages: 0,
+              }),
+        "PUT /api/projects/p1/canvas": () =>
+          response(409, {
+            error: "The canvas changed in another tab.",
+            code: "version_conflict",
+            currentVersion: "rev-9",
+            currentRevisionId: "rev-9",
+            currentState: latestState,
+          }),
+      },
+    });
+    const { window } = dom;
+    await wait();
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    (window.document.getElementById("save") as HTMLButtonElement).click();
+    await wait();
+
+    const reload = window.document.getElementById("reload-latest") as HTMLButtonElement;
+    expect(window.document.getElementById("banner")?.hidden).toBe(false);
+    expect(reload.hidden).toBe(false);
+    reloaded = true;
+    reload.click();
+    await wait(80);
+
+    expect(calls.filter((call) => call.method === "GET" && call.url === "/api/projects/p1/canvas")).toHaveLength(2);
+    expect(window.document.querySelectorAll(".node")).toHaveLength(1);
+    expect(window.document.querySelector(".node-title")?.textContent).toBe("Newest API");
+    expect(window.document.getElementById("banner")?.hidden).toBe(true);
+    expect(window.document.getElementById("save-state")?.textContent).toBe("kaydedildi");
+    dom.window.close();
+  });
+
+  it("warns before leaving when there are unsaved changes", async () => {
+    const { dom } = renderCanvas({ path: "/workspace/p1" });
+    const { window } = dom;
+    await wait();
+
+    const clean = new window.Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(clean);
+    expect(clean.defaultPrevented).toBe(false);
+
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    const dirty = new window.Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(dirty);
+    expect(dirty.defaultPrevented).toBe(true);
+    dom.window.close();
+  });
+
+  it("zooms with the toolbar and keyboard and resets to 100%", async () => {
+    const { dom } = renderCanvas({ path: "/workspace/p1" });
+    const { window } = dom;
+    await wait();
+
+    (window.document.getElementById("zoom-in") as HTMLButtonElement).click();
+    expect(window.document.getElementById("zoom-level")?.textContent).toBe("120%");
+    (window.document.getElementById("zoom-out") as HTMLButtonElement).click();
+    expect(window.document.getElementById("zoom-level")?.textContent).toBe("100%");
+    const canvas = window.document.getElementById("canvas") as HTMLElement;
+    canvas.dispatchEvent(new window.KeyboardEvent("keydown", { key: "+", bubbles: true }));
+    expect(window.document.getElementById("zoom-level")?.textContent).toBe("120%");
+    canvas.dispatchEvent(new window.KeyboardEvent("keydown", { key: "0", bubbles: true }));
+    expect(window.document.getElementById("zoom-level")?.textContent).toBe("100%");
+    dom.window.close();
+  });
+
+  it("serves the canvas in the chosen language and sends that locale to the API", async () => {
+    const html = renderCanvasPage("de");
+    expect(html).toContain('<html lang="de">');
+    expect(html).toContain("Architektur-Canvas");
+    expect(html).not.toContain('locale: "tr"');
+
+    const { dom, calls } = renderCanvas({ path: "/workspace/p1", html });
+    const { window } = dom;
+    await wait();
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    (window.document.getElementById("preview") as HTMLButtonElement).click();
+    await wait(100);
+    const preview = calls.find((call) => call.method === "POST" && call.url === "/api/preview");
+    expect((preview?.body as { locale: string } | undefined)?.locale).toBe("de");
+    expect(window.document.getElementById("save-state")?.textContent).toBeTruthy();
     dom.window.close();
   });
 

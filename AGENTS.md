@@ -88,7 +88,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `packages/billing` | Plan/kota motoru, Polar webhook, deneme, kullanım ölçer; `src/index.ts` | Plan, kota, ödeme işlerinde |
 | `packages/cli` | Yayınlanacak `archstudio` npm sarmalı (`bin/archstudio.mjs`, `dist/cli.mjs`) | CLI paketleme/sürümünde |
 | `packages/cloud` | S3/R2 nesne deposu ve imzalı indirme linki; `src/index.ts` | Depolama/indirme işlerinde |
-| `packages/core` | `ArchState` şeması/göçü, metrik, tokenizer, metin, görev paketi; `src/index.ts`; `src/prompt.ts` model prompt ağ geçidi + `<untrusted_repo_content>` sarmalayıcı + sır redaksiyonu; `src/schema.ts` model cevabı Zod şemaları; `src/sandbox.ts` sabit container/kaynak limitleri; `src/scan.ts` sınırlı repo tarayıcı (5.000 dosya, 1 MB, derinlik 12, symlink yok) | State sözleşmesi, model prompt ağ geçidi, sandbox/tarama sınırları ve çekirdek yardımcılar |
+| `packages/core` | `ArchState` şeması/göçü, metrik, tokenizer, metin, görev paketi; `src/index.ts`; `src/prompt.ts` model prompt ağ geçidi + `<untrusted_repo_content>` sarmalayıcı + sır redaksiyonu; `src/schema.ts` model cevabı Zod şemaları; `src/sandbox.ts` sabit container/kaynak limitleri; `src/scan.ts` sınırlı repo tarayıcı (5.000 dosya, 1 MB, derinlik 12, symlink yok); `src/i18n/` belge katalogları (`locales/*.ts`) ve arayüz kataloğu (`ui.ts`: `canvas.*`, `palette.*`, `run.*`, `settings.language*`, `nav.*`; 8 dil) | State sözleşmesi, model prompt ağ geçidi, sandbox/tarama sınırları, çeviri metinleri |
 | `packages/db` | Drizzle şeması, Postgres store'ları, RLS, migration; `src/index.ts`, `src/schema.ts` | Veritabanı/kalıcılık işlerinde |
 | `packages/generators` | OpenAPI, AsyncAPI, Prisma, Mermaid ve doküman üreticileri; `src/index.ts` | Üretilen paket içeriği |
 | `packages/mcp` | Dört MCP aracı (stdio + HTTP); `src/index.ts`, `src/tools.ts`, `src/security.ts` | MCP araç/güvenlik işlerinde |
@@ -115,8 +115,8 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `reverse-queue.ts`, `reverse-guard.ts` | Sınırlı FIFO eşzamanlılık; `REVERSE_ROOTS` yol koruması | Tersine mühendislik sınırları |
 | `mcp-http.ts` | `/mcp` üzerinden durumsuz Streamable HTTP taşıması | MCP HTTP uç noktası |
 | `config.ts`, `listen-host.ts` | Üretim zorunlu env denetimi; loopback/HOST politikası | Production/env güvenliği |
-| `contract.ts`, `store.ts`, `canvas-page.ts` | Uç sözleşmesi ve şemalar; proje/revizyon deposu (workspace oluştur/adlandır/sil dahil); tek HTML tuval sayfası (üst barda ekran bağlantıları); tuval `GET/PUT /api/projects/{id}/canvas` revizyon + `version` çakışması | API sözleşmesi, workspace/proje kaydı, tuval |
-| `ui-shell.ts`, `auth-page.ts`, `workspaces-page.ts`, `plan-page.ts`, `settings-page.ts` | Ortak karanlık token'lar, başlık/yan menü, dialog/toast, form ve iskelet bileşenleri; `/giris`, `/workspace`, `/hesap/plan`, `/hesap/ayarlar` ekranları; `screens.test.ts` HTTP + JSDOM testleri | Arayüz ekranı, stil veya sayfa davranışı |
+| `contract.ts`, `store.ts`, `canvas-page.ts` | Uç sözleşmesi ve şemalar (`profileUpdateSchema` `locale` alanı); proje/revizyon deposu (workspace oluştur/adlandır/sil dahil); `renderCanvasPage(locale)` tek HTML tuval sayfası (ortak token'lar, üst bar/gezinme, zoom/pan, dokunma, 409'da "Son sürümü yükle", kaydedilmemiş çıkış uyarısı, tuval metinleri `i18n` kataloğundan); `GET/PUT /api/projects/{id}/canvas` revizyon + `version` çakışması | API sözleşmesi, workspace/proje kaydı, tuval |
+| `ui-shell.ts`, `auth-page.ts`, `workspaces-page.ts`, `plan-page.ts`, `settings-page.ts` | Ortak karanlık token'lar, başlık/yan menü, dialog/toast, form ve iskelet bileşenleri; `localizeHtml` + `window.__LOCALE__`/`__MESSAGES__` + `APP.t()`; `/giris`, `/workspace`, `/hesap/plan`, `/hesap/ayarlar` ekranları (`renderXPage(locale)`); ayarlarda dil seçici (`PATCH /api/settings/profile {locale}`); `screens.test.ts` HTTP + JSDOM testleri | Arayüz ekranı, dil veya sayfa davranışı |
 | `chat.ts`, `mail/index.ts` | Sohbetle mimari düzenleme; işlemsel e-posta gönderimi | Sohbet veya mail işlerinde |
 | `cli.ts`, `main.ts`, `doctor.ts`, `init.ts`, `eval*.ts` | CLI komutları, release girişi, doctor/init, eval | CLI/eval işlerinde |
 ### `packages/billing/src/` ve `packages/db`
@@ -131,9 +131,9 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `billing/src/meter.ts` | Polar kullanım olayı tamponu | Ölçüm/faturalama |
 | `billing/src/device.ts` | Deneme cihaz parmak izi (HMAC) | Deneme kötüye kullanımı |
 | `billing/src/memory-store.ts`, `index.ts` | Bellek içi billing store; paket dışa aktarımı | Billing geliştirme/test |
-| `db/src/schema.ts` | Kullanıcı (`name`, `email`), oturum, API anahtarı, proje, kota, webhook, `credit_balance`/`credit_ledger` tabloları | Şema/migration değişince |
+| `db/src/schema.ts` | Kullanıcı (`name`, `email`, `locale`), oturum, API anahtarı, proje, kota, webhook, `credit_balance`/`credit_ledger` tabloları | Şema/migration değişince |
 | `db/src/credit-store.ts` | Kredi defteri arayüzü ve doğrulama yardımcıları (bellek + Postgres ortak) | Kredi veri katmanı işlerinde |
-| `db/drizzle/` | Sıralı SQL migration'ları ve meta snapshot'ları (`0007_credit_ledger.sql` kredi + RLS, `0008_profile_name.sql` kullanıcı adı) | Yeni migration üretilince |
+| `db/drizzle/` | Sıralı SQL migration'ları ve meta snapshot'ları (`0007_credit_ledger.sql` kredi + RLS, `0008_profile_name.sql` kullanıcı adı, `0009_user_locale.sql` kullanıcı dili) | Yeni migration üretilince |
 | `db/scripts/migrate.ts`, `app-role.ts` | Migration uygulama ve `architect_app` rolü kurulumu | DB göçü/dağıtım |
 | `db/src/tenant.ts`, `auth-store.ts`, `billing-store.ts`, `store.ts`, `types.ts`, `keys.ts`, `password.ts` | Tenant RLS, Postgres store'lar, plan tipleri, anahtar/parola kriptosu | DB/kiracı işlerinde |
 ### `archive/legal/` (arşivde, yayında değil)

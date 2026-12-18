@@ -9,10 +9,13 @@ olmayan bir şey burada "uç yok" diye yazılır, uydurulmaz.
 `/hesap/plan` ve `/hesap/ayarlar` ekranlarını `packages/app/src/ui-shell.ts` ile
 `auth-page.ts`, `workspaces-page.ts`, `plan-page.ts`, `settings-page.ts` sunar (`appPage`);
 `/canvas`, `/workspace/{id}` ve `/workspace/{id}/uret` yolları `canvas-page.ts` içindeki tuval
-sayfasını sunar (`sendHtml`). Sayfa React ya da paketleyici kullanmaz; her ekran aynı karanlık
-tasarım token'larını, ortak başlığı ve yan menüyü kullanır, tuval durumu sunucudaki
-revizyonlardan okunup oraya kaydedilir. Palet (§6.4) ve inspector (§6.5) tuvalin panelidir,
-ayrı bir yol değildir. Sürüm notu: [`CHANGELOG.md`](CHANGELOG.md).
+sayfasını sunar (`renderCanvasPage(locale)`). Sayfa React ya da paketleyici kullanmaz; her ekran
+aynı karanlık tasarım token'larını, ortak başlığı ve yan menüyü kullanır, tuval durumu
+sunucudaki revizyonlardan okunup oraya kaydedilir. Tuval ve ekran metinleri
+`packages/core/src/i18n/ui.ts` kataloğundadır (8 dil: `tr`, `en`, `de`, `es`, `fr`, `pt`, `ja`,
+`zh`); sayfalar kullanıcının kayıtlı diliyle sunulur (`users.locale`, migration
+`0009_user_locale.sql`; yerel modda `arch_locale` çerezi). Palet (§6.4) ve inspector (§6.5)
+tuvalin panelidir, ayrı bir yol değildir. Sürüm notu: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## 1. Ürün tanımı
 
@@ -112,8 +115,11 @@ seçer ve tuvali o düğüme kaydırır.
 - Kart içeriği: tür simgesi (28 × 28, yarıçap 8), `name`, `kind`, ilk iki `props` satırı.
 - Bağlantı çizgisi ortogonaldır: yatay, dikey, yatay. Kalınlık 1 px, renk `#232B36`; seçili
   bağlantıda vurgu rengi. Ok ucu hedef düğümde biter.
-- Kaydırma ve yakınlaştırma: tekerlek ile yakınlaştırma, boş alanda sürükleme ile kaydırma,
-  `0` tuşu ile %100'e dönüş. Sürükleme yalnızca fareye bağlı değildir (bkz. §9).
+- Kaydırma ve yakınlaştırma: tekerlek, `+`/`-`/`0` tuşları ve araç çubuğundaki − / + / 1:1
+düğmeleri ile %40–%200 arası yakınlaştırma; boş alanda fare ya da tek parmakla sürükleme
+pan yapar; düğümler fare ve dokunmayla sürüklenir (`touch-action: none`). Dar ekranda palet
+üstte yatay kaydırılan şerit, inspector altta panel olur; 390 px genişlikte yatay taşma
+yoktur.
 - Birden çok düğüm seçimi ve hizalama yardımcı çizgileri bu turda kapsam dışıdır.
 
 **Sağ inspector, 300 px.** Seçili düğüm için alanlar: Tür (`kind`), Port (`props.port`), Dil
@@ -122,9 +128,16 @@ seçer ve tuvali o düğüme kaydırır.
 gösterir.
 
 **Alt durum çubuğu (status bar), 44 px.** Solda `state.nodes.length` düğüm ve `state.edges.length`
-bağlantı sayısı; sağda kayıt durumu: `kaydedilmedi` / `kaydediliyor` / `kaydedildi` + son kayıt
-zamanı. Sunucu tarafında otomatik kayıt yoktur: kayıt yalnızca `Kaydet` ile, revizyon oluşturarak
-yapılır.
+bağlantı sayısı; sağda kayıt durumu: `kaydedilmedi` / `kaydediliyor` / `kaydedildi` /
+`kaydedilemedi`. Sunucu tarafında otomatik kayıt yoktur: kayıt yalnızca `Kaydet` ile, revizyon
+oluşturarak yapılır.
+
+**Açılış, 409 ve çıkış.** Sayfa açılınca `GET /api/projects/{id}/canvas` güncel `state` ve
+`version` değerini çizer. `PUT` eski `version` ile `409 version_conflict` dönerse tuval
+kazanan durumu ezmez; hata bandı çakışmayı söyler ve `Son sürümü yükle` düğmesi `GET` ile
+son revizyonu yükleyip kayıt durumunu `kaydedildi` yapar. Kaydedilmemiş değişiklik varken
+`beforeunload` uyarır ve sayfa içi bağlantılar onay dialog'u ister; `Önizleme`/`Üret`
+düğmeleri üretim ekranına bu sayfanın içinden geçer.
 
 ## 4. Bileşenler
 
@@ -363,7 +376,7 @@ Plan başına aylık kota (`DEFAULT_QUOTAS`, `GET /api/me` aynı sayıları dön
 | `GET /api/settings/sessions` | — | `200 {sessions: [{id, createdAt, expiresAt, revokedAt, current}]}` |
 | `DELETE /api/settings/sessions/{id}` | — | `200 {revoked: true, sessionId}`; `404 not_found`; geçerli oturumsa çerezi siler |
 | `POST /api/settings/sessions/revoke-others` | — | `200 {revoked: count}`; geçerli oturum dışındaki etkin oturumları kapatır |
-| `GET /api/i18n?locale=tr` | — | `200 {locale, defaultLocale, locales[], messages}` |
+| `GET /api/i18n?locale=tr` | — | `200 {locale, defaultLocale, locales[], messages}`; `locale` yoksa kayıtlı kullanıcı dili, sonra `arch_locale` çerezi, sonra `Accept-Language` kullanılır |
 | `GET /api/me` | — | hesap, plan, `csrfToken` |
 | `POST /api/auth/logout` | — | oturumu kapatır |
 
@@ -380,7 +393,12 @@ Plan başına aylık kota (`DEFAULT_QUOTAS`, `GET /api/me` aynı sayıları dön
   diğer etkin oturumları kapatır ve kapatılan sayısını verir. Geçerli oturum silinirse çerez
   temizlenir ve ekran `/giris` sayfasına döner; diğer oturumlar ve anahtar iptalleri onay dialog'u
   ister. Düz API anahtarı yalnızca dialog'da görünür, kapatılınca DOM'dan silinir.
-- Dil değişimi `GET /api/i18n` kataloğunu tazeler ve `<html lang>` değerini günceller.
+- Dil seçici `#language-select` 8 dili listeler. Seçim `PATCH /api/settings/profile {locale}` ile
+  kaydedilir (`profile.locale`); yerel modda hesap satırı olmadığı için `arch_locale` çerezi
+  yazılır ve `200 {profile: {..., locale}}` döner. Yanıt `Set-Cookie: arch_locale=...` taşır.
+  Ekran `GET /api/i18n?locale=...` kataloğunu tazeler, `APP.applyI18n()` metinleri çevirir ve
+  `<html lang>` değerini günceller; sonraki sayfa yüklemesi sunucudan seçilen dille gelir.
+- `GET /api/settings/profile` kayıtlı dil varsa `profile.locale` alanını döner; yoksa alan yoktur.
 
 ## 7. Boş, yükleme ve hata durumları
 
@@ -445,8 +463,15 @@ Kısayollar tuvalde ve üretim akışında geçerlidir. Metin alanına odaklanm�
 
 ## 10. Arayüz metinleri
 
-Arayüz Türkçedir; teknik terim ilk geçtiği yerde parantez içinde İngilizcesiyle yazılır. Metinler
-bileşen içinde değil, tek katalogda durur (`GET /api/i18n` anahtarları ve yerel TR kataloğu).
+Arayüz 8 dili destekler: `tr`, `en`, `de`, `es`, `fr`, `pt`, `ja`, `zh`. Varsayılan sayfa dili
+`tr`'dir; kullanıcı ayarlarda seçtiği dil kalıcıdır. Metinler bileşen içinde değil,
+`packages/core/src/i18n/` altındaki tek katalogda durur: belge anahtarları `locales/*.ts`,
+arayüz anahtarları (`nav.*`, `common.*`, `canvas.*`, `palette.*`, `run.*`, `settings.*`,
+`page.*`) `ui.ts` dosyasındadır. `GET /api/i18n` bu iki kataloğu birleştirip döner. Ekranlara
+seçilen dilin mesajları `window.__MESSAGES__` ve `window.__LOCALE__` olarak gömülür; statik metinler
+sunucuda `localizeHtml` ile, sonra istemcide `APP.applyI18n()` (`data-i18n`,
+`data-i18n-label`, `data-i18n-placeholder`) ile değişir. Tuval metinleri ve `POST /api/preview`,
+`/api/generate`, `/api/sandbox` gövdesindeki `locale` sayfanın dilinden gelir; sabit `"tr"` yoktur.
 
 | Anahtar | Metin |
 | --- | --- |

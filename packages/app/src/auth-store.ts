@@ -53,6 +53,7 @@ export function createMemoryAuthStore(): AuthStore {
         id: input.id ?? randomUUID(),
         email,
         name: null,
+        locale: null,
         passwordHash: input.passwordHash,
         plan: input.plan ?? "free",
         createdAt: new Date().toISOString(),
@@ -85,6 +86,7 @@ export function createMemoryAuthStore(): AuthStore {
         accountsByEmail.set(email, account);
       }
       if (input.name !== undefined) account.name = input.name;
+      if (input.locale !== undefined) account.locale = input.locale;
       return { ok: true, account: { ...account } };
     },
 
