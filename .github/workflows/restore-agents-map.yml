@@ -1,6 +1,6 @@
 name: restore-agents-map
 # One-shot repair: the previous edit truncated AGENTS.md. Restores the file
-# from the v2.8.0 commit, adds the predeploy row and removes this workflow.
+# from the v2.8.0 commit, adds the predeploy row and pushes a branch.
 on:
   push:
     paths:
@@ -20,7 +20,7 @@ jobs:
           node - <<'JS'
           const fs = require('fs');
           const oldRow = '| `predeploy.mjs` | Konteyner öncesi sahip rolüyle migration ve app rolü kurar | Render/Docker dağıtımında |';
-          const newRow = '| `predeploy.mjs` (`predeploy.d.mts` tipleri) | Konteyner öncesi sahip rolüyle migration uygular; `architect_app` yoksa oluşturur, varsa yalnız parolasını günceller ve GRANT\'ları verir. Rol nitelikleri (`NOSUPERUSER` vb.) değiştirilmez: yönetilen Postgres sahibi superuser değildir. Test: `packages/app/tests/predeploy.test.ts` | Render/Docker dağıtımı veya `predeploy failed` hatası |';
+          const newRow = '| `predeploy.mjs` (`predeploy.d.mts` tipleri) | Konteyner öncesi sahip rolüyle migration uygular; `architect_app` yoksa oluşturur, varsa yalnız parolasını günceller ve GRANT ları verir. Rol nitelikleri (`NOSUPERUSER` vb.) değiştirilmez: yönetilen Postgres sahibi superuser değildir. Test: `packages/app/tests/predeploy.test.ts` | Render/Docker dağıtımı veya `predeploy failed` hatası |';
           const text = fs.readFileSync('AGENTS.md', 'utf8');
           if (!text.includes(oldRow)) throw new Error('predeploy row not found');
           fs.writeFileSync('AGENTS.md', text.replace(oldRow, newRow));
@@ -28,6 +28,7 @@ jobs:
           git rm .github/workflows/restore-agents-map.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b fix/agents-map
           git add AGENTS.md
           git commit -m "docs(agents): restore the full map with the predeploy row"
-          git push origin HEAD:main
+          git push origin HEAD:fix/agents-map
