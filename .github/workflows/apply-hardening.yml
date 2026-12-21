@@ -1,0 +1,26 @@
+name: apply launch hardening
+
+on:
+  push:
+    branches: [sec/hardening]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: sec/hardening
+      - name: Apply
+        run: |
+          python3 .github/apply-hardening.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-hardening.yml .github/apply-hardening.py
+          git add -A
+          git commit -m "feat(security): share the rate limit, add security headers and upload limits"
+          git push origin HEAD:sec/hardening
