@@ -18,9 +18,17 @@ afterAll(() => {
 function processAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
-    return true;
   } catch {
     return false;
+  }
+  // A killed grandchild can stay as a zombie when PID 1 does not reap it
+  // (containers and CI sandboxes). A zombie runs nothing, so it is not alive.
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    const state = stat.slice(stat.lastIndexOf(")") + 2).trim().charAt(0);
+    return state !== "Z" && state !== "X";
+  } catch {
+    return true;
   }
 }
 

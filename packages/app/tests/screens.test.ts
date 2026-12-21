@@ -553,10 +553,14 @@ describe("settings screen", () => {
       { id: "k1", name: "CI token", prefix: "arch_live_abc", createdAt: "2026-12-01T00:00:00.000Z", lastUsedAt: null, revokedAt: null },
       { id: "k2", name: "Old key", prefix: "arch_live_def", createdAt: "2026-11-01T00:00:00.000Z", lastUsedAt: "2026-11-02T00:00:00.000Z", revokedAt: "2026-11-03T00:00:00.000Z" },
     ];
+    // Dates are relative to now: the screen hides the revoke button of an
+    // expired session, so a fixed date would make this test expire one day.
+    const hour = 60 * 60 * 1000;
+    const at = (offsetHours: number) => new Date(Date.now() + offsetHours * hour).toISOString();
     let sessions: Array<{ id: string; createdAt: string; expiresAt: string; revokedAt: string | null; current: boolean }> = [
-      { id: "s1-current", createdAt: "2026-12-18T10:00:00.000Z", expiresAt: "2026-12-19T10:00:00.000Z", revokedAt: null, current: true },
-      { id: "s2-other", createdAt: "2026-12-17T10:00:00.000Z", expiresAt: "2026-12-19T10:00:00.000Z", revokedAt: null, current: false },
-      { id: "s3-old", createdAt: "2026-12-10T10:00:00.000Z", expiresAt: "2026-12-11T10:00:00.000Z", revokedAt: null, current: false },
+      { id: "s1-current", createdAt: at(-24), expiresAt: at(24), revokedAt: null, current: true },
+      { id: "s2-other", createdAt: at(-48), expiresAt: at(24), revokedAt: null, current: false },
+      { id: "s3-old", createdAt: at(-240), expiresAt: at(-216), revokedAt: null, current: false },
     ];
     const profile = { id: "u1", name: "Furkan", email: "ada@example.test", plan: "pro" };
     let profilePatchResult: FakeResponse | null = null;
