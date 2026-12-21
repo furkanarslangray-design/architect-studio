@@ -181,6 +181,8 @@ describe("workspace endpoints", () => {
       await (await request(bob, "GET", "/api/workspaces")).json(),
     );
     expect(bobList.workspaces).toEqual([]);
-    expect((await request(bob, "GET", "/api/workspaces/no-such-workspace")).status).toBe(404);
+    const malformed = await request(bob, "GET", "/api/workspaces/no-such-workspace");
+    expect(malformed.status).toBe(404);
+    expect(errorEnvelopeSchema.parse(await malformed.json()).code).toBe("not_found");
   });
 });

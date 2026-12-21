@@ -764,6 +764,13 @@ export function createServer(options: ServerOptions = {}) {
         }
         return false;
       };
+      /**
+       * Project, workspace and revision ids are uuids in every store. Text in
+       * another shape cannot name a row, and Postgres answers a query on a uuid
+       * column with `22P02`; such an id must read as "not found", not as 500.
+       */
+      const uuidId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const missingShape = (id: string | undefined): boolean => id !== undefined && !uuidId.test(id);
       const tenant = async (): Promise<TenantProjectStore> => {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
         if (projectStore.kind === "sqlite") return tenantView(projectStore.store, context.userId);
@@ -1217,12 +1224,18 @@ export function createServer(options: ServerOptions = {}) {
         const projectId = decodeURIComponent(match[1]);
         const section = match[2];
         const revisionId = match[3] ? decodeURIComponent(match[3]) : undefined;
+        if (missingShape(projectId)) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         // 403 for another account's project, 404 only when nobody owns the id.
         if (!(await projectOwned(projects, projectId))) {
           throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         }
         const project = await projects.getProject(projectId);
         if (!project) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+
+        // The owner check above must stay first, so a stranger sees 403, not 404.
+        if (section === "restore" && missingShape(revisionId)) {
+          throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+        }
 
         if (!section && request.method === "GET") {
           sendJson(response, 200, {
@@ -1364,6 +1377,7 @@ export function createServer(options: ServerOptions = {}) {
         const match = /^\/api\/workspaces\/([^/]+)$/.exec(pathname);
         if (!match) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         const workspaceId = decodeURIComponent(match[1]);
+        if (missingShape(workspaceId)) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         if (!(await projectOwned(projects, workspaceId))) {
           throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         }

@@ -457,7 +457,9 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
     },
 
     async revokeUserSession(userId, sessionId, at) {
-      if (!sessionId) return false;
+      // A path segment that is not a UUID cannot name a row; asking Postgres
+      // would raise a cast error instead of the 404 the caller expects.
+      if (!UUID_PATTERN.test(sessionId ?? "")) return false;
       const owner = asUuid(userId);
       const rows = await tenants.withTenant(owner, (tx) =>
         tx
