@@ -1,0 +1,166 @@
+name: apply api 404 fix
+
+on:
+  push:
+    branches: [fix/project-id-404]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/project-id-404
+      - name: Apply the fix
+        run: |
+          cat > /tmp/apply.py <<'PY'
+          import pathlib
+
+          edits = []
+
+          edits.append((
+              "packages/app/src/server.ts",
+              '      const tenant = async (): Promise<TenantProjectStore> => {',
+              '''      /**
+                   * Project, workspace and revision ids are uuids in every store. Text in
+                   * another shape cannot name a row, and Postgres answers a query on a uuid
+                   * column with `22P02`; such an id must read as "not found", not as 500.
+                   */
+                const uuidId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+                const missingShape = (id: string | undefined): boolean => id !== undefined && !uuidId.test(id);
+                const tenant = async (): Promise<TenantProjectStore> => {''',
+          ))
+
+          edits.append((
+              "packages/app/src/server.ts",
+              '''        const revisionId = match[3] ? decodeURIComponent(match[3]) : undefined;
+                  // 403 for another account's project, 404 only when nobody owns the id.
+                  if (!(await projectOwned(projects, projectId))) {
+                    throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+                  }
+                  const project = await projects.getProject(projectId);
+                  if (!project) throw new HttpError(404, { key: "error.notFound", code: "not_found" });''',
+              '''        const revisionId = match[3] ? decodeURIComponent(match[3]) : undefined;
+                if (missingShape(projectId)) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+                // 403 for another account's project, 404 only when nobody owns the id.
+                if (!(await projectOwned(projects, projectId))) {
+                  throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+                }
+                const project = await projects.getProject(projectId);
+                if (!project) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+                // The owner check above must stay first, so a stranger sees 403, not 404.
+                if (section === "restore" && missingShape(revisionId)) {
+                  throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+                }''',
+          ))
+
+          edits.append((
+              "packages/app/src/server.ts",
+              '''        const workspaceId = decodeURIComponent(match[1]);
+                  if (!(await projectOwned(projects, workspaceId))) {''',
+              '''        const workspaceId = decodeURIComponent(match[1]);
+                if (missingShape(workspaceId)) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+                if (!(await projectOwned(projects, workspaceId))) {''',
+          ))
+
+          edits.append((
+              "packages/db/src/auth-store.ts",
+              '''    async revokeUserSession(userId, sessionId, at) {
+                  if (!sessionId) return false;''',
+              '''    async revokeUserSession(userId, sessionId, at) {
+                // A path segment that is not a UUID cannot name a row; asking Postgres
+                // would raise a cast error instead of the 404 the caller expects.
+                if (!UUID_PATTERN.test(sessionId ?? "")) return false;''',
+          ))
+
+          edits.append((
+              "packages/app/tests/projects.test.ts",
+              'import type { AddressInfo } from "node:net";',
+              'import { randomUUID } from "node:crypto";\nimport type { AddressInfo } from "node:net";',
+          ))
+
+          edits.append((
+              "packages/app/tests/projects.test.ts",
+              '''    const missingRevision = await post(`/api/projects/${projectId}/restore/does-not-exist`);
+                  expect(missingRevision.status).toBe(404);
+                  expect(errorEnvelopeSchema.parse(await missingRevision.json()).code).toBe("not_found");
+                });''',
+              '''    const missingRevision = await post(`/api/projects/${projectId}/restore/does-not-exist`);
+                expect(missingRevision.status).toBe(404);
+                expect(errorEnvelopeSchema.parse(await missingRevision.json()).code).toBe("not_found");
+              });
+
+              it("treats a malformed project id as missing, not as a server error", async () => {
+                // `projects.id` is a uuid column: a text id used to reach Postgres and raise
+                // `22P02`, which surfaced as 500. It must read as any other unknown id.
+                for (const id of ["yok-boyle-proje", "123", "a9e9d11"]) {
+                  const response = await fetch(`${baseUrl}/api/projects/${id}`);
+                  expect(response.status).toBe(404);
+                  expect(errorEnvelopeSchema.parse(await response.json()).code).toBe("not_found");
+                }
+
+                const absent = await fetch(`${baseUrl}/api/projects/${randomUUID()}`);
+                expect(absent.status).toBe(404);
+                expect(errorEnvelopeSchema.parse(await absent.json()).code).toBe("not_found");
+
+                const projectId = await createProject("Shape check");
+                const malformedRevision = await post(`/api/projects/${projectId}/restore/yok-boyle-revizyon`);
+                expect(malformedRevision.status).toBe(404);
+                expect(errorEnvelopeSchema.parse(await malformedRevision.json()).code).toBe("not_found");
+
+                const live = await fetch(`${baseUrl}/api/projects/${projectId}`);
+                expect(live.status).toBe(200);
+                expect(projectDetailSchema.parse(await live.json()).project.id).toBe(projectId);
+              });''',
+          ))
+
+          edits.append((
+              "packages/app/tests/workspaces.test.ts",
+              '    expect((await request(bob, "GET", "/api/workspaces/no-such-workspace")).status).toBe(404);',
+              '''    const malformed = await request(bob, "GET", "/api/workspaces/no-such-workspace");
+                expect(malformed.status).toBe(404);
+                expect(errorEnvelopeSchema.parse(await malformed.json()).code).toBe("not_found");''',
+          ))
+
+          edits.append((
+              "FRONTEND.md",
+              '''  revizyon.
+                - Liste her açılışta sunucudan gelir;''',
+              '''  revizyon.
+                - Kimlikler uuid'dir. Biçimi bozuk kimlik (`/api/projects/yok-boyle-proje`) de `404 not_found`
+                  döner, `500` değil; sunucu bu kimliği veritabanına hiç göndermez.
+                - Liste her açılışta sunucudan gelir;''',
+          ))
+
+          edits.append((
+              "FRONTEND.md",
+              '- **İki sekme çakışması:**',
+              '''- Biçimi bozuk proje ya da revizyon kimliği `404 not_found` döner; `500` dönmez ve veritabanına
+                gitmez.
+              - **İki sekme çakışması:**''',
+          ))
+
+          edits.append((
+              "AGENTS.md",
+              've GRANT ları verir.',
+              "ve GRANT'ları verir.",
+          ))
+
+          for path, old, new in edits:
+              file = pathlib.Path(path)
+              text = file.read_text(encoding="utf-8")
+              assert text.count(old) == 1, (path, text.count(old), old[:60])
+              file.write_text(text.replace(old, new, 1), encoding="utf-8")
+          print("applied", len(edits), "edits")
+          PY
+          python3 /tmp/apply.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-api-404.yml
+          git add -A
+          git commit -m "fix(api): return 404 for malformed project ids instead of 500"
+          git push origin HEAD:fix/project-id-404
