@@ -77,7 +77,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `check-npx.mjs` | CLI tarball'ını pack edip geçici ortamda `npm exec` ile dener | CLI paketleme işinde |
 | `consistency-check.mjs` | Kod ile belge/hukuk çelişkilerini bulur; `--scope full|changed` | Tutarsızlık taramasında |
 | `quality-check.mjs` | Test/typecheck üstü fiziki-mantıki kalite kontrolleri; `--scope full|changed` | Kalite taramasında |
-| `predeploy.mjs` (`predeploy.d.mts` tipleri) | Konteyner öncesi sahip rolüyle migration uygular; `architect_app` yoksa oluşturur, varsa yalnız parolasını günceller ve GRANT ları verir. Rol nitelikleri (`NOSUPERUSER` vb.) değiştirilmez: yönetilen Postgres sahibi superuser değildir. Test: `packages/app/tests/predeploy.test.ts` | Render/Docker dağıtımı veya `predeploy failed` hatası |
+| `predeploy.mjs` (`predeploy.d.mts` tipleri) | Konteyner öncesi sahip rolüyle migration uygular; `architect_app` yoksa oluşturur, varsa yalnız parolasını günceller ve GRANT'ları verir. Rol nitelikleri (`NOSUPERUSER` vb.) değiştirilmez: yönetilen Postgres sahibi superuser değildir. Test: `packages/app/tests/predeploy.test.ts` | Render/Docker dağıtımı veya `predeploy failed` hatası |
 | `entrypoint.sh` | Konteynerde `predeploy.mjs` sonra sunucuyu başlatır | Docker imajı girişinde |
 | `dev-services.sh` | Entegrasyon testleri için PostgreSQL 17 ve VersityGW başlatır/durdurur | Gerçek DB/S3 testleri |
 | `render-terminal-svg.mjs` | Gerçek CLI çıktısını terminal SVG'sine çevirir | README görseli üretirken |

@@ -237,6 +237,8 @@ Workspace, kullanıcının projesidir; `workspace` ve revizyon uçları aynı te
   kimlik `404 not_found`, oturumsuz istek `401 unauthorized` döner.
 - `400 invalid_name` boş ya da 80 karakterden uzun ad; `404 not_found` bilinmeyen workspace veya
   revizyon.
+- Kimlikler uuid'dir. Biçimi bozuk kimlik (`/api/projects/yok-boyle-proje`) de `404 not_found`
+  döner, `500` değil; sunucu bu kimliği veritabanına hiç göndermez.
 - Liste her açılışta sunucudan gelir; istemci sıralama dışında sayı üretmez.
 
 ### 6.3 Mimari tuvali — `/workspace/:id`
@@ -252,6 +254,8 @@ Workspace, kullanıcının projesidir; `workspace` ve revizyon uçları aynı te
 `POST /api/projects/{id}/restore/{revisionId}` ile dönmek yeni bir revizyon üretir ve `GET` bundan
 sonra dönen durumu verir. `version` istemcinin en son okuduğu revizyon kimliğidir.
 
+- Biçimi bozuk proje ya da revizyon kimliği `404 not_found` döner; `500` dönmez ve veritabanına
+  gitmez.
 - **İki sekme çakışması:** iki sekme de aynı `version` ile açılır. İlk sekme kaydeder ve yeni
   `version` alır. İkinci sekme eski `version` ile kaydetmeye çalışırsa `409 version_conflict`
   gövdesi `{error, code, currentVersion, currentRevisionId, currentState}` döner; tuval
