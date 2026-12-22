@@ -1,0 +1,26 @@
+name: night a ticks
+
+on:
+  push:
+    branches: [night-a-ticks]
+
+permissions:
+  contents: write
+
+jobs:
+  ticks:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: night-a-ticks
+      - name: Apply
+        run: |
+          python3 .github/night_ticks.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -qf .github/workflows/night_ticks.yml .github/night_ticks.py
+          git add -A
+          git commit -m "docs(agents): tick the night A lines that are verified"
+          git push origin HEAD:night-a-ticks
