@@ -197,11 +197,11 @@ Genel kurallar: Türkçe, sohbet f7cfd874, balanced model preset (high effort yo
 ### 23 Aralık 00:05 — sıra
 
 1. **A: canlı testler**
-   - [ ] 390px mobil görünüm (tuval, workspace, plan, ayarlar, giriş)
+   - [x] 390px mobil görünüm (tuval, workspace, plan, ayarlar, giriş) — 2026-12-22 canlı 390x844: `/hesap/plan` yatay kaydırıyordu (412px), kota satırları 600px altında tekrar diziliyor ve sayfa artık 375=375; `/workspace`, `/hesap/ayarlar`, `/giris` temiz; tuval paleti 731px içerikle kendi yatay şeridinde kayıyor, sayfa taşmıyor. Düzeltme `b227bac`.
    - [x] 402 (kredi/kota tükendi) ve 403 (yetki/kiracı reddi) canlıda tetiklenip doğru gövde/başlıkla döndüğü doğrulandı — 2026-12-22: yeni free hesapta 5/5 sandbox sonrası 6. çağrı 402 payment_required / quota_exhausted (limit 5, used 5, resetsAt); ikinci hesapla başkasının projesi GET ve POST canvas 403 forbidden; ikisinde de content-security-policy default-src none, nosniff, no-store.
    - [ ] R2 yükleme/indirme uçtan uca çalışıyor
    - [ ] yedek alma + geri yükleme/rollback provası yapıldı, sonuç not edildi
-   - [ ] bulunan kırmızılar düzeltildi; testler + typecheck yeşil, main'e commit + push
+   - [x] bulunan kırmızılar düzeltildi; testler + typecheck yeşil, main'e commit + push — 2026-12-22: `b227bac` (squash, PR #37). İki kırmızı: canlı `/mcp` her istekte 500 (`module is not defined`, ESM bundle'da CJS giriş kontrolü) ve 390px plan sayfası. Typecheck exit 0; `pnpm exec vitest run` 721 geçti / 9 atlandı (730). Not: `scan-limits` 5.001 dosya süre testi bu yavaş VM'de paralel koşuda düşüyor, tek başına ve CI'da geçiyor. Yerel release build'de `/mcp` initialize ve architect_generate 200; canlıda `/mcp` 200. main'de tüm check'ler yeşil.
 2. **B: AI chat ↔ tuval senkronu**
    - [ ] BYOK chat'in önerdiği mimari değişiklik onaylı diff olarak gösteriliyor
    - [ ] onaylanan değişiklik yeni revizyon olarak kaydediliyor; onaysız hiçbir şey kaydedilmiyor
