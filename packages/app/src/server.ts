@@ -29,6 +29,7 @@ import {
   type ReverseOptions,
 } from "@architect-studio/reverse";
 import { createJobStore, type ReverseJob, type ReverseJobEvent } from "./jobs";
+import { UPLOAD_LIMITS, assertCanvasLimits } from "./limits";
 import {
   createStoreFromEnv as createObjectStoreFromEnv,
   presignTtlSeconds,
@@ -306,6 +307,42 @@ export function createServer(options: ServerOptions = {}) {
   });
   /** Tenants whose `users` row is already known to exist in Postgres. */
   const ensuredTenants = new Set<string>();
+  /**
+   * One limiter for the whole deployment. With Postgres the counter lives in
+   * the shared `rate_limit_hits` table, so a second instance does not double
+   * the allowance; without Postgres the window is per process, which is only
+   * correct for a single instance.
+   */
+  const sharedRateLimit =
+    projectStore.kind === "postgres" ? projectStore.store.rateLimit.bind(projectStore.store) : undefined;
+  /**
+   * Model calls and repository scans cost the most; they get a tighter window.
+   * It never exceeds the general limit, and a disabled limit (`0`) disables
+   * both: one switch turns the whole limiter off for a test or a demo box.
+   */
+  const expensiveRateLimit = Math.min(
+    rateLimit,
+    numberFromEnv(process.env.RATE_LIMIT_EXPENSIVE_PER_MIN, 20),
+  );
+  const enforceRate = async (key: string, limit: number = rateLimit): Promise<void> => {
+    if (!Number.isFinite(limit) || limit <= 0) return;
+    if (sharedRateLimit) {
+      try {
+        const decision = await sharedRateLimit(key, limit, 60_000);
+        if (decision.allowed) return;
+        throw new HttpError(429, {
+          key: "error.rateLimited",
+          code: "rate_limited",
+          headers: { "Retry-After": String(Math.max(1, Math.ceil(decision.retryAfterMs / 1000))) },
+        });
+      } catch (error) {
+        // A briefly unreachable counter table must not fail the request: the
+        // in-process window still refuses a burst, and the next call retries.
+        if (error instanceof HttpError) throw error;
+      }
+    }
+    enforceRateLimit(buckets, limit, key);
+  };
   // `S3_BUCKET` turns on hosted downloads; without it `architect_generate`
   // keeps writing the ZIP to a local path, exactly as before.
   const objectStore = options.objects ?? createObjectStoreFromEnv();
@@ -474,7 +511,7 @@ export function createServer(options: ServerOptions = {}) {
       };
 
       if (request.method === "POST" && pathname === "/api/auth/register") {
-        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        await enforceRate(clientKey(request));
         const body = await readJsonBody(request);
         const result = await accounts.register({ email: body.email, password: body.password });
         if (!result.ok) {
@@ -506,7 +543,7 @@ export function createServer(options: ServerOptions = {}) {
       }
 
       if (request.method === "POST" && pathname === "/api/auth/login") {
-        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        await enforceRate(clientKey(request));
         const body = await readJsonBody(request);
         const result = await accounts.login({
           email: body.email,
@@ -563,7 +600,7 @@ export function createServer(options: ServerOptions = {}) {
 
       if (request.method === "POST" && pathname === "/register") {
         if (!oauth) throw authRequired();
-        enforceRateLimit(buckets, rateLimit, `register:${clientKey(request)}`);
+        await enforceRate(`register:${clientKey(request)}`);
         const body = await readJsonBody(request);
         const client = await oauth.registerClient({
           clientName: typeof body.client_name === "string" ? body.client_name : undefined,
@@ -610,7 +647,7 @@ export function createServer(options: ServerOptions = {}) {
 
       if (request.method === "POST" && pathname === "/token") {
         if (!oauth) throw authRequired();
-        enforceRateLimit(buckets, rateLimit, `token:${clientKey(request)}`);
+        await enforceRate(`token:${clientKey(request)}`);
         const body = await readFormBody(request);
         const grantType = body.grant_type ?? "";
         const tokens =
@@ -649,7 +686,7 @@ export function createServer(options: ServerOptions = {}) {
           return;
         }
         if (request.method === "POST" && pathname === "/api/keys") {
-          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          await enforceRate(clientKey(request));
           const body = await readJsonBody(request);
           const parsed = apiKeyCreateSchema.safeParse(body);
           if (!parsed.success) {
@@ -704,7 +741,7 @@ export function createServer(options: ServerOptions = {}) {
         // Money enters here: one address cannot hammer the door, even with
         // garbage signatures. The key names the route so it never shares a
         // window with ordinary API writes.
-        enforceRateLimit(buckets, rateLimit, `webhook:${clientKey(request)}`);
+        await enforceRate(`webhook:${clientKey(request)}`);
         const handle = billing.handle;
         if (!handle) {
           throw new HttpError(503, { message: "Billing is not configured", code: "billing_disabled" });
@@ -764,6 +801,13 @@ export function createServer(options: ServerOptions = {}) {
         }
         return false;
       };
+      /**
+       * Project, workspace and revision ids are uuids in every store. Text in
+       * another shape cannot name a row, and Postgres answers a query on a uuid
+       * column with `22P02`; such an id must read as "not found", not as 500.
+       */
+      const uuidId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const missingShape = (id: string | undefined): boolean => id !== undefined && !uuidId.test(id);
       const tenant = async (): Promise<TenantProjectStore> => {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
         if (projectStore.kind === "sqlite") return tenantView(projectStore.store, context.userId);
@@ -826,7 +870,7 @@ export function createServer(options: ServerOptions = {}) {
           return;
         }
         if (request.method === "PATCH") {
-          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          await enforceRate(clientKey(request));
           const body = await readJsonBody(request);
           const parsed = profileUpdateSchema.safeParse(body);
           if (!parsed.success) {
@@ -917,7 +961,7 @@ export function createServer(options: ServerOptions = {}) {
         if (request.method !== "POST") {
           throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
         }
-        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        await enforceRate(clientKey(request));
         const records = await authStore.listSessions(context.userId);
         const at = new Date().toISOString();
         let revoked = 0;
@@ -935,7 +979,7 @@ export function createServer(options: ServerOptions = {}) {
         if (request.method !== "DELETE") {
           throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
         }
-        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        await enforceRate(clientKey(request));
         const sessionId = decodeURIComponent(sessionMatch[1]);
         const revoked = await authStore.revokeUserSession(
           context.userId,
@@ -1025,7 +1069,7 @@ export function createServer(options: ServerOptions = {}) {
 
       if (pathname === "/api/trial" && request.method === "POST") {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
-        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        await enforceRate(clientKey(request));
         const body = await readJsonBody(request);
         const email = typeof body.email === "string" ? body.email.trim() : undefined;
         // Client-chosen fingerprint: hashed with the pepper-derived salt before
@@ -1202,7 +1246,7 @@ export function createServer(options: ServerOptions = {}) {
         }
 
         if (request.method === "POST" && pathname === "/api/projects") {
-          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          await enforceRate(clientKey(request));
           const body = await readJsonBody(request);
           const name = typeof body.name === "string" ? body.name.trim() : "";
           if (name.length === 0 || name.length > 80) {
@@ -1217,12 +1261,18 @@ export function createServer(options: ServerOptions = {}) {
         const projectId = decodeURIComponent(match[1]);
         const section = match[2];
         const revisionId = match[3] ? decodeURIComponent(match[3]) : undefined;
+        if (missingShape(projectId)) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         // 403 for another account's project, 404 only when nobody owns the id.
         if (!(await projectOwned(projects, projectId))) {
           throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         }
         const project = await projects.getProject(projectId);
         if (!project) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+
+        // The owner check above must stay first, so a stranger sees 403, not 404.
+        if (section === "restore" && missingShape(revisionId)) {
+          throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+        }
 
         if (!section && request.method === "GET") {
           sendJson(response, 200, {
@@ -1243,7 +1293,7 @@ export function createServer(options: ServerOptions = {}) {
         }
 
         if (section === "revisions" && request.method === "POST") {
-          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          await enforceRate(clientKey(request));
           const body = await readJsonBody(request);
           const parsed = safeParseStateReport(body.state);
           if (!parsed.success) {
@@ -1251,6 +1301,7 @@ export function createServer(options: ServerOptions = {}) {
             const detail = issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "schema error";
             throw new HttpError(400, { key: "error.invalidState", vars: { detail }, code: "invalid_state" });
           }
+          assertCanvasLimits(parsed.data);
           const sanitized = sanitizeCanvasState(parsed.data);
           const revision = await projects.addRevision(projectId, {
             state: sanitized.state,
@@ -1283,7 +1334,7 @@ export function createServer(options: ServerOptions = {}) {
         }
 
         if (section === "canvas" && request.method === "PUT") {
-          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          await enforceRate(clientKey(request));
           const body = await readJsonBody(request);
           const requestBody = canvasSaveRequestSchema.safeParse(body);
           if (!requestBody.success) {
@@ -1312,6 +1363,7 @@ export function createServer(options: ServerOptions = {}) {
             const detail = issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "schema error";
             throw new HttpError(400, { key: "error.invalidState", vars: { detail }, code: "invalid_state" });
           }
+          assertCanvasLimits(parsed.data);
           const sanitized = sanitizeCanvasState(parsed.data);
           const revision = await projects.addRevision(projectId, {
             state: sanitized.state,
@@ -1330,7 +1382,7 @@ export function createServer(options: ServerOptions = {}) {
         }
 
         if (section === "restore" && request.method === "POST" && revisionId) {
-          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          await enforceRate(clientKey(request));
           const revision = await projects.restoreRevision(projectId, revisionId);
           if (!revision) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
           sendJson(response, 201, { revision, restoredFrom: revisionId });
@@ -1351,7 +1403,7 @@ export function createServer(options: ServerOptions = {}) {
         }
 
         if (request.method === "POST" && pathname === "/api/workspaces") {
-          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          await enforceRate(clientKey(request));
           const body = await readJsonBody(request);
           const parsed = workspaceWriteSchema.safeParse(body);
           if (!parsed.success) {
@@ -1364,6 +1416,7 @@ export function createServer(options: ServerOptions = {}) {
         const match = /^\/api\/workspaces\/([^/]+)$/.exec(pathname);
         if (!match) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         const workspaceId = decodeURIComponent(match[1]);
+        if (missingShape(workspaceId)) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         if (!(await projectOwned(projects, workspaceId))) {
           throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         }
@@ -1380,7 +1433,7 @@ export function createServer(options: ServerOptions = {}) {
         }
 
         if (request.method === "PATCH") {
-          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          await enforceRate(clientKey(request));
           const body = await readJsonBody(request);
           const parsed = workspaceWriteSchema.safeParse(body);
           if (!parsed.success) {
@@ -1393,7 +1446,7 @@ export function createServer(options: ServerOptions = {}) {
         }
 
         if (request.method === "DELETE") {
-          enforceRateLimit(buckets, rateLimit, clientKey(request));
+          await enforceRate(clientKey(request));
           const deleted = await projects.deleteProject(workspaceId);
           if (!deleted) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
           sendJson(response, 200, { deleted: true, workspaceId });
@@ -1404,7 +1457,7 @@ export function createServer(options: ServerOptions = {}) {
       }
 
       if (request.method === "POST" && request.url === "/api/reverse/jobs") {
-        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        await enforceRate(clientKey(request), expensiveRateLimit);
         const body = await readJsonBody(request);
         if (!(await allowTool("architect_reverse_engineer"))) return;
         const pathValue = typeof body.path === "string" ? body.path.trim() : "";
@@ -1483,7 +1536,7 @@ export function createServer(options: ServerOptions = {}) {
       }
 
       if (request.method === "POST" && request.url === "/api/reverse") {
-        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        await enforceRate(clientKey(request), expensiveRateLimit);
         const body = await readJsonBody(request);
         if (!(await allowTool("architect_reverse_engineer"))) return;
         const pathValue = typeof body.path === "string" ? body.path.trim() : "";
@@ -1563,7 +1616,7 @@ export function createServer(options: ServerOptions = {}) {
       }
 
       if (request.method === "POST" && routeMatches(pathname, "/api/sandbox")) {
-        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        await enforceRate(clientKey(request), expensiveRateLimit);
         const body = await readJsonBody(request);
         if (!(await allowTool("architect_sandbox"))) return;
         locale = normalizeLocale(typeof body.locale === "string" ? body.locale : request.headers["accept-language"], locale);
@@ -1604,7 +1657,7 @@ export function createServer(options: ServerOptions = {}) {
       }
 
       if (request.method === "POST" && request.url === "/api/chat") {
-        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        await enforceRate(clientKey(request), expensiveRateLimit);
         // Chat is model-backed like generate: one counter for both surfaces.
         if (!(await allowTool("architect_chat"))) return;
         const body = await readJsonBody(request);
@@ -1647,7 +1700,7 @@ export function createServer(options: ServerOptions = {}) {
       }
 
       if (request.method === "POST" && (request.url === "/api/generate" || request.url === "/api/preview")) {
-        enforceRateLimit(buckets, rateLimit, clientKey(request));
+        await enforceRate(clientKey(request), expensiveRateLimit);
         const body = await readJsonBody(request);
         // Preview is cheap and unlimited; generate is the metered one.
         if (!(await allowTool(request.url === "/api/preview" ? "architect_preview" : "architect_generate"))) {
@@ -1788,6 +1841,12 @@ export function createServer(options: ServerOptions = {}) {
     }
   });
 
+  // A slow or silent client must not hold a socket: Node answers 408 once the
+  // whole request (headers plus body) outlives these limits. The body reader
+  // caps the size at `MAX_BODY_BYTES`; this caps the time.
+  server.requestTimeout = UPLOAD_LIMITS.timeoutMs;
+  server.headersTimeout = 15_000;
+  server.keepAliveTimeout = 5_000;
   server.on("close", () => {
     if (projectStore.kind === "postgres") void projectStore.store.close().catch(() => undefined);
     else projectStore.store.close();

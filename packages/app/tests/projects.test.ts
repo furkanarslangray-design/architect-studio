@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -134,5 +135,28 @@ describe("projects API", () => {
     const missingRevision = await post(`/api/projects/${projectId}/restore/does-not-exist`);
     expect(missingRevision.status).toBe(404);
     expect(errorEnvelopeSchema.parse(await missingRevision.json()).code).toBe("not_found");
+  });
+
+  it("treats a malformed project id as missing, not as a server error", async () => {
+    // `projects.id` is a uuid column: a text id used to reach Postgres and raise
+    // `22P02`, which surfaced as 500. It must read as any other unknown id.
+    for (const id of ["yok-boyle-proje", "123", "a9e9d11"]) {
+      const response = await fetch(`${baseUrl}/api/projects/${id}`);
+      expect(response.status).toBe(404);
+      expect(errorEnvelopeSchema.parse(await response.json()).code).toBe("not_found");
+    }
+
+    const absent = await fetch(`${baseUrl}/api/projects/${randomUUID()}`);
+    expect(absent.status).toBe(404);
+    expect(errorEnvelopeSchema.parse(await absent.json()).code).toBe("not_found");
+
+    const projectId = await createProject("Shape check");
+    const malformedRevision = await post(`/api/projects/${projectId}/restore/yok-boyle-revizyon`);
+    expect(malformedRevision.status).toBe(404);
+    expect(errorEnvelopeSchema.parse(await malformedRevision.json()).code).toBe("not_found");
+
+    const live = await fetch(`${baseUrl}/api/projects/${projectId}`);
+    expect(live.status).toBe(200);
+    expect(projectDetailSchema.parse(await live.json()).project.id).toBe(projectId);
   });
 });
