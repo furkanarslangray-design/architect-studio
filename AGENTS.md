@@ -203,9 +203,9 @@ Genel kurallar: Türkçe, sohbet f7cfd874, balanced model preset (high effort yo
    - [ ] yedek alma + geri yükleme/rollback provası yapıldı, sonuç not edildi
    - [x] bulunan kırmızılar düzeltildi; testler + typecheck yeşil, main'e commit + push — 2026-12-22: `b227bac` (squash, PR #37). İki kırmızı: canlı `/mcp` her istekte 500 (`module is not defined`, ESM bundle'da CJS giriş kontrolü) ve 390px plan sayfası. Typecheck exit 0; `pnpm exec vitest run` 721 geçti / 9 atlandı (730). Not: `scan-limits` 5.001 dosya süre testi bu yavaş VM'de paralel koşuda düşüyor, tek başına ve CI'da geçiyor. Yerel release build'de `/mcp` initialize ve architect_generate 200; canlıda `/mcp` 200. main'de tüm check'ler yeşil.
 2. **B: AI chat ↔ tuval senkronu**
-   - [ ] BYOK chat'in önerdiği mimari değişiklik onaylı diff olarak gösteriliyor
-   - [ ] onaylanan değişiklik yeni revizyon olarak kaydediliyor; onaysız hiçbir şey kaydedilmiyor
-   - [ ] eşzamanlı değişiklikte 409 çakışma yanıtı
+   - [x] BYOK chat'in önerdiği mimari değişiklik onaylı diff olarak gösteriliyor — 2026-12-23: tuval sağ panelinde `canvas.chat` formu; `/api/chat` yanıtındaki `chat.changes` onay listesine yazılıyor ve öneri `chat-proposal` bloğunda `Onayla ve kaydet` / `Vazgeç` ile duruyor. Anahtar alanı isteğe bağlı: boşsa deterministik motor (`demo: true`), doluysa `apiKey` ile model çağrısı.
+   - [x] onaylanan değişiklik yeni revizyon olarak kaydediliyor; onaysız hiçbir şey kaydedilmiyor — 2026-12-23: yazma yalnız `Onayla ve kaydet` ile `PUT /api/projects/{id}/canvas` (`source: chat`, eldeki `version`). Test: `canvas-page.test.ts` öneriden sonra PUT yok, onaydan sonra `source: chat` revizyonu; `chat.test.ts` chat sonrası revizyon sayısı 0. Toplam 725 test geçti / 9 atlandı (734), typecheck exit 0.
+   - [x] eşzamanlı değişiklikte 409 çakışma yanıtı — 2026-12-23: onay yolu da aynı `version_conflict` yanıtını kullanıyor (`canvas.test.ts` bayat sürüm 409, kazananın state'i korunur; `canvas-page.test.ts` 409 banner + `son sürümü yükle`).
    - [ ] testler + typecheck yeşil, main'e commit + push
 3. **C: task prompt güçlendirme**
    - [ ] task dosyalarına rol, çıktı formatı, "neyi yapma" kuralı ve küçük örnek eklendi
