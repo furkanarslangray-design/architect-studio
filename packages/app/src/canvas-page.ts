@@ -1327,6 +1327,42 @@ window.__MESSAGES__ = ${messages};
     else loadCanvas();
   });
 
+  // One write path for canvas saves and approved chat proposals: the same
+  // version check and the same 409 conflict branch.
+  function writeCanvas(change, onSaved) {
+    saving = true;
+    renderStatus();
+    updateSaveButton();
+    request("PUT", "/api/projects/" + encodeURIComponent(projectId) + "/canvas", change).then(function (result) {
+      saving = false;
+      if (!result.ok) {
+        saveState = "failed";
+        var described = describe(result);
+        if (result.status === 409) {
+          conflictMode = true;
+          showBanner(bannerText, T("canvas.conflict"), bannerCode, described.code, "danger");
+          reloadLatest.hidden = false;
+        } else {
+          showBanner(bannerText, described.text, bannerCode, described.code, "danger");
+        }
+        render();
+        return;
+      }
+      if (onSaved) onSaved(result.data);
+      version = result.data.version || result.data.revisionId || version;
+      saveState = "saved";
+      dirty = false;
+      revisionCount += 1;
+      clearBanner();
+      render();
+    }).catch(function () {
+      saving = false;
+      saveState = "failed";
+      showBanner(bannerText, T("common.networkError"), bannerCode, "network_error", "danger");
+      render();
+    });
+  }
+
   // --- chat proposals ------------------------------------------------------
   // A chat answer is only a proposal: the page shows the diff and writes
   // nothing until the user presses "approve and save".
@@ -1410,82 +1446,24 @@ window.__MESSAGES__ = ${messages};
 
   chatApply.addEventListener("click", function () {
     if (!proposal || saving || !projectId) return;
-    saving = true;
-    renderStatus();
-    updateSaveButton();
-    request("PUT", "/api/projects/" + encodeURIComponent(projectId) + "/canvas", {
-      state: proposal.state,
-      version: version,
-      message: proposal.message.slice(0, 500),
-      source: "chat",
-    }).then(function (result) {
-      saving = false;
-      if (!result.ok) {
-        saveState = "failed";
-        var described = describe(result);
-        if (result.status === 409) {
-          conflictMode = true;
-          showBanner(bannerText, T("canvas.conflict"), bannerCode, described.code, "danger");
-          reloadLatest.hidden = false;
-        } else {
-          showBanner(bannerText, described.text, bannerCode, described.code, "danger");
-        }
-        render();
-        return;
-      }
-      state = proposal.state;
-      version = result.data.version || result.data.revisionId || version;
-      revisionCount += 1;
-      dirty = false;
-      saveState = "saved";
-      clearProposal();
-      clearBanner();
-      render();
-    }).catch(function () {
-      saving = false;
-      saveState = "failed";
-      showBanner(bannerText, T("common.networkError"), bannerCode, "network_error", "danger");
-      render();
-    });
+    var approved = proposal;
+    writeCanvas(
+      {
+        state: approved.state,
+        version: version,
+        message: approved.message.slice(0, 500),
+        source: "chat",
+      },
+      function () {
+        state = approved.state;
+        clearProposal();
+      },
+    );
   });
 
   saveButton.addEventListener("click", function () {
     if (saving || blockers().length > 0) return;
-    saving = true;
-    renderStatus();
-    updateSaveButton();
-    request("PUT", "/api/projects/" + encodeURIComponent(projectId) + "/canvas", {
-      state: state,
-      version: version,
-      message: T("canvas.messageSaved"),
-      source: "canvas",
-    }).then(function (result) {
-      saving = false;
-      if (!result.ok) {
-        saveState = "failed";
-        var described = describe(result);
-        if (result.status === 409) {
-          conflictMode = true;
-          showBanner(bannerText, T("canvas.conflict"), bannerCode, described.code, "danger");
-          reloadLatest.hidden = false;
-        } else {
-          showBanner(bannerText, described.text, bannerCode, described.code, "danger");
-        }
-        render();
-        return;
-      }
-      version = result.data.version || result.data.revisionId || version;
-      saveState = "saved";
-      dirty = false;
-      revisionCount += 1;
-      clearBanner();
-      render();
-    }).catch(function () {
-      saving = false;
-      saveState = "failed";
-      showBanner(bannerText, T("common.networkError"), bannerCode, "network_error", "danger");
-      render();
-    });
+    writeCanvas({ state: state, version: version, message: T("canvas.messageSaved"), source: "canvas" });
   });
 
   window.addEventListener("beforeunload", function (event) {
