@@ -198,7 +198,7 @@ Genel kurallar: Türkçe, sohbet f7cfd874, balanced model preset (high effort yo
 
 1. **A: canlı testler**
    - [ ] 390px mobil görünüm (tuval, workspace, plan, ayarlar, giriş)
-   - [ ] 402 (kredi/kota tükendi) ve 403 (yetki/kiracı reddi) canlıda tetiklenip doğru gövde/başlıkla döndüğü doğrulandı
+   - [x] 402 (kredi/kota tükendi) ve 403 (yetki/kiracı reddi) canlıda tetiklenip doğru gövde/başlıkla döndüğü doğrulandı — 2026-12-22: yeni free hesapta 5/5 sandbox sonrası 6. çağrı 402 payment_required / quota_exhausted (limit 5, used 5, resetsAt); ikinci hesapla başkasının projesi GET ve POST canvas 403 forbidden; ikisinde de content-security-policy default-src none, nosniff, no-store.
    - [ ] R2 yükleme/indirme uçtan uca çalışıyor
    - [ ] yedek alma + geri yükleme/rollback provası yapıldı, sonuç not edildi
    - [ ] bulunan kırmızılar düzeltildi; testler + typecheck yeşil, main'e commit + push
