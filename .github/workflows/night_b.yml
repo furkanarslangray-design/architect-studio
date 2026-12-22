@@ -17,10 +17,10 @@ jobs:
           ref: night-b
       - name: Apply
         run: |
-          python3 .github/night_b.py
+          python3 .github/night_b_fix.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -qf .github/workflows/night_b.yml .github/night_b.py
+          git rm -qf .github/workflows/night_b.yml .github/night_b.py .github/night_b_fix.py
           git add -A
           git commit -m "feat(canvas): approve chat proposals before they become revisions"
           git push origin HEAD:night-b
