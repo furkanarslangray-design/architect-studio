@@ -100,7 +100,7 @@ import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
 import { createSessionService, parseCookies, tokensEqual, type SessionService } from "./sessions";
 
-export const APP_VERSION = "2.8.0";
+export const APP_VERSION = "2.8.1";
 
 type BuiltPackage = PackageResult & {
   state: ArchState;
