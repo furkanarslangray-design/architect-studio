@@ -144,6 +144,9 @@ export function sendJson(
  */
 export function sendHtml(response: ServerResponse, status: number, body: string): void {
   const nonce = randomBytes(16).toString("base64");
+  // The nonce is 16 bytes from the CSPRNG, base64 encoded, and never
+  // leaves this function: it cannot be attacker controlled.
+  // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag
   const html = body.replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`);
   response.writeHead(status, {
     "Content-Type": "text/html; charset=utf-8",
