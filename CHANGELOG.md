@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 semantic versioning. The `## [x.y.z]` section for a tag's version is the body
 the release workflow publishes for that tag, so it must stay self-contained.
 
+## [Unreleased]
+
+### Dependencies
+
+- `softprops/action-gh-release` 3.0.5 -> 3.0.6: release workflow only, no code.
+- npm-minor-and-patch group: `@aws-sdk/client-s3` and `s3-request-presigner` 3.1189.0,
+  `@polar-sh/sdk` 1.6.0, `postgres` 4.3.0, `@types/node` 26.6.12, `jsdom` 31.3.0,
+  `oxlint` 1.97.0, `tsx` 4.23.16. The lockfile is deduped, so the AWS SDK types
+  resolve to one copy of `@smithy/core`.
+
 ## [2.8.0] - 2026-12-18
 
 UI polish, SonarCloud cleanup and documentation refresh. Behaviour of the HTTP and MCP
