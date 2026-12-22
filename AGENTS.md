@@ -206,7 +206,7 @@ Genel kurallar: Türkçe, sohbet f7cfd874, balanced model preset (high effort yo
    - [x] BYOK chat'in önerdiği mimari değişiklik onaylı diff olarak gösteriliyor — 2026-12-22: tuval sağ panelinde `canvas.chat` formu; `/api/chat` yanıtındaki `chat.changes` onay listesine yazılıyor ve öneri `chat-proposal` bloğunda `Onayla ve kaydet` / `Vazgeç` ile duruyor. Anahtar alanı isteğe bağlı: boşsa deterministik motor (`demo: true`), doluysa `apiKey` ile model çağrısı.
    - [x] onaylanan değişiklik yeni revizyon olarak kaydediliyor; onaysız hiçbir şey kaydedilmiyor — 2026-12-22: yazma yalnız `Onayla ve kaydet` ile `PUT /api/projects/{id}/canvas` (`source: chat`, eldeki `version`). Test: `canvas-page.test.ts` öneriden sonra PUT yok, onaydan sonra `source: chat` revizyonu; `chat.test.ts` chat sonrası revizyon sayısı 0. Toplam 725 test geçti / 9 atlandı (734), typecheck exit 0.
    - [x] eşzamanlı değişiklikte 409 çakışma yanıtı — 2026-12-22: onay yolu da aynı `version_conflict` yanıtını kullanıyor (`canvas.test.ts` bayat sürüm 409, kazananın state'i korunur; `canvas-page.test.ts` 409 banner + `son sürümü yükle`).
-   - [ ] testler + typecheck yeşil, main'e commit + push
+   - [x] testler + typecheck yeşil, main'e commit + push — 2026-12-22: `c025a54` (squash, PR #39). Typecheck exit 0; `pnpm exec vitest run` 725 geçti / 9 atlandı (734), `pnpm test` exit 0. `scan-limits` süre testi yine paralel koşuda düşmedi bu kez; tek başına da yeşil. Sonar yeni kod kopyalama eşiğini (≤ %3) geçti; main'de check'ler yeşil.
 3. **C: task prompt güçlendirme**
    - [ ] task dosyalarına rol, çıktı formatı, "neyi yapma" kuralı ve küçük örnek eklendi
    - [ ] token sınırı korunuyor: p95 ≤ 1500, max 2500 (`packages/core/src/task-packet.ts` `renderTaskMarkdown`)
