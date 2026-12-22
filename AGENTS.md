@@ -187,3 +187,48 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 - **Sürüm/release:** `package.json` `version`, `packages/app/src/server.ts` `APP_VERSION`,
   `packages/mcp/src/index.ts` `MCP_SERVER_VERSION`, `packages/cli/package.json`, `CHANGELOG.md`
   en üst başlık, README sürüm satırları; ardından `v*` etiketi.
+
+## 5. Gece kuyruğu (tek yazım)
+
+Bu bölüm bir kez yazıldı; bir daha baştan yazılmaz, yalnızca yapılan işin tikini at.
+Kural: her iş bitince kendi satırındaki `- [ ]` işaretini `- [x]` yap, yanına kısa sonuç yaz (commit, test sayısı, not); yeni madde ekleme, sırayı değiştirme. Liste bitince kuyruk biter.
+Genel kurallar: Türkçe, sohbet f7cfd874, balanced model preset (high effort yok); TÜM testler + typecheck yeşil değilse commit/push yok, yeşilse doğrudan main'e commit + push (force-push yok); ek kütüphane gerekmez, kurulursa 15 MB altı; sırlar sohbete ve commit'e girmez; dallara dokunma (`fix/agents-map`, `ci/fix-time-tests`, `fix/project-id-404`, `wip/*`); her işte AGENTS.md "Ne nerede" haritasına yeni dosya/güzergah eklenir, kuyruk bölümü korunur; canlı adres https://architect-studio.onrender.com (ücretsiz Render uyur, ilk istek 30-60 sn).
+
+### 23 Aralık 00:05 — sıra
+
+1. **A: canlı testler**
+   - [ ] 390px mobil görünüm (tuval, workspace, plan, ayarlar, giriş)
+   - [ ] 402 (kredi/kota tükendi) ve 403 (yetki/kiracı reddi) canlıda tetiklenip doğru gövde/başlıkla döndüğü doğrulandı
+   - [ ] R2 yükleme/indirme uçtan uca çalışıyor
+   - [ ] yedek alma + geri yükleme/rollback provası yapıldı, sonuç not edildi
+   - [ ] bulunan kırmızılar düzeltildi; testler + typecheck yeşil, main'e commit + push
+2. **B: AI chat ↔ tuval senkronu**
+   - [ ] BYOK chat'in önerdiği mimari değişiklik onaylı diff olarak gösteriliyor
+   - [ ] onaylanan değişiklik yeni revizyon olarak kaydediliyor; onaysız hiçbir şey kaydedilmiyor
+   - [ ] eşzamanlı değişiklikte 409 çakışma yanıtı
+   - [ ] testler + typecheck yeşil, main'e commit + push
+3. **C: task prompt güçlendirme**
+   - [ ] task dosyalarına rol, çıktı formatı, "neyi yapma" kuralı ve küçük örnek eklendi
+   - [ ] token sınırı korunuyor: p95 ≤ 1500, max 2500 (`packages/core/src/task-packet.ts` `renderTaskMarkdown`)
+   - [ ] testler + typecheck yeşil, main'e commit + push
+4. **D: iki yönlü senkron + drift tespiti**
+   - [ ] tuval ↔ kod iki yönlü senkron çalışıyor
+   - [ ] tuval ile üretilen kod arasındaki fark (drift) tespit edilip raporlanıyor
+   - [ ] testler + typecheck yeşil, main'e commit + push
+5. **E: GitHub rutinleri + CI akışlarını tarama**
+   - [ ] tüm akışlar tarandı (`ci`, `codeql`, `consistency`, `docs`, `quality`, `release`, `semgrep`); kırmızı, hatalı, çakışan veya eskimiş olan düzeltildi
+   - [ ] Dependabot PR'ları yalnız CodeQL + Semgrep + sır taraması yeşilse merge edildi
+   - [ ] README/README.tr: logger ve npx kullanımı, Morluto'nun neyi çözdüğünün detaylı anlatımı, "Deliberate limits", roadmap/known issues, derin dokümanlar docs sitesine bağlantılı, ADR'ler güncel
+   - [ ] main'de tüm check'ler yeşil
+6. **F: doküman + v2.8.1 release**
+   - [ ] en güzel ekran(lar)ın canlı screenshot'ından `docs/assets/demo.svg` tarzı hareketli SVG hazırlandı
+   - [ ] SVG README ve README.tr girişinde açıklama paragrafının hemen üstüne kondu, altına canlı demo bağlantısı eklendi
+   - [ ] API sözleşmesi sayfası: OpenAPI dosyası + `/api/docs` sayfası
+   - [ ] katkı dosyaları: `CONTRIBUTING.md`, issue şablonları, good first issue listesi/label'ı
+   - [ ] sürüm v2.8.1 bump (package.json, server APP_VERSION, MCP sürümü, CLI, CHANGELOG, README sürüm satırları), `v2.8.1` etiketi ve GitHub release yayınlandı, tüm check'ler yeşil
+
+### 24 Aralık 00:05 — eski sabah paketi (ayrı uyandırma)
+
+- [ ] açık demo / misafir tuval (girişsiz deneme, sınırlı ve güvenli)
+- [ ] hata izleme (Neon + Render deploy testiyle birlikte)
+- [ ] mobil 390px + erişilebilirlik (a11y) turu
