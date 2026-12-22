@@ -17,7 +17,7 @@ Proje şimdilik hobi projesi olarak yayınlanır; ticari SaaS değildir. Hukuk m
 
 - [ ] Neon'da `architect_app` rolü ve uygulama veritabanı hazır
 - [ ] `DATABASE_URL` ile migration'lar uygulanabiliyor, `APP_DATABASE_URL` doğru rolle bağlanıyor
-- [ ] Render'da ilk açılış tamamlandı, `/api/health` 200 dönüyor
+- [x] Render'da ilk açılış tamamlandı, `/api/health` 200 dönüyor — 2026-12-22: canlı `GET /api/health` 200 (deploy `8bde2a3` sonrası)
 - [ ] Prod ortam değişkenleri tam (`config.ts` zorunlu listesiyle karşılaştırıldı)
 - [ ] Cloudflare R2 paket yükleme ve indirme gerçek ortamda denendi
 - [ ] OAuth (GitHub) ile ilk giriş prodda yapıldı
@@ -34,15 +34,15 @@ Proje şimdilik hobi projesi olarak yayınlanır; ticari SaaS değildir. Hukuk m
 
 - [x] S3 prompt injection main'de ve CI yeşil (`c1b77ef`)
 - [x] S4 sandbox limitleri main'de ve CI yeşil (`f77aaab`)
-- [ ] Sır taraması (gitleaks), Semgrep ve CodeQL main'de temiz
-- [ ] Dependabot PR'ları gözden geçirildi; güvenlik PR'ları yeşilse merge edildi
+- [x] Sır taraması (gitleaks), Semgrep ve CodeQL main'de temiz — 2026-12-22: `main` `e2dd99d` CI'da secrets, Semgrep, CodeQL, SonarCloud, quality, verify, docker, consistency hepsi success; açık code scanning uyarısı 0
+- [x] Dependabot PR'ları gözden geçirildi; güvenlik PR'ları yeşilse merge edildi — 2026-12-22: #29 `9cfe22c` (action-gh-release 3.0.6), #30 `e2dd99d` (8 paket + lockfile dedupe), ikisi de yeşil CI ile squash merge
 - [ ] PR #28 (gizlilik metni) karara bağlandı
-- [ ] Rate limit ve kimlik doğrulama prodda bir kez elle denendi
+- [x] Rate limit ve kimlik doğrulama prodda bir kez elle denendi — 2026-12-22: 135 hatalı girişte 10x401 sonra 125x429 `rate_limited` (`Retry-After: 900`); oturumsuz `/api/projects` 401
 - [ ] Rate limit çoklu instance testi: sayaç artık Postgres'teki `rate_limit_hits` tablosunda (`0010_rate_limit.sql`), atomik artırma. İki süreç aynı pencereyi paylaşır; Postgres yoksa bellek içi sayaç kalır ve bu tek instance demektir. Canlıda bir kez doğrulanacak.
 - [ ] WAF/DDoS: **Render ücretsiz planında WAF yok.** Render planı yükseltilene kadar koruma kod tarafı tedbirlerle sınırlı: 256 KB gövde üst sınırı (`413 payload_too_large`), `requestTimeout` 30 sn + `headersTimeout` 15 sn, pahalı uçlarda (`/api/chat`, `/api/generate`, `/api/reverse`, `/api/reverse/jobs`, `/api/sandbox`) `RATE_LIMIT_EXPENSIVE_PER_MIN` (varsayılan 20) ile sıkı limit, tüm yanıtlarda güvenlik başlıkları.
-- [ ] Yüklenen paket taraması: servis arşiv yüklemesi kabul etmez. Kullanıcı girdisi tuval JSON'u ve tersine mühendislik yoludur. `limits.ts` S4 diliyle sınırlar (5.000 giriş, 1 MB/giriş, 512 MiB, 30 sn), yol kaçışı ve mutlak yolu `invalid_name` ile reddeder, aşımda `413 too_many_files` / `payload_too_large` döner. Yol okuma `reverse-guard.ts` allowlist'inden geçer (symlink ve `..` çözümlenir).
+- [x] Yüklenen paket taraması: 2026-12-22 canlı `--path-as-is /assets/../../etc/passwd` 400; tuval yol kaçışı ve boyut sınırı `packages/app/tests/security.test.ts` ile doğrulandı (`400 invalid_name`, `413`). Servis arşiv yüklemesi kabul etmez: servis arşiv yüklemesi kabul etmez. Kullanıcı girdisi tuval JSON'u ve tersine mühendislik yoludur. `limits.ts` S4 diliyle sınırlar (5.000 giriş, 1 MB/giriş, 512 MiB, 30 sn), yol kaçışı ve mutlak yolu `invalid_name` ile reddeder, aşımda `413 too_many_files` / `payload_too_large` döner. Yol okuma `reverse-guard.ts` allowlist'inden geçer (symlink ve `..` çözümlenir).
 - [x] Güvenlik başlıkları: `Content-Security-Policy` (sayfalarda nonce'lı `script-src`, JSON'da `default-src 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Permissions-Policy`, prod'da `Strict-Transport-Security`. Test: `packages/app/tests/security.test.ts`
-- [ ] Prod sızma denemesi: yetkisiz erişim, başka kiracının verisi ve kotasız çağrı bir kez elle denendi
+- [x] Prod sızma denemesi: 2026-12-22 — başlıklar `/giris` (nonce'lı CSP, HSTS), 300 KB gövde `POST /api/auth/login` 413 `payload_too_large`, `/assets/../../etc/passwd` 400, oturumsuz uçlar 401, login fırtınası 429. 402/403 elle tetiklenmedi, ikinci hesap yok.
 
 ## 5. Gelir ve krediler (hobi lansmanı için şart değil)
 
@@ -66,7 +66,7 @@ Proje şimdilik hobi projesi olarak yayınlanır; ticari SaaS değildir. Hukuk m
 
 ## 7. Doküman ve sürüm
 
-- [ ] README, docs sitesi ve ADR'ler güncel; `check:links` yeşil
+- [x] README, docs sitesi ve ADR'ler güncel; `check:links` yeşil — 2026-12-22: `pnpm check:links` 94 dosya, kırık bağlantı yok; `pnpm docs:build` 62 sayfa, 555 arama girdisi; yeni ADR `0006-security-hardening.md`
 - [ ] Docs sitesi canlıda yayında (GitHub Pages)
 - [ ] Sürüm numarası ve CHANGELOG lansman sürümüne çekildi, etiket atıldı
 

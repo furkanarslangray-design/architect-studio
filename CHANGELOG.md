@@ -5,9 +5,48 @@ All notable changes to this project are documented here. The format follows
 semantic versioning. The `## [x.y.z]` section for a tag's version is the body
 the release workflow publishes for that tag, so it must stay self-contained.
 
-## [Unreleased]
+## [2.8.1] - 2026-12-22
+
+Launch hardening and dependency maintenance. No new user-facing feature; the HTTP and
+MCP contracts answer the same shapes as 2.8.0, with new refusal codes for oversized or
+escaping input.
+
+### Security
+
+- **Shared rate limit**: the counter moved from process memory to Postgres
+  (`rate_limit_hits`, migration `0010_rate_limit.sql`) and is incremented with one atomic
+  `INSERT ON CONFLICT DO UPDATE RETURNING`, so two instances count one window. Without a
+  database the in-memory counter stays and the process is a single instance by definition.
+- **Browser headers on every response** (`packages/app/src/http.ts`): `Content-Security-Policy`
+  with a per-request nonce for page scripts and `default-src 'none'` for JSON,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`,
+  `Permissions-Policy`, and `Strict-Transport-Security` in production only.
+- **Save limits** (`packages/app/src/limits.ts`) in the S4 language: 5,000 entries, 1 MiB per
+  entry, 512 MiB memory, 30 s. `../`, absolute paths and drive letters answer `400
+  invalid_name`; an exceeded budget answers `413 payload_too_large` or `413 too_many_files`.
+- **Request ceilings**: 256 KiB body, `requestTimeout` 30 s, `headersTimeout` 15 s,
+  `keepAliveTimeout` 5 s, and a tighter per-minute budget on the expensive routes.
+- Semgrep's `unknown-value-with-script-tag` finding on the CSP nonce is marked with a reason:
+  the value comes from `randomBytes(16)` and cannot be attacker controlled.
+- ADR `0006-security-hardening.md` records the decision and its remaining gap: no WAF on the
+  free Render plan.
+
+### Fixed
+
+- A malformed project id answers `404 not_found` instead of `500`.
+- Test fixtures no longer depend on the wall clock, and the suite no longer leaves a zombie
+  process behind.
+
+### Changed
+
+- README and README.tr describe the hardened edge and the save limits, and a new "What Morluto
+  solves" section explains the idea to package pipeline and its three interfaces (MCP server,
+  HTTP API, CLI).
+- `docs/guides/launch-checklist.md` records the live verification of the headers, the 413, the
+  path escape and the 429, and keeps WAF, 402/403, OAuth, R2 and backups open.
 
 ### Dependencies
+
 
 - `softprops/action-gh-release` 3.0.5 -> 3.0.6: release workflow only, no code.
 - npm-minor-and-patch group: `@aws-sdk/client-s3` and `s3-request-presigner` 3.1189.0,

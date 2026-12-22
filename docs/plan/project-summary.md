@@ -1,6 +1,10 @@
-# PROJECT-SUMMARY — AI Principal Architect (v2.8.0)
+# PROJECT-SUMMARY — AI Principal Architect (v2.8.1)
 
-Yeni geliştirici devir teslim notu. Son güncelleme: 2026-12-17.
+Yeni geliştirici devir teslim notu. Son güncelleme: 2026-12-22 (`v2.8.1`).
+
+> Bu not kurulumu ve mimariyi anlatır; lansman durumu ve açık maddeler
+> [`docs/guides/launch-checklist.md`](../guides/launch-checklist.md) içindedir. Eski sayılar
+> veya kapanmış maddeler için [`docs/plan/known-issues.md`](known-issues.md) tarihsel belgedir.
 
 ## 1. Proje nerede?
 
@@ -304,8 +308,11 @@ idea / ArchState / repository
 - **Hukuki metinler:** `archive/legal/` altında dört metin (TR + EN) ve `archive/legal/README.md`;
   doldurulacak alanlar `⟨DOLDUR⟩` olarak işaretli.
 - **Hukuk metinleri durumu:** hukuk metinleri 2026-12-15'te arşive alındı; ürün oturunca yeniden ele alınacak.
-- **Kredi defteri yoktur:** kotalar aylık sayaçtır (`packages/billing/src/plans.ts`); bakiye
-  ucu ve kredi rezervasyonu bu sürümde yok.
+- **Kredi defteri aylık kotanın yanında çalışır:** kotalar aylık sayaçtır
+  (`packages/billing/src/plans.ts`); bakiye ve hareketler `packages/db` içindeki
+  kredi defterinde tutulur ve `GET /api/credits` ile okunur
+  (`docs/adr/0002-credit-ledger.md`). Kredi yükleme/iade ucu ve sandbox kullanımının
+  krediden düşülmesi hâlâ karar bekliyor.
 
 ## 5. Nx monorepo
 
@@ -370,7 +377,7 @@ architect-studio/
 
 | Kontrol | Sonuç |
 |---|---|
-| `pnpm test` | 91 dosya, 634 test: 625 geçti, 9 atlandı (2026-12-14; `pnpm exec vitest run`) |
+| `pnpm test` | 112 dosya, 730 test: 721 geçti, 9 atlandı (2026-12-22, v2.8.1; `pnpm exec vitest run`) |
 | Deterministik ZIP | 5 test: iki koşu aynı hash/bayt, sabit tarih+mod, store/deflate, `REPRODUCIBLE=1` |
 | `doctor --write` | 5 test: state oluşturma, tazeleme, bozuk JSON/şema onarımı, özel `--state` yolu |
 | `architect doctor` | 15 test: temiz repo, eklenen düğüm/alan, silinen entity/alan, bozuk state, çıkış 0/1/2, `--json` |
@@ -408,8 +415,8 @@ architect-studio/
 | README diyagramları | README.md ve README.tr.md'deki 22 Mermaid bloğu jsdom + mermaid.parse ile doğrulandı (2 test) |
 | Canlı arama | DuckDuckGo anahtarsız yolu gerçek ağa karşı denendi (`kubernetes` → 3 sonuç, URL döndü) |
 
-Test dağılımı: core 47, generators 10, validators 12, packager 53, app 177, reverse 26,
-sandbox 12, mcp 21 — toplam **358 test, 45 dosya**.
+Güncel toplam **730 test, 112 dosya** (2026-12-22, v2.8.1). Paket başına sayılar sık
+kaydığı için burada tutulmaz; `pnpm exec vitest run` çıktısından okunur.
 
 ## 8. Kalan sınırlar (bilinçli)
 
@@ -418,9 +425,11 @@ sandbox 12, mcp 21 — toplam **358 test, 45 dosya**.
   JavaScript tarafında retry döngüsü yok); kümeleme, migrasyon çerçevesi veya uzak veritabanı
   yoktur.
 - Rate limit süreç başına; çok örnekli dağıtımda paylaşılmaz.
-- **Tuval ayrı bir web uygulaması değil:** `/canvas` ve `/workspace/{id}` tek HTML belgesi
-  sunar; ayrı React uygulaması yoktur. Tuval durumu sunucudaki revizyonlardan okunup oraya
-  kaydedilir; `localStorage` yalnız sunucuda state yokken yedektir.
+- **Tuval ayrı bir web uygulaması değil, sunucu desteklidir:** `/canvas` ve
+  `/workspace/{id}` tek HTML belgesi sunar; ayrı React uygulaması yoktur. Tuval durumu
+  sunucudaki revizyonlardan okunur ve oraya yazılır (`PUT /api/projects/{id}/canvas`);
+  `localStorage` yalnız sunucuda state yokken yedektir, kaynak değildir. Eski `version`
+  `409 version_conflict` döner.
 - Görev metinleri şablon; LLM yalnızca state üretir. Kabul kriterleri hedef repoda
   çalıştırılmaz.
 - Sandbox `podman`/`docker` sürücüleri imajın önceden çekilmiş olmasını bekler; Docker

@@ -20,7 +20,7 @@ Run these before opening a pull request. Both must exit `0`.
 
 ```bash
 pnpm typecheck     # nx run-many -t typecheck (9 projects)
-pnpm test          # nx run-many -t test (358 tests, 45 files)
+pnpm test          # nx run-many -t test (730 tests, 112 files as of v2.8.1)
 pnpm check:links   # relative Markdown links and anchors
 ```
 

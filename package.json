@@ -1,6 +1,6 @@
 {
   "name": "architect-studio-monorepo",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "packageManager": "pnpm@12.21.0",
   "private": true,
   "description": "AI Principal Architect — idea to a verified, entity-aware agent package",

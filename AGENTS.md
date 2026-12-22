@@ -166,7 +166,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `docs/plan/` | Batch planları, ilerleme, yol haritası, devir özeti, bilinen konular, kapatılan eski dallar (`retired-wip.md`) | Plan/tarihçe |
 | `docs/superpowers/` | Tarihsel tasarım plan ve spesifikasyonları | Yalnız geçmiş bağlam |
 | `docs/reports/` | `consistency-check` ve `quality-check` tam tarama raporları | Denetim sonucunu okurken |
-| `docs/adr/` | Mimari karar kayıtları (`0001`–`0005`) ve indeks | Karar gerekçesi ararken |
+| `docs/adr/` | Mimari karar kayıtları (`0001`–`0006`) ve indeks; `0006` lansman güvenlik sertleştirmesi | Karar gerekçesi ararken |
 | `design/figma-canvas-plugin/` | Figma eklentisi ve ekran çizimleri README'si | Tasarım eklentisi işinde |
 
 ## 4. Sık işler

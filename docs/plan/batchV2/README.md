@@ -692,8 +692,10 @@ Read this before a batch starts. It says what only the owner can do, what the te
 - P0.4 is intentionally closed for the hobby release (`BILLING_ENABLED` is off); Polar is not a launch requirement.
 - S3 and S4 are shipped on `main` (`c1b77ef`, `f77aaab`), not postponed; the old `wip/toplu`
   branch is historical and has unmerged local-only commits.
-- P0.7 "no credit ledger" is fixed: the credit ledger and `/api/credits` exist beside the
-  monthly quotas; only the hosted multi-tenant MCP part of P0.7 is still incomplete.
+- P0.7 "no credit ledger" is closed, not open: the credit ledger and `/api/credits` exist
+  beside the monthly quotas; only the hosted multi-tenant MCP part of P0.7 is still
+  incomplete. Current state: `docs/adr/0002-credit-ledger.md`; the historical note is
+  `docs/plan/known-issues.md`.
 
 ### Half-finished work
 The old unfinished branch `wip/toplu` (`c734a69`) still exists locally with unique commits and
