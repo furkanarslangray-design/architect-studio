@@ -2,6 +2,7 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 
 import { JSDOM } from "jsdom";
+import type { DOMWindow } from "jsdom";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { CANVAS_PAGE, renderCanvasPage } from "../src/canvas-page";
@@ -68,6 +69,11 @@ describe("canvas page route", () => {
     expect(CANVAS_PAGE).toContain('"/api/preview"');
     expect(CANVAS_PAGE).toContain('"/api/generate"');
     expect(CANVAS_PAGE).toContain('"/api/sandbox"');
+    // The chat panel proposes edits and only writes through the approval button.
+    expect(CANVAS_PAGE).toContain('id="chat-form"');
+    expect(CANVAS_PAGE).toContain('id="chat-apply"');
+    expect(CANVAS_PAGE).toContain('id="chat-discard"');
+    expect(CANVAS_PAGE).toContain('"/api/chat"');
   });
 });
 
@@ -321,6 +327,94 @@ describe("canvas behaviour", () => {
     expect(body.source).toBe("canvas");
     expect(body.version).toBeNull();
     expect(window.document.getElementById("save-state")?.textContent).toBe("kaydedildi");
+    dom.window.close();
+  });
+
+  function chatAnswer(source: string) {
+    return {
+      ...PREVIEW_BODY,
+      chat: {
+        reply: "Cache eklendi.",
+        changes: [{ type: "node", action: "added", target: "Cache", detail: "database/cache" }],
+        source,
+        intent: "add-cache",
+        notes: [],
+      },
+    };
+  }
+
+  function chatRoutes(source = "deterministic") {
+    return { "POST /api/chat": () => response(200, chatAnswer(source)) };
+  }
+
+  async function askChat(window: DOMWindow) {
+    (window.document.getElementById("chat-input") as HTMLTextAreaElement).value = "Redis cache ekle";
+    window.document
+      .getElementById("chat-form")!
+      .dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    await wait();
+  }
+
+  it("shows a chat proposal and writes nothing until it is approved", async () => {
+    const { dom, calls } = renderCanvas({ routes: chatRoutes() });
+    const { window } = dom;
+    await wait();
+    await askChat(window);
+
+    const body = calls.find((call) => call.method === "POST" && call.url === "/api/chat")?.body as {
+      demo?: boolean;
+      message: string;
+      apiKey?: string;
+    };
+    expect(body.message).toBe("Redis cache ekle");
+    expect(body.demo).toBe(true);
+    expect(body.apiKey).toBeUndefined();
+    expect(window.document.getElementById("chat-reply")?.textContent).toBe("Cache eklendi.");
+    expect(window.document.getElementById("chat-proposal")?.hidden).toBe(false);
+    expect(window.document.getElementById("chat-changes")?.textContent).toContain("Cache");
+    // A proposal is not a write: nothing reached the canvas or the revisions.
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+    expect(window.document.getElementById("save-state")?.textContent).toBe("kaydedilmedi");
+    dom.window.close();
+  });
+
+  it("saves an approved chat proposal as a chat revision", async () => {
+    const { dom, calls } = renderCanvas({ routes: chatRoutes("llm") });
+    const { window } = dom;
+    await wait();
+    await askChat(window);
+
+    const apply = window.document.getElementById("chat-apply") as HTMLButtonElement;
+    expect(apply.disabled).toBe(false);
+    apply.click();
+    await wait();
+
+    const body = calls.find((call) => call.method === "PUT" && call.url.includes("/canvas"))?.body as {
+      source: string;
+      message: string;
+      version: string | null;
+      state: unknown;
+    };
+    expect(body.source).toBe("chat");
+    expect(body.message).toBe("Redis cache ekle");
+    expect(body.version).toBeNull();
+    expect(body.state).toEqual(PREVIEW_BODY.state);
+    expect(window.document.getElementById("save-state")?.textContent).toBe("kaydedildi");
+    expect(window.document.getElementById("chat-proposal")?.hidden).toBe(true);
+    dom.window.close();
+  });
+
+  it("drops a discarded proposal without writing", async () => {
+    const { dom, calls } = renderCanvas({ routes: chatRoutes() });
+    const { window } = dom;
+    await wait();
+    await askChat(window);
+
+    (window.document.getElementById("chat-discard") as HTMLButtonElement).click();
+    await wait();
+
+    expect(window.document.getElementById("chat-proposal")?.hidden).toBe(true);
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
     dom.window.close();
   });
 

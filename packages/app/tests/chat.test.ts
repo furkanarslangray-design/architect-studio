@@ -239,6 +239,35 @@ describe("POST /api/chat", () => {
     expect(payload.validation.ok).toBe(true);
   });
 
+  it("writes no revision: a chat answer is only a proposal", async () => {
+    await listening;
+    const address = server.address();
+    const port = typeof address === "object" && address ? address.port : 0;
+    const base = `http://127.0.0.1:${port}`;
+    const created = (await (
+      await fetch(`${base}/api/projects`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "chat-proposal" }),
+      })
+    ).json()) as { project: { id: string } };
+
+    const answer = await fetch(`${base}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ state: baseState(), message: "Redis cache ekle", demo: true }),
+    });
+    expect(answer.status).toBe(200);
+    const payload = (await answer.json()) as { state: { nodes: unknown[] }; chat: { changes: unknown[] } };
+    expect(payload.state.nodes.length).toBeGreaterThan(0);
+    expect(payload.chat.changes.length).toBeGreaterThan(0);
+
+    const after = (await (await fetch(`${base}/api/projects/${created.project.id}`)).json()) as {
+      revisions: unknown[];
+    };
+    expect(after.revisions).toHaveLength(0);
+  });
+
   it("rejects an empty instruction", async () => {
     await listening;
     const address = server.address();

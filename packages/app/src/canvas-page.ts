@@ -251,6 +251,22 @@ const CANVAS_CSS = `
     min-width: 0;
   }
   .inspector-empty { color: var(--muted); font-size: 12px; margin: 0; }
+  .chat { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .chat h2 { margin-bottom: 10px; }
+  .chat form { display: grid; gap: 8px; }
+  .chat textarea {
+    width: 100%; min-height: 52px; resize: vertical; padding: 8px 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    color: var(--fg); font: inherit; font-size: 13px;
+  }
+  .chat textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chat-key summary { cursor: pointer; font-size: 11px; color: var(--muted); }
+  .chat-key input { width: 100%; margin-top: 6px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); color: var(--fg); font: inherit; font-size: 12px; }
+  .chat-reply { margin: 10px 0 0; font-size: 12px; color: var(--fg); white-space: pre-wrap; }
+  .chat-changes { list-style: none; margin: 0 0 10px; padding: 0; }
+  .chat-changes li { font-size: 12px; padding: 5px 0; border-top: 1px dashed var(--border); color: var(--muted); }
+  .chat-changes li:first-child { border-top: 0; }
+  .chat-changes strong { color: var(--fg); font-weight: 600; }
   .field { margin-bottom: 12px; }
   .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
   .field input, .field select {
@@ -484,6 +500,31 @@ function renderPage(locale: Locale): string {
     </div>
   </section>
 
+  <section class="chat" aria-labelledby="chat-title">
+    <h2 id="chat-title">${tr("canvas.chat")}</h2>
+    <form id="chat-form" autocomplete="off">
+      <div class="field">
+        <label for="chat-input">${tr("canvas.chatLabel")}</label>
+        <textarea id="chat-input" rows="2" maxlength="500" placeholder="${tr("canvas.chatPlaceholder")}"></textarea>
+      </div>
+      <details class="chat-key">
+        <summary>${tr("canvas.chatKeyLabel")}</summary>
+        <input id="chat-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="chat-key-hint">
+        <p class="hint" id="chat-key-hint">${tr("canvas.chatKeyHint")}</p>
+      </details>
+      <button class="btn" id="chat-send" type="submit">${tr("canvas.chatSend")}</button>
+    </form>
+    <p class="chat-reply" id="chat-reply" role="status" hidden></p>
+    <div id="chat-proposal" hidden>
+      <h3>${tr("canvas.chatProposal")}</h3>
+      <ul class="chat-changes" id="chat-changes"></ul>
+      <div class="row">
+        <button class="btn btn-primary" id="chat-apply" type="button">${tr("canvas.chatApply")}</button>
+        <button class="btn" id="chat-discard" type="button">${tr("canvas.chatDiscard")}</button>
+      </div>
+    </div>
+  </section>
+
   <aside class="inspector" aria-label="${tr("canvas.inspector")}">
     <h2>${tr("canvas.selectedNode")}</h2>
     <p class="inspector-empty" id="inspector-empty">${tr("canvas.noNode")}</p>
@@ -621,6 +662,15 @@ window.__MESSAGES__ = ${messages};
   var connections = byId("connections");
   var saveButton = byId("save");
   var saveReason = byId("save-reason");
+  var chatForm = byId("chat-form");
+  var chatInput = byId("chat-input");
+  var chatKey = byId("chat-key");
+  var chatSend = byId("chat-send");
+  var chatReply = byId("chat-reply");
+  var chatProposal = byId("chat-proposal");
+  var chatChanges = byId("chat-changes");
+  var chatApply = byId("chat-apply");
+  var chatDiscard = byId("chat-discard");
   var counts = byId("counts");
   var saveLabel = byId("save-state");
   var statusDot = byId("status-dot");
@@ -1277,17 +1327,13 @@ window.__MESSAGES__ = ${messages};
     else loadCanvas();
   });
 
-  saveButton.addEventListener("click", function () {
-    if (saving || blockers().length > 0) return;
+  // One write path for canvas saves and approved chat proposals: the same
+  // version check and the same 409 conflict branch.
+  function writeCanvas(change, onSaved) {
     saving = true;
     renderStatus();
     updateSaveButton();
-    request("PUT", "/api/projects/" + encodeURIComponent(projectId) + "/canvas", {
-      state: state,
-      version: version,
-      message: T("canvas.messageSaved"),
-      source: "canvas",
-    }).then(function (result) {
+    request("PUT", "/api/projects/" + encodeURIComponent(projectId) + "/canvas", change).then(function (result) {
       saving = false;
       if (!result.ok) {
         saveState = "failed";
@@ -1302,6 +1348,7 @@ window.__MESSAGES__ = ${messages};
         render();
         return;
       }
+      if (onSaved) onSaved(result.data);
       version = result.data.version || result.data.revisionId || version;
       saveState = "saved";
       dirty = false;
@@ -1314,6 +1361,109 @@ window.__MESSAGES__ = ${messages};
       showBanner(bannerText, T("common.networkError"), bannerCode, "network_error", "danger");
       render();
     });
+  }
+
+  // --- chat proposals ------------------------------------------------------
+  // A chat answer is only a proposal: the page shows the diff and writes
+  // nothing until the user presses "approve and save".
+
+  var chatting = false;
+  var proposal = null;
+
+  function clearProposal() {
+    proposal = null;
+    chatProposal.hidden = true;
+    chatChanges.textContent = "";
+    chatApply.disabled = true;
+  }
+
+  function renderProposal() {
+    chatChanges.textContent = "";
+    var changes = proposal && proposal.changes ? proposal.changes : [];
+    if (!changes.length) {
+      var none = document.createElement("li");
+      none.textContent = T("canvas.chatEmpty");
+      chatChanges.appendChild(none);
+      chatApply.disabled = true;
+    } else {
+      changes.forEach(function (change) {
+        var item = document.createElement("li");
+        var head = document.createElement("strong");
+        head.textContent = String(change.action || "updated") + " " + String(change.type || "") + ": " + String(change.target || "");
+        item.appendChild(head);
+        if (change.detail) {
+          item.appendChild(document.createTextNode(" — " + String(change.detail)));
+        }
+        chatChanges.appendChild(item);
+      });
+      chatApply.disabled = false;
+    }
+    chatProposal.hidden = false;
+  }
+
+  chatForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    if (chatting || !projectId) return;
+    var message = chatInput.value.trim();
+    if (!message) {
+      chatInput.focus();
+      return;
+    }
+    chatting = true;
+    chatSend.disabled = true;
+    clearProposal();
+    chatReply.hidden = true;
+    var body = { state: state, message: message, locale: LOCALE };
+    var key = chatKey && chatKey.value ? chatKey.value.trim() : "";
+    if (key) body.apiKey = key;
+    else body.demo = true;
+    request("POST", "/api/chat", body).then(function (result) {
+      chatting = false;
+      chatSend.disabled = false;
+      if (!result.ok) {
+        var failed = describe(result);
+        showBanner(bannerText, failed.text, bannerCode, failed.code, "danger");
+        return;
+      }
+      var chat = result.data.chat || {};
+      chatReply.hidden = false;
+      chatReply.textContent = String(chat.reply || "");
+      // The server sends the edited state; the page keeps its own state until the
+      // user approves, so a proposal can never leak into an unsaved canvas.
+      proposal = { state: result.data.state, changes: chat.changes || [], message: message };
+      renderProposal();
+    }).catch(function () {
+      chatting = false;
+      chatSend.disabled = false;
+      showBanner(bannerText, T("common.networkError"), bannerCode, "network_error", "danger");
+    });
+  });
+
+  chatDiscard.addEventListener("click", function () {
+    clearProposal();
+    chatReply.hidden = true;
+  });
+
+  chatApply.addEventListener("click", function () {
+    if (!proposal || saving || !projectId) return;
+    var approved = proposal;
+    writeCanvas(
+      {
+        state: approved.state,
+        version: version,
+        message: approved.message.slice(0, 500),
+        source: "chat",
+      },
+      function () {
+        state = approved.state;
+        clearProposal();
+      },
+    );
+  });
+
+  saveButton.addEventListener("click", function () {
+    if (saving || blockers().length > 0) return;
+    writeCanvas({ state: state, version: version, message: T("canvas.messageSaved"), source: "canvas" });
   });
 
   window.addEventListener("beforeunload", function (event) {
