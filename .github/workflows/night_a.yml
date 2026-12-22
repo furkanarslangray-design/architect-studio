@@ -1,0 +1,26 @@
+name: night a apply
+
+on:
+  push:
+    branches: [night-a]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: night-a
+      - name: Apply
+        run: |
+          python3 .github/night_a.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -qf .github/workflows/night_a.yml .github/night_a.py
+          git add -A
+          git commit -m "fix(app): stack quota rows on phones, keep /mcp alive in the release bundle"
+          git push origin HEAD:night-a
