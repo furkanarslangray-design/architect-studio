@@ -1,0 +1,35 @@
+name: night c apply
+
+on:
+  push:
+    branches: [night-c-patch]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: night-c-patch
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Apply
+        run: |
+          python3 .github/night_c.py
+          UPDATE_CORPUS=1 pnpm exec vitest run packages/packager/tests/corpus.test.ts
+          UPDATE_CLONE_GOLDEN=1 pnpm exec vitest run packages/reverse/tests/clone.test.ts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -qf .github/workflows/night_c.yml .github/night_c.py
+          git add -A
+          git commit -m "feat(core): give the task prompt a role, output format, do-not list and example"
+          git push origin HEAD:night-c-patch
