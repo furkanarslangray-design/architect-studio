@@ -1,0 +1,27 @@
+name: release docs
+
+on:
+  push:
+    branches: [release/v2.8.1]
+
+permissions:
+  contents: write
+
+jobs:
+  docs:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release/v2.8.1
+      - name: Apply
+        run: |
+          python3 .github/rel_a.py
+          if [ -f .github/rel_b.py ]; then python3 .github/rel_b.py; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f .github/rel_b.py ]; then git rm -qf .github/workflows/rel.yml .github/rel_a.py .github/rel_b.py; fi
+          git add -A
+          git commit -m "docs: describe the hardened edge, Morluto and v2.8.1" || echo "nothing to commit"
+          git push origin HEAD:release/v2.8.1 || echo "nothing to push"
