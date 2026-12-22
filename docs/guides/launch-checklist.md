@@ -38,10 +38,10 @@ Proje şimdilik hobi projesi olarak yayınlanır; ticari SaaS değildir. Hukuk m
 - [ ] Dependabot PR'ları gözden geçirildi; güvenlik PR'ları yeşilse merge edildi
 - [ ] PR #28 (gizlilik metni) karara bağlandı
 - [ ] Rate limit ve kimlik doğrulama prodda bir kez elle denendi
-- [ ] Rate limit çoklu instance testi: bellek yerine paylaşılan depo (DB/Redis) ya da tek instance kısıtı açıkça belgeli ve testli
-- [ ] WAF/DDoS katmanı testi: önünde bir katman (Cloudflare vb.) var ya da sınır açıkça belgeli
-- [ ] Yüklenen paket taraması: dosya türü/ boyut doğrulama testi ya da kabul edilen sınır açıkça belgeli
-- [ ] Güvenlik başlıkları (CSP, X-Content-Type-Options, HSTS) prod yanıtlarında testle doğrulandı
+- [ ] Rate limit çoklu instance testi: sayaç artık Postgres'teki `rate_limit_hits` tablosunda (`0010_rate_limit.sql`), atomik artırma. İki süreç aynı pencereyi paylaşır; Postgres yoksa bellek içi sayaç kalır ve bu tek instance demektir. Canlıda bir kez doğrulanacak.
+- [ ] WAF/DDoS: **Render ücretsiz planında WAF yok.** Render planı yükseltilene kadar koruma kod tarafı tedbirlerle sınırlı: 256 KB gövde üst sınırı (`413 payload_too_large`), `requestTimeout` 30 sn + `headersTimeout` 15 sn, pahalı uçlarda (`/api/chat`, `/api/generate`, `/api/reverse`, `/api/reverse/jobs`, `/api/sandbox`) `RATE_LIMIT_EXPENSIVE_PER_MIN` (varsayılan 20) ile sıkı limit, tüm yanıtlarda güvenlik başlıkları.
+- [ ] Yüklenen paket taraması: servis arşiv yüklemesi kabul etmez. Kullanıcı girdisi tuval JSON'u ve tersine mühendislik yoludur. `limits.ts` S4 diliyle sınırlar (5.000 giriş, 1 MB/giriş, 512 MiB, 30 sn), yol kaçışı ve mutlak yolu `invalid_name` ile reddeder, aşımda `413 too_many_files` / `payload_too_large` döner. Yol okuma `reverse-guard.ts` allowlist'inden geçer (symlink ve `..` çözümlenir).
+- [x] Güvenlik başlıkları: `Content-Security-Policy` (sayfalarda nonce'lı `script-src`, JSON'da `default-src 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Permissions-Policy`, prod'da `Strict-Transport-Security`. Test: `packages/app/tests/security.test.ts`
 - [ ] Prod sızma denemesi: yetkisiz erişim, başka kiracının verisi ve kotasız çağrı bir kez elle denendi
 
 ## 5. Gelir ve krediler (hobi lansmanı için şart değil)

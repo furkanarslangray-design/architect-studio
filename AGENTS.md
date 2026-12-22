@@ -77,7 +77,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `check-npx.mjs` | CLI tarball'ını pack edip geçici ortamda `npm exec` ile dener | CLI paketleme işinde |
 | `consistency-check.mjs` | Kod ile belge/hukuk çelişkilerini bulur; `--scope full|changed` | Tutarsızlık taramasında |
 | `quality-check.mjs` | Test/typecheck üstü fiziki-mantıki kalite kontrolleri; `--scope full|changed` | Kalite taramasında |
-| `predeploy.mjs` | Konteyner öncesi sahip rolüyle migration ve app rolü kurar | Render/Docker dağıtımında |
+| `predeploy.mjs` (`predeploy.d.mts` tipleri) | Konteyner öncesi sahip rolüyle migration uygular; `architect_app` yoksa oluşturur, varsa yalnız parolasını günceller ve GRANT'ları verir. Rol nitelikleri (`NOSUPERUSER` vb.) değiştirilmez: yönetilen Postgres sahibi superuser değildir. Test: `packages/app/tests/predeploy.test.ts` | Render/Docker dağıtımı veya `predeploy failed` hatası |
 | `entrypoint.sh` | Konteynerde `predeploy.mjs` sonra sunucuyu başlatır | Docker imajı girişinde |
 | `dev-services.sh` | Entegrasyon testleri için PostgreSQL 17 ve VersityGW başlatır/durdurur | Gerçek DB/S3 testleri |
 | `render-terminal-svg.mjs` | Gerçek CLI çıktısını terminal SVG'sine çevirir | README görseli üretirken |
@@ -102,8 +102,9 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 ### `packages/app/src/` (önemli dosyalar)
 | Yol | Ne yapar | Ne zaman bakılır |
 |---|---|---|
-| `http.ts` | Gövde okuma, JSON/HTML yanıtı, güvenlik başlıkları, boyut sınırı | HTTP yanıtı/başlığı değişince |
-| `server.ts` | Tüm HTTP uçları (`/api/me`, `/api/credits`, `/api/workspaces`, tuval, ...), ekran sayfaları (`/giris`, `/workspace`, `/hesap/plan`, `/hesap/ayarlar`, `/canvas`), yönlendirme, `APP_VERSION`, hız sınırı | Uç, sayfa veya sunucu davranışı |
+| `http.ts` | Gövde okuma, JSON/HTML yanıtı, güvenlik başlıkları (CSP + sayfa başına nonce, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`; HSTS yalnız prod), boyut sınırı (`MAX_BODY_BYTES` 256 KB), bellek içi kayan pencere sayacı | HTTP yanıtı/başlığı değişince |
+| `limits.ts` | Yükleme sınırları S4 ile aynı dilde (5.000 giriş, 1 MB/giriş, 512 MiB, 30 sn) ve tuval kaydı doğrulaması: giriş sayısı, boyut, yol kaçışı/mutlak yol (`invalid_name`), aşımda `413`; `security.test.ts` | Tuval kaydı veya sınır değeri değişince |
+| `server.ts` | Tüm HTTP uçları (`/api/me`, `/api/credits`, `/api/workspaces`, tuval, ...), ekran sayfaları (`/giris`, `/workspace`, `/hesap/plan`, `/hesap/ayarlar`, `/canvas`), yönlendirme, `APP_VERSION`, hız sınırı (Postgres'te `rate_limit_hits` tablosu üzerinden paylaşımlı; pahalı uçlarda `RATE_LIMIT_EXPENSIVE_PER_MIN`), istek `requestTimeout`/`headersTimeout` | Uç, sayfa veya sunucu davranışı |
 | `pipeline.ts` | Fikir/state/depo → önizleme → paket hattı | Üretim hattı değişince |
 | `llm.ts` | BYOK model çağrısı; anahtar yalnız istekle gelir, saklanmaz | Model/chat davranışı |
 | `logger.ts` | Pino JSON log; `LOG_LEVEL`, `requestId` child logger, `redact`, `flushLogger`; `docs/reference/logging.md` | Loglama değişince |

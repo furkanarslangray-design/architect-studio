@@ -1,6 +1,8 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { MessageKey } from "@architect-studio/core";
+
+import { isProduction } from "./config";
 
 export const MAX_BODY_BYTES = 256 * 1024;
 
@@ -80,10 +82,42 @@ export async function readJsonBody(request: IncomingMessage): Promise<Record<str
   }
 }
 
+/**
+ * JSON and streamed responses load nothing: no script, no style, no frame.
+ * The pages override this with `pageCsp`, which adds their nonce.
+ */
+const CONTENT_SECURITY_POLICY =
+  "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+
+/**
+ * The built-in pages are static HTML with one inline script. A per-response
+ * nonce lets the script run without `unsafe-inline`, and `style-src` keeps
+ * `unsafe-inline` because the markup carries `style` attributes.
+ */
+function pageCsp(nonce: string): string {
+  return [
+    "default-src 'none'",
+    `script-src 'nonce-${nonce}'`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "form-action 'self'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
+
 export function applySecurityHeaders(response: ServerResponse): void {
+  response.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Referrer-Policy", "no-referrer");
   response.setHeader("X-Frame-Options", "DENY");
+  response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  // HSTS only where TLS is the real entry point; a dev box on http must not be
+  // pinned. Render terminates TLS, so production is the only place for it.
+  if (isProduction()) {
+    response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
 }
 
 export function sendJson(
@@ -105,14 +139,19 @@ export function sendJson(
 /**
  * The built-in interface pages. They are static and self-contained: no
  * template engine, no assets, and never cached, so a deploy is visible at once.
+ * Every inline `<script>` gets the request's nonce, so the page needs no
+ * `unsafe-inline`.
  */
 export function sendHtml(response: ServerResponse, status: number, body: string): void {
+  const nonce = randomBytes(16).toString("base64");
+  const html = body.replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`);
   response.writeHead(status, {
     "Content-Type": "text/html; charset=utf-8",
-    "Content-Length": String(Buffer.byteLength(body)),
+    "Content-Length": String(Buffer.byteLength(html)),
+    "Content-Security-Policy": pageCsp(nonce),
     "Cache-Control": "no-store",
   });
-  response.end(body);
+  response.end(html);
 }
 
 /**

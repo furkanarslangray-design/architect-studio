@@ -111,6 +111,12 @@ export interface TenantProjectStore {
   countPackages(projectId: string): Promise<number>;
 }
 
+/** One shared rate limit answer: allowed, and how long until the window resets. */
+export interface RateLimitDecision {
+  allowed: boolean;
+  retryAfterMs: number;
+}
+
 export interface TenantedStore {
   readonly mode: "postgres";
   readonly schemaVersion: number;
@@ -119,6 +125,11 @@ export interface TenantedStore {
   forUser(userId: string): TenantProjectStore;
   /** True when any tenant owns the id; never returns the row itself. */
   projectExists(projectId: string): Promise<boolean>;
+  /**
+   * Counts one request in a table every instance shares, so two processes
+   * cannot each spend the whole limit. Fixed one-minute window.
+   */
+  rateLimit(key: string, limit: number, windowMs: number): Promise<RateLimitDecision>;
   /** Fails fast with the driver's message when the database is unreachable. */
   ready(): Promise<void>;
   close(): Promise<void>;
