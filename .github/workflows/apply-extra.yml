@@ -17,8 +17,6 @@ jobs:
           ref: sec/hardening
       - name: Apply
         run: |
-          sed -i '/await enforceRate(clientKey(request));") == 17/c\assert text.count("enforceRateLimit(buckets, rateLimit,") == 0' .github/apply-hardening.py
-          python3 .github/apply-hardening.py
           python3 .github/apply-extra.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
