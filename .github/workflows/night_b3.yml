@@ -1,0 +1,26 @@
+name: night b3 date
+
+on:
+  push:
+    branches: [night-b]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: night-b
+      - name: Apply
+        run: |
+          python3 .github/night_b3.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -qf .github/workflows/night_b3.yml .github/night_b3.py
+          git add -A
+          git commit -m "docs(agents): date the B ticks with the run date"
+          git push origin HEAD:night-b
