@@ -49,6 +49,43 @@ bundled screens (`/giris`, `/workspace`, `/canvas`, `/hesap/plan`, `/hesap/ayarl
   hosted path adds Postgres tenancy, accounts and sessions, transactional email,
   OAuth 2.1/API keys, R2/S3 downloads, Polar billing and webhook security.
 
+### What Morluto solves
+
+Morluto is the question this repository answers: a team has an architecture in
+its head, in a document or in a running repository, and a coding agent needs
+files it can build from. A long prompt gives prose. It does not give one schema,
+one API contract, one task list and one diagram that agree with each other.
+
+Morluto turns the description into a working TypeScript codebase contract:
+
+1. **The description goes in.** A sentence, an `ArchState` JSON, an existing
+   repository or a chat edit becomes one canonical `ArchState`: services, edges,
+   entities, fields and decisions.
+2. **The boundary is fixed.** Validators check the state, self-heal the small
+   slips and refuse the rest, so a weak description cannot silently produce a
+   half-consistent plan.
+3. **The package comes out.** The packager writes the architecture document,
+   ADRs, OpenAPI/AsyncAPI/Prisma contracts, a Mermaid diagram, self-contained
+   task packets with token budgets and a deterministic ZIP. The agent builds the
+   TypeScript project from that package instead of guessing.
+4. **The result can be checked later.** `doctor` reads the repository back and
+   reports drift against the saved state.
+
+The same pipeline is reachable in three shapes:
+
+- **MCP server** (`packages/mcp`, `pnpm mcp`): `architect_generate`,
+  `architect_preview`, `architect_validate` and `architect_reverse_engineer`
+  over stdio and Streamable HTTP, so Claude Code, Claude Desktop, Cursor, VS Code
+  and OpenCode call the same pipeline the CLI does.
+- **HTTP API** (`packages/app`): the same four operations plus projects,
+  revisions, canvas sync, sandbox runs and billing, with a zod-checked contract
+  (`packages/app/src/contract.ts`) and a plan quota per account.
+- **CLI** (`packages/cli`, `npx archstudio`): `generate`, `doctor`, `reverse`,
+  `projects`, `init` and `mcp`, so a terminal or a CI job needs no server.
+
+In short: Morluto removes the step where a person re-writes the same decisions
+for every tool, and gives the agent one verifiable package instead.
+
 ### Quick start
 
 ```bash
@@ -879,29 +916,16 @@ flowchart LR
 ## Tests
 
 ```bash
-pnpm test        # nx run-many -t test — 721 tests in 110 files (712 passed, 9 skipped)
+pnpm test        # nx run-many -t test — 730 tests in 112 files (721 passed, 9 skipped)
 pnpm typecheck   # nx run-many -t typecheck — 13 projects
 pnpm build       # typecheck + test
 ```
 
-A full `pnpm exec vitest run` on 2026-12-18 reported 110 test files (107 passed, 3 skipped) and
-721 tests (712 passed, 9 skipped). The suites that drive Postgres and an S3-compatible store
-skip locally without `TEST_DATABASE_URL` / `TEST_S3_*`; CI runs them.
-
-| Package | Test files |
-|---|---|
-| app | 58 |
-| core | 13 |
-| billing | 8 |
-| db | 8 |
-| packager | 5 |
-| reverse | 6 |
-| mcp | 5 |
-| validators | 2 |
-| cloud | 1 |
-| generators | 1 |
-| sandbox | 2 |
-| test-utils | 1 |
+A full `pnpm exec vitest run` on 2026-12-22 (v2.8.1) reported 112 test files (109 passed,
+3 skipped) and 730 tests (721 passed, 9 skipped). The suites that drive Postgres and an
+S3-compatible store skip locally without `TEST_DATABASE_URL` / `TEST_S3_*`; CI runs them, so
+the passing count there is higher. Per-package counts move with every change: read them from
+the run, not from this page.
 
 Coverage: core/state/diff/task-packet, 8-language i18n, generators, validators, packager,
 stream ZIP memory profile, a 54-node stress run + fuzz + concurrent downloads, the HTTP API,
@@ -1036,11 +1060,25 @@ the code, the README is wrong — fix the README in the same change.
   revisions; the page loads the latest state on open, `localStorage` is only a fallback when
   the server has no state yet, and a stale `version` answers `409 version_conflict` so two
   open tabs cannot silently overwrite each other.
+- **The HTTP edge is hardened in code, not by a WAF.** Render's free plan offers no
+  WAF, so `packages/app` carries the protection: every response sends
+  `Content-Security-Policy` (a nonce per page, `default-src 'none'` for JSON),
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+  `X-Frame-Options: DENY` and `Permissions-Policy`; only production sends HSTS. A body
+  over 256 KiB answers `413 payload_too_large`, `requestTimeout` is 30 s and
+  `headersTimeout` 15 s, and the expensive routes use a tighter per-minute budget. The
+  rate-limit counter lives in Postgres (`rate_limit_hits`, migration
+  `0010_rate_limit.sql`) and grows atomically, so two instances share one window. See
+  `docs/adr/0006-security-hardening.md`.
 - **Prompt injection and sandboxing have explicit bounds.** S3 wraps untrusted repository
   content in `<untrusted_repo_content>` and validates every model reply with Zod schemas.
   S4 limits container sandboxes to 512 MB memory, 0.5 CPU, 64 PIDs, no network, a read-only
   root with a 64 MB writable tmpfs, and bounds repository scans to 5,000 files, 1 MB per
-  file, depth 12, no symlink following and a 30 s timeout. Killed jobs count against quota.
+  file, depth 12, no symlink following and a 30 s timeout. `packages/app/src/limits.ts`
+applies the same numbers to a canvas save: more than 5,000 entries answers
+`413 too_many_files`, a body over the budget answers `payload_too_large`, and a name with
+`../`, an absolute path or a drive letter answers `400 invalid_name`. Killed jobs count
+against quota.
 - **Logs are pino JSON and error tracking is optional.** Each request carries `requestId`
   (also returned as `x-request-id`), secrets are redacted, and logs flush on shutdown.
   Errors can be sent to Sentry with plain `fetch` when `SENTRY_DSN` is set; without it

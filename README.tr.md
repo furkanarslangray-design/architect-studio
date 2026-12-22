@@ -49,6 +49,40 @@ HTTP API, MCP sunucusu ve birlikte gelen ekranlarla (`/giris`, `/workspace`, `/c
   OAuth 2.1/API anahtarları, R2/S3 indirmeleri, Polar faturalandırması ve webhook
   güvenliğini ekler.
 
+### Morluto neyi çözer
+
+Morluto, bu deponun cevap verdiği sorundur: bir ekibin mimarisi kafasında, bir belgede ya da
+çalışan bir depoda durur; kod ajanı ise üzerine inşa edebileceği dosyalar ister. Uzun bir
+komut metin üretir; birbirini tutan tek bir şema, tek bir API sözleşmesi, tek bir görev
+listesi ve tek bir diyagram üretmez.
+
+Morluto, tarifi çalışan bir TypeScript kod tabanı sözleşmesine çevirir:
+
+1. **Tarif girer.** Bir cümle, bir `ArchState` JSON'u, var olan bir depo ya da sohbet
+   üzerinden bir düzenleme tek bir kanonik `ArchState` olur: servisler, kenarlar,
+   entity'ler, alanlar ve kararlar.
+2. **Sınır sabitlenir.** Doğrulayıcılar state'i denetler, küçük kaymaları self-heal ile
+   düzeltir, gerisini reddeder; zayıf bir tarif sessizce yarım tutarlı bir plan üretemez.
+3. **Paket çıkar.** Packager mimari belgesini, ADR'leri, OpenAPI/AsyncAPI/Prisma
+   sözleşmelerini, Mermaid diyagramını, token bütçeli görev paketlerini ve deterministik
+   ZIP'i üretir. Kod ajanı TypeScript projesini bu paketten kurar, tahmin etmez.
+4. **Sonuç sonra denetlenebilir.** `doctor` depoyu geri okur ve kaydedilmiş state'e göre
+   kaymayı raporlar.
+
+Aynı boru hattına üç biçimde erişilir:
+
+- **MCP sunucusu** (`packages/mcp`, `pnpm mcp`): `architect_generate`, `architect_preview`,
+  `architect_validate` ve `architect_reverse_engineer`; stdio ve Streamable HTTP üzerinden
+  Claude Code, Claude Desktop, Cursor, VS Code ve OpenCode CLI ile aynı boru hattını çağırır.
+- **HTTP API** (`packages/app`): aynı dört işlem ile projeler, revizyonlar, tuval eşitlemesi,
+  sandbox koşuları ve faturalandırma; sözleşme `packages/app/src/contract.ts` içinde zod ile
+  denetlenir ve her hesabın plan kotası vardır.
+- **CLI** (`packages/cli`, `npx archstudio`): `generate`, `doctor`, `reverse`, `projects`,
+  `init` ve `mcp`; böylece bir terminal ya da CI işi sunucu gerektirmez.
+
+Kısacası Morluto, aynı kararların her araç için yeniden yazılması adımını kaldırır ve ajana
+tek, denetlenebilir bir paket verir.
+
 ### Hızlı başlangıç
 
 ```bash
@@ -776,29 +810,16 @@ flowchart LR
 ## Testler
 
 ```bash
-pnpm test        # nx run-many -t test — 110 dosyada 721 test (712 geçti, 9 atlandı)
+pnpm test        # nx run-many -t test — 112 dosyada 730 test (721 geçti, 9 atlandı)
 pnpm typecheck   # nx run-many -t typecheck — 13 proje
 pnpm build       # typecheck + test
 ```
 
-2026-12-18 tarihli tam `pnpm exec vitest run` koşusu 110 test dosyası (107 geçti, 3 atlandı) ve
-721 test (712 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
-`TEST_DATABASE_URL` / `TEST_S3_*` yokken yerelde atlanır; CI bunları koşar.
-
-| Paket | Test dosyası |
-|---|---|
-| app | 58 |
-| core | 13 |
-| billing | 8 |
-| db | 8 |
-| packager | 5 |
-| reverse | 6 |
-| mcp | 5 |
-| validators | 2 |
-| cloud | 1 |
-| generators | 1 |
-| sandbox | 2 |
-| test-utils | 1 |
+2026-12-22 tarihli tam `pnpm exec vitest run` koşusu (v2.8.1) 112 test dosyası (109 geçti,
+3 atlandı) ve 730 test (721 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren
+paketler `TEST_DATABASE_URL` / `TEST_S3_*` yokken yerelde atlanır; CI bunları koşar, bu yüzden
+orada geçen sayı daha yüksektir. Paket başına sayılar her değişiklikte kayar: bu sayfadan
+değil, koşu çıktısından okunur.
 
 Kapsam: core/state/diff/task-packet, 8 dilli i18n, generator'lar, doğrulayıcılar, packager,
 stream ZIP bellek profili, 54 düğümlü stres + fuzz + eşzamanlı indirme, HTTP API, tersine
@@ -928,12 +949,23 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
   kaydedilir; sayfa açılışta son durumu sunucudan okur, `localStorage` yalnız sunucuda state
   yoksa yedektir ve eski `version` ile kayıt `409 version_conflict` döner. Böylece iki açık
   sekme birbirinin değişikliğini sessizce ezmez.
+- **HTTP kenarı WAF ile değil, kodla sertleştirilir.** Render'ın ücretsiz planında WAF yok;
+  bu yüzden korumayı `packages/app` taşır: her yanıtta `Content-Security-Policy` (sayfada
+  istek başına nonce, JSON'da `default-src 'none'`), `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` ve `Permissions-Policy` bulunur;
+  HSTS yalnız üretimde gönderilir. 256 KiB'ı aşan gövde `413 payload_too_large` döner,
+  `requestTimeout` 30 sn, `headersTimeout` 15 sn'dir ve pahalı uçlarda dakikalık bütçe daha
+  sıkıdır. Rate limit sayacı Postgres'te (`rate_limit_hits`, migration
+  `0010_rate_limit.sql`) durur ve atomik artırılır; iki instance aynı pencereyi paylaşır.
+  Ayrıntı: `docs/adr/0006-security-hardening.md`.
 - **Prompt injection ve sandbox sınırları açıkça sınırlıdır.** S3, güvenilmeyen depo
   içeriğini `<untrusted_repo_content>` bloğuna sarar ve her model cevabını Zod şemalarıyla
   doğrular. S4, container sandbox'larını 512 MB bellek, 0.5 CPU, 64 PID, ağ yok, salt okunur
   kök ve 64 MB yazılabilir tmpfs ile sınırlar; depo taraması en fazla 5.000 dosya, dosya
-  başına 1 MB, derinlik 12, symlink yok ve 30 sn zaman aşımı kullanır. Öldürülen işler
-  kotadan düşer.
+  başına 1 MB, derinlik 12, symlink yok ve 30 sn zaman aşımı kullanır. `packages/app/src/limits.ts` aynı sayıları
+  tuval kaydına uygular: 5.000 girişi aşan kayıt `413 too_many_files`, bütçeyi aşan gövde
+  `payload_too_large`, `../`, mutlak yol ya da sürücü harfi taşıyan ad `400 invalid_name`
+  döner. Öldürülen işler kotadan düşer.
 - **Loglar pino JSON'dur, hata izleme isteğe bağlıdır.** Her istek `requestId` taşır
   (`x-request-id` olarak da döner), sırlar maskelenir ve loglar kapanışta boşaltılır.
   `SENTRY_DSN` verilirse hatalar düz `fetch` ile Sentry'ye gönderilir; yoksa süreçten
