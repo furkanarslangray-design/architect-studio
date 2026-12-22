@@ -54,6 +54,7 @@ export type {
   TenantedStore,
   TenantProjectStore,
   Plan,
+  RateLimitDecision,
   UserBillingState,
 } from "./types";
 export { createPostgresBillingStore } from "./billing-store";

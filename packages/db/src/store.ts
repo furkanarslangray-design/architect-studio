@@ -401,6 +401,37 @@ export function createPostgresStore(options: PostgresStoreOptions): TenantedStor
       )) as unknown as Array<{ tenant: string | null }>;
       return Boolean(rows[0]?.tenant);
     },
+
+    /**
+     * One row per key and minute, incremented in the database. Two instances
+     * therefore share one counter; an in-process map would let each spend the
+     * whole limit. The window is fixed rather than sliding: one atomic upsert
+     * per request, which Postgres can do, instead of a read-modify-write.
+     */
+    async rateLimit(key, limit, windowMs) {
+      if (!Number.isFinite(limit) || limit <= 0) return { allowed: true, retryAfterMs: 0 };
+      const seconds = Math.max(1, Math.round(windowMs / 1000));
+      const rows = (await tenants.db.execute(sql`
+        insert into rate_limit_hits (key, window_start, hits)
+        values (${key}, to_timestamp(floor(extract(epoch from now()) / ${seconds}) * ${seconds}), 1)
+        on conflict (key, window_start) do update set hits = rate_limit_hits.hits + 1
+        returning hits,
+          extract(epoch from window_start + make_interval(secs => ${seconds}))::double precision as reset_epoch
+      `)) as unknown as Array<{ hits: number | string; reset_epoch: number | string }>;
+      const row = rows[0];
+      if (!row) return { allowed: true, retryAfterMs: 0 };
+      // One request in two hundred sweeps finished windows; the table stays
+      // small without a cron job.
+      if (Number(row.hits) % 200 === 0) {
+        void tenants.db
+          .execute(sql`delete from rate_limit_hits where window_start < now() - interval '10 minutes'`)
+          .catch(() => undefined);
+      }
+      return {
+        allowed: Number(row.hits) <= limit,
+        retryAfterMs: Math.max(0, Number(row.reset_epoch) * 1000 - Date.now()),
+      };
+    },
     ready: () => tenants.ready(),
     close: () => tenants.close(),
   };
