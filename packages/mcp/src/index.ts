@@ -162,7 +162,10 @@ async function main(): Promise<void> {
   console.error("architect-studio MCP server ready (stdio)");
 }
 
-if (require.main === module) {
+// `pnpm mcp` runs this file as CommonJS through tsx, but the HTTP server bundles it
+// into an ESM build where `module` does not exist: reading it there threw
+// "module is not defined" and every `/mcp` request answered 500.
+if (typeof module !== "undefined" && require.main === module) {
   main().catch((error) => {
     console.error(error instanceof Error ? error.message : "MCP server failed");
     process.exit(1);

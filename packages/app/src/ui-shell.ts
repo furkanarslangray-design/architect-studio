@@ -259,6 +259,7 @@ export const UI_CSS = `
   .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
   .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
+  .quota-row { display: grid; grid-template-columns: minmax(130px, 1.1fr) minmax(120px, 2fr) auto; gap: 14px; align-items: center; }
   .stat-value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin-top: 4px; }
   .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
   .stat-note { color: var(--muted); font-size: 11px; margin: 6px 0 0; }
@@ -457,6 +458,12 @@ export const UI_CSS = `
     .page-head { gap: 10px; }
     .grid-stats { grid-template-columns: 1fr; }
     .dialog-actions .btn { flex: 1 1 auto; }
+  }
+  @media (max-width: 600px) {
+    /* A quota row keeps its number, bar and badge on one line only when the
+       viewport has room for all three; on a phone the bar takes its own row. */
+    .quota-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
+    .quota-row .progress { grid-column: 1 / -1; order: 3; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
