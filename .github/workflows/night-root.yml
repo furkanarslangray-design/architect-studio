@@ -21,13 +21,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base64 -d <<'B64' | gunzip > /tmp/sonar2.patch
-          H4sICIdALGsCA3NvbmFyMi5wYXRjaACNkU9P20AQxe/+FE9WD7b8L9AkBBAVrYR6KUJqywkhZbye2AuO7e5uSlDEd+84BkqlEuWy2tXOvPd7M4VeLJAkpXag
-          rCN1TyXbjLouc2ydzVTbOEPKpf0zdRb5PlWebgpeYzI5mnJ+nKaHR8WM1BgHo9F0PPaSJNnPzYuiaE/H83Mk00l8jEjOGeRJC8fmc10HZB8bhSDE2SdsPHgo
-          2Cqjcw78rxc/8SLlx39rAO0C37Stg+FCG1YS3bVwFcPqskl0g06QTlEx1a6K8ZuN1W0TQx/M5LTUFHm7Zgu5iAZhSU5VvYA2sKriJVlx/JctEeOex4pt730G
-          eiBZzYKlN5h/2ORk+drUT9k8xuYV7QT+kpoV1T6ewtNBhded/AS9TGoduZUNU9d+4eDj6PB/NZKjkAhpyRK8bhU5SeOHz01+VmqjrS+d0U7Ghh9w/f2bNEi4
-          Z9pwB2v0huPmDWyMXVS3PdbFL1EJbiRPjBe+W5FEv75X0QFuePzYjj14b6bU6WxY51yQh9vQsh3DZb/Aq/yuV92gvT+BMyvepoD3B1lrs8BIAwAA
+          base64 -d <<'B64' | gunzip > /tmp/sonar3.patch
+          H4sICDtBLGsCA3NvbmFyMy5wYXRjaACNkclu2zAQhu96igHRAwVtjuMsTZAiPQS9tCjQNqcggEfUWGIjUyo5bhwYefcOrS7IoYEvBAckv39hY1crKIrWMmA1
+          onnAlkKF41gxBQ6VGRx7NFzGseQA9SG3Eusa2sKcjt+ezLAs52fNOZoFHM1mp4tFUhTFYWpJlmUHKl5fQ3F6kp9Btl9lxBWTf9/3GsOTM6BTuHoHuwQSaCgY
+          b2vS6sPNN/iDUvm/OwCWtfLDwOCpsZ6MROcBuCMItnWFdTCKpUvoCHvucvhJPtjB5WCPzmUN6Jp62FIA2QgDYY1sugiwHoLpaI1BFF96K0Q4+gkiG7WvAB9R
+          vmZF8lYv3+xqDHTr++dqmcPur7ULUGt0G+wVPKeXSfYqxdEj3H75qFUl8r956Su0CAPajnKi7yKvDIy8CfkeXkr+RqKXLUlh/WCQpQWV3qclDzc/hKLvjmfz
+          HFTVWm+Duo/IF9DJ3DR83Rej/5caR1tNhS/F8rSbnqRR71Os+HP9PVJ3MDxcAPsN7VP8Ak2O9mjoAgAA
           B64
-          git apply --index /tmp/sonar2.patch
+          git apply --index /tmp/sonar3.patch
           git -c user.name="freebuff-agent" -c user.email="agent@users.noreply.github.com" commit -m "test(app): build the root URL without duplicating the canvas test line"
           git push origin HEAD:night-root-fix
