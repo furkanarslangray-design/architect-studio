@@ -46,8 +46,9 @@ jobs:
           wAOj0aYYjQdJ1F30fYtOdsPdePvAdF64/Txwn7u/S+HD3u9Q+HCrHSwYemFI1FQEavUH/uGJhMRzDnngnpNkOT3c1lX2wW9YH3nIKPUH0qJEZ8sbUHjxpfWH
           QZt8ieaGXRqUDrZg1XIN8C9ODkfaNM7cfhmomnNbIvxzkeOWOfWjDTE63tyQW6CMFRoxh+9u0wtlX9ZjWL54P65xkfJ55xmBywOAkAtwOd1SJ5u13OZ2eC9F
           sXJve3DU95kf6Yq11PGsaWVdP4RYZsq6paZT9U+8fGJkyS+UlBsT5AX3slN+zfJgQQlC+2eArEB7/DYuMk9HZzJD8ifqjqrPZYlmQYwLCyA1HcUi55hK/7wH
-          ow/8xRhx49lYzF2RDxj6aA875gtI/w8H/jvlehEAAA=
+          ow/8xRhx49lYzF2RDxj6aA875gtI/w8H/jvlehEAAA==
           B64
+          echo "f620c50dfc8665d30cf39c23b116d6457d9f9ef594528c47cdb920878a387fe1  /tmp/ag.patch" | sha256sum -c -
           git apply --index /tmp/ag.patch
           git -c user.name="freebuff-agent" -c user.email="agent@users.noreply.github.com" commit -m "docs(agents): tick the D item and map sync.ts"
           git push origin HEAD:docs/agents-d-tick
