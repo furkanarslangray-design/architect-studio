@@ -208,9 +208,9 @@ Genel kurallar: Türkçe, sohbet f7cfd874, balanced model preset (high effort yo
    - [x] eşzamanlı değişiklikte 409 çakışma yanıtı — 2026-12-22: onay yolu da aynı `version_conflict` yanıtını kullanıyor (`canvas.test.ts` bayat sürüm 409, kazananın state'i korunur; `canvas-page.test.ts` 409 banner + `son sürümü yükle`).
    - [x] testler + typecheck yeşil, main'e commit + push — 2026-12-22: `c025a54` (squash, PR #39). Typecheck exit 0; `pnpm exec vitest run` 725 geçti / 9 atlandı (734), `pnpm test` exit 0. `scan-limits` süre testi yine paralel koşuda düşmedi bu kez; tek başına da yeşil. Sonar yeni kod kopyalama eşiğini (≤ %3) geçti; main'de check'ler yeşil.
 3. **C: task prompt güçlendirme**
-   - [ ] task dosyalarına rol, çıktı formatı, "neyi yapma" kuralı ve küçük örnek eklendi
-   - [ ] token sınırı korunuyor: p95 ≤ 1500, max 2500 (`packages/core/src/task-packet.ts` `renderTaskMarkdown`)
-   - [ ] testler + typecheck yeşil, main'e commit + push
+   - [x] task dosyalarına rol, çıktı formatı, "neyi yapma" kuralı ve küçük örnek eklendi — 2026-12-23: `renderTaskMarkdown` artık `## Rol`, `## Çıktı biçimi`, `## Yapma`, `## Örnek` bölümlerini 8 dilde üretiyor (`docs.packet.role` … `docs.packet.example`, 11 yeni anahtar). Örnek, istenen ilk dosya için 3-4 satır ve fence uzantıdan geliyor (`sql` şema örneği TS görünmüyor). Test: `task-packet.test.ts` rol/çıktı/yapma/örnek bölümlerini ve örneğin 10 satırdan kısa olduğunu doğruluyor.
+   - [x] token sınırı korunuyor: p95 ≤ 1500, max 2500 (`packages/core/src/task-packet.ts` `renderTaskMarkdown`) — 2026-12-23: ölçüm gerçek BPE sayacıyla (`estimateTokens` = `countTokens`, `gpt-tokenizer/cl100k_base`). Test 8 dilde p95 ≤ 1500 ve max ≤ 2500 doğruluyor, ayrıca `estimateTokens(prompt) === countTokens(prompt)` karşılaştırması sayacın tahmin değil tokenizer olduğunu kanıtlıyor. Ölçülen max: 593 (ja fixture), 615 (corpus `entities`). Corpus ve clone golden snapshot'ları bu metne göre yenilendi.
+   - [x] testler + typecheck yeşil, main'e commit + push — 2026-12-23: `5cb1496` (squash, PR #41). Typecheck exit 0; `pnpm exec vitest run` 728 geçti / 9 atlandı (737); CI `verify` yeşil. Not: yerelde `pnpm test` (nx) `core:test` içindeki `scan-limits` 5 sn zaman aşımıyla düştü (yavaş VM, paralel koşu); aynı test tek başına 998 ms'de ve CI'da yeşil.
 4. **D: iki yönlü senkron + drift tespiti**
    - [ ] tuval ↔ kod iki yönlü senkron çalışıyor
    - [ ] tuval ile üretilen kod arasındaki fark (drift) tespit edilip raporlanıyor
