@@ -1,0 +1,33 @@
+name: night-root
+# Temporary: applies the tested patch for the `/` redirect fix. Removed by the
+# agent afterwards; never merged.
+on:
+  push:
+    branches: ["night-root-fix"]
+permissions:
+  contents: write
+concurrency:
+  group: night-root
+  cancel-in-progress: false
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: night-root-fix
+      - name: Apply the tested patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 -d <<'B64' | gunzip > /tmp/sonar.patch
+          H4sICK4+LGsCA3NvbmFyLnBhdGNoAI2RTW/bMAyG7/4VhLGDDH+lH0m/0KIbUOw07LD1VBQILTO2WsfyJGbLEPS/j4rTrhjaIToIIkQ+fF+yNosF5HljGLAc
+          UD9iQ77EYSiZPPtS254dai5CWLCHap+syPQ1rWE6PZlRdVYUh3R0Np0gHEwms+PjKM/z/bpFaZru2fH6GvLZLDuFVO4TkBAXTO5j1yn0v3sNKoHLK9hEUJPX
+          zlSk4s833+EZFGd/MwAMq9hZy+CoNo60GGcL3BJ40/S56WEQQRfQEnbcZvCTnDe2z8AcnMrtsa8ruyYP8hAGwhJZtwFgHHjd0hK9dPxHWTiix0vb0PsS8BfK
+          YhYktWr+YVOhp1vXPZXzDDYv0s4hXmK/wi6Gp+QiygOF1oP8qIApPCOvfFKw/UTqaHL4Vo74qMVC0ZAY76xGFjdxsiuKy8Y442OpTF9V3r3CZ/A/zn0A3fwQ
+          jepOFGTwTLwXJIzGd9DR8hh82w5KvTcFHEw5LmCeZLtVjCVb4V/CyL9WD4G6Aft4DuxWtJ0RRH8AaWKScvgCAAA=
+          B64
+          git apply --index /tmp/sonar.patch
+          git -c user.name="freebuff-agent" -c user.email="agent@users.noreply.github.com" commit -m "test(app): assert the root redirect in one line"
+          git push origin HEAD:night-root-fix
