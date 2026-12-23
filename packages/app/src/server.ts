@@ -440,6 +440,86 @@ export function createServer(options: ServerOptions = {}) {
   // warning.
   const reverseDisabled = !isLoopbackHost(listenHost) && reverseRoots.length === 0;
 
+  // /api/reverse and the drift endpoint take the same body and must fail the
+  // same way: one helper keeps the checks and the error mapping in one place.
+  const reverseTargetOrThrow = (body: Record<string, unknown>): { pathValue: string; target: string } => {
+    const pathValue = typeof body.path === "string" ? body.path.trim() : "";
+    if (!pathValue) {
+      throw new HttpError(400, { key: "error.invalidPath", vars: { path: "" }, code: "invalid_path" });
+    }
+    if (reverseDisabled) {
+      throw new HttpError(403, {
+        key: "error.reverseFailed",
+        vars: {
+          detail: `REVERSE_ROOTS must be set when the server is not bound to loopback (HOST=${listenHost})`,
+        },
+        code: "reverse_disabled",
+      });
+    }
+    try {
+      return { pathValue, target: resolveReversePath(pathValue, reverseRoots) };
+    } catch (error) {
+      if (error instanceof ReversePathError && error.code === "path_not_allowed") {
+        throw new HttpError(400, {
+          key: "error.reverseFailed",
+          vars: { detail: `${error.message} (see REVERSE_ROOTS)` },
+          code: "path_not_allowed",
+        });
+      }
+      throw new HttpError(400, {
+        key: "error.invalidPath",
+        vars: { path: pathValue },
+        code: "invalid_path",
+      });
+    }
+  };
+
+  const runReverseScan = async (
+    target: string,
+    pathValue: string,
+    body: Record<string, unknown>,
+    noteUsage: (tool: ToolName, meta?: Record<string, unknown>) => void,
+    onModelPaths?: (paths: string[]) => void,
+  ): Promise<CachedReverseResult> => {
+    try {
+      return await reverseQueue.run(() =>
+        repoToStateCached(target, {
+          ...reverseOptionsFrom(body, reverseQueue.timeoutMs, reverseCacheDir),
+          ...(onModelPaths ? { onModelPaths } : {}),
+        }),
+      );
+    } catch (error) {
+      const countedFailure = !(error instanceof ReverseQueueError && error.code === "reverse_busy");
+      if (countedFailure) {
+        noteUsage("architect_reverse_engineer", {
+          failed: true,
+          reason: error instanceof ReverseQueueError ? error.code : "scan_failed",
+        });
+      }
+      if (error instanceof ReverseQueueError) {
+        if (error.code === "reverse_busy") {
+          throw new HttpError(429, {
+            key: "error.rateLimited",
+            code: "reverse_busy",
+            headers: { "Retry-After": "1" },
+          });
+        }
+        throw new HttpError(504, {
+          key: "error.reverseFailed",
+          vars: { detail: error.message },
+          code: "reverse_timeout",
+        });
+      }
+      const detail = error instanceof Error ? error.message : "unknown error";
+      const key = /does not exist or is not a directory/i.test(detail) ? "error.invalidPath" : "error.reverseFailed";
+      throw new HttpError(400, {
+        key,
+        vars: key === "error.invalidPath" ? { path: pathValue } : { detail },
+        code: "invalid_path",
+      });
+    }
+  };
+
   const server = createHttpServer(async (request, response) => {
     let locale = normalizeLocale(request.headers["accept-language"]);
     let requestId = "";
@@ -1381,37 +1461,7 @@ export function createServer(options: ServerOptions = {}) {
           await enforceRate(clientKey(request), expensiveRateLimit);
           const body = await readJsonBody(request);
           if (!(await allowTool("architect_reverse_engineer"))) return;
-          const pathValue = typeof body.path === "string" ? body.path.trim() : "";
-          if (!pathValue) {
-            throw new HttpError(400, { key: "error.invalidPath", vars: { path: "" }, code: "invalid_path" });
-          }
-          if (reverseDisabled) {
-            throw new HttpError(403, {
-              key: "error.reverseFailed",
-              vars: {
-                detail: `REVERSE_ROOTS must be set when the server is not bound to loopback (HOST=${listenHost})`,
-              },
-              code: "reverse_disabled",
-            });
-          }
-
-          let target: string;
-          try {
-            target = resolveReversePath(pathValue, reverseRoots);
-          } catch (error) {
-            if (error instanceof ReversePathError && error.code === "path_not_allowed") {
-              throw new HttpError(400, {
-                key: "error.reverseFailed",
-                vars: { detail: `${error.message} (see REVERSE_ROOTS)` },
-                code: "path_not_allowed",
-              });
-            }
-            throw new HttpError(400, {
-              key: "error.invalidPath",
-              vars: { path: pathValue },
-              code: "invalid_path",
-            });
-          }
+          const { pathValue, target } = reverseTargetOrThrow(body);
 
           // The page sends its unsaved canvas so the diff covers what the user
           // sees; without it the last saved revision is the canvas side.
@@ -1430,43 +1480,7 @@ export function createServer(options: ServerOptions = {}) {
             canvasState = latest?.state ?? emptyState();
           }
 
-          let scan: CachedReverseResult;
-          try {
-            scan = await reverseQueue.run(() =>
-              repoToStateCached(target, {
-                ...reverseOptionsFrom(body, reverseQueue.timeoutMs, reverseCacheDir),
-              }),
-            );
-          } catch (error) {
-            const countedFailure = !(error instanceof ReverseQueueError && error.code === "reverse_busy");
-            if (countedFailure) {
-              noteUsage("architect_reverse_engineer", {
-                failed: true,
-                reason: error instanceof ReverseQueueError ? error.code : "scan_failed",
-              });
-            }
-            if (error instanceof ReverseQueueError) {
-              if (error.code === "reverse_busy") {
-                throw new HttpError(429, {
-                  key: "error.rateLimited",
-                  code: "reverse_busy",
-                  headers: { "Retry-After": "1" },
-                });
-              }
-              throw new HttpError(504, {
-                key: "error.reverseFailed",
-                vars: { detail: error.message },
-                code: "reverse_timeout",
-              });
-            }
-            const detail = error instanceof Error ? error.message : "unknown error";
-            const key = /does not exist or is not a directory/i.test(detail) ? "error.invalidPath" : "error.reverseFailed";
-            throw new HttpError(400, {
-              key,
-              vars: key === "error.invalidPath" ? { path: pathValue } : { detail },
-              code: "invalid_path",
-            });
-          }
+          const scan = await runReverseScan(target, pathValue, body, noteUsage);
 
           noteUsage("architect_reverse_engineer");
           const drift = compareCanvasWithCode(canvasState, scan.state);
@@ -1649,79 +1663,12 @@ export function createServer(options: ServerOptions = {}) {
         await enforceRate(clientKey(request), expensiveRateLimit);
         const body = await readJsonBody(request);
         if (!(await allowTool("architect_reverse_engineer"))) return;
-        const pathValue = typeof body.path === "string" ? body.path.trim() : "";
-        if (!pathValue) {
-          throw new HttpError(400, { key: "error.invalidPath", vars: { path: "" }, code: "invalid_path" });
-        }
-        if (reverseDisabled) {
-          throw new HttpError(403, {
-            key: "error.reverseFailed",
-            vars: {
-              detail: `REVERSE_ROOTS must be set when the server is not bound to loopback (HOST=${listenHost})`,
-            },
-            code: "reverse_disabled",
-          });
-        }
-
-        let target: string;
-        try {
-          target = resolveReversePath(pathValue, reverseRoots);
-        } catch (error) {
-          if (error instanceof ReversePathError && error.code === "path_not_allowed") {
-            throw new HttpError(400, {
-              key: "error.reverseFailed",
-              vars: { detail: `${error.message} (see REVERSE_ROOTS)` },
-              code: "path_not_allowed",
-            });
-          }
-          throw new HttpError(400, {
-            key: "error.invalidPath",
-            vars: { path: pathValue },
-            code: "invalid_path",
-          });
-        }
-
-        try {
-          const result = await reverseQueue.run(() =>
-            repoToStateCached(target, {
-              ...reverseOptionsFrom(body, reverseQueue.timeoutMs, reverseCacheDir),
-              onModelPaths: (paths: string[]) => {
-                logger.info({ paths }, "reverse scan paths sent to model");
-              },
-            }),
-          );
-          sendJson(response, 200, reversePayload(result));
-          noteUsage("architect_reverse_engineer");
-        } catch (error) {
-          const countedFailure = !(error instanceof ReverseQueueError && error.code === "reverse_busy");
-          if (countedFailure) {
-            noteUsage("architect_reverse_engineer", {
-              failed: true,
-              reason: error instanceof ReverseQueueError ? error.code : "scan_failed",
-            });
-          }
-          if (error instanceof ReverseQueueError) {
-            if (error.code === "reverse_busy") {
-              throw new HttpError(429, {
-                key: "error.rateLimited",
-                code: "reverse_busy",
-                headers: { "Retry-After": "1" },
-              });
-            }
-            throw new HttpError(504, {
-              key: "error.reverseFailed",
-              vars: { detail: error.message },
-              code: "reverse_timeout",
-            });
-          }
-          const detail = error instanceof Error ? error.message : "unknown error";
-          const key = /does not exist or is not a directory/i.test(detail) ? "error.invalidPath" : "error.reverseFailed";
-          throw new HttpError(400, {
-            key,
-            vars: key === "error.invalidPath" ? { path: pathValue } : { detail },
-            code: "invalid_path",
-          });
-        }
+        const { pathValue, target } = reverseTargetOrThrow(body);
+        const result = await runReverseScan(target, pathValue, body, noteUsage, (paths: string[]) => {
+          logger.info({ paths }, "reverse scan paths sent to model");
+        });
+        sendJson(response, 200, reversePayload(result));
+        noteUsage("architect_reverse_engineer");
         return;
       }
 
