@@ -221,4 +221,7 @@ export const ja: Record<MessageKey, string> = {
   "docs.packet.acceptance": "受け入れ基準",
   "docs.packet.verify": "実行: `{command}`",
   "docs.packet.rules": "ルール",
+  "docs.packet.role": ["役割", "あなたはシニア TypeScript アーキテクトです。このアーキテクチャの断片を動作するコードにします。"],
+  "docs.packet.roleLine": ["出力形式", "Files の各ファイルについて、その順番で 1 つのコードブロックで返します。"],
+  "docs.packet.output": ["コードとファイルパスのみ。説明、プレースホルダー、変更しないファイルは含めません。", "禁止事項", "Context にない依存関係を追加しない。", "シークレットやキーをコードに書かない。環境変数から読む。", "テストを削除・スキップ・弱体化しない。検証コマンドを変えない。", "このパケットにないファイル、ルート、フィールドを作らない。", "例"],
 };

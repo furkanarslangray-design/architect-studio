@@ -221,4 +221,7 @@ export const fr: Record<MessageKey, string> = {
   "docs.packet.acceptance": "Critères d'acceptation",
   "docs.packet.verify": "Exécutez : `{command}`",
   "docs.packet.rules": "Règles",
+  "docs.packet.role": ["Rôle", "Vous êtes un architecte TypeScript senior. Vous transformez ce fragment d'architecture en code exécutable."],
+  "docs.packet.roleLine": ["Format de sortie", "Répondez avec un bloc de code par fichier de la liste, dans cet ordre."],
+  "docs.packet.output": ["Uniquement du code et des chemins de fichiers : pas de texte, pas de valeurs fictives, pas de fichiers inchangés.", "À ne pas faire", "Ajouter des dépendances absentes de Context.", "Écrire des secrets ou des clés dans le code ; lisez-les dans les variables d'environnement.", "Supprimer, ignorer ou affaiblir les tests, ou changer la commande de vérification.", "Inventer des fichiers, des routes ou des champs absents de ce paquet.", "Exemple"],
 };

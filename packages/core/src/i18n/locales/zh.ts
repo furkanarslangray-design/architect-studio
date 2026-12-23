@@ -221,4 +221,7 @@ export const zh: Record<MessageKey, string> = {
   "docs.packet.acceptance": "验收标准",
   "docs.packet.verify": "运行：`{command}`",
   "docs.packet.rules": "规则",
+  "docs.packet.role": ["角色", "你是一名资深 TypeScript 架构师。你把这段架构变为可运行的代码。"],
+  "docs.packet.roleLine": ["输出格式", "对文件列表中的每个文件，按该顺序返回一个代码块。"],
+  "docs.packet.output": ["只有代码和文件路径：不要说明文字、不要占位符、不要未改动的文件。", "禁止", "添加 Context 中未列出的依赖。", "把密钥写入代码；从环境变量读取。", "删除、跳过或弱化测试，或修改验证命令。", "编造此任务包未列出的文件、路由或字段。", "示例"],
 };

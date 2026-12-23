@@ -219,6 +219,9 @@ export const en = {
   "docs.packet.acceptance": "Acceptance criteria",
   "docs.packet.verify": "Run: `{command}`",
   "docs.packet.rules": "Rules",
+  "docs.packet.role": ["Role", "You are a senior TypeScript architect. You turn this architecture slice into runnable code."],
+  "docs.packet.roleLine": ["Output format", "Reply with one fenced code block per file in the Files list, in that order."],
+  "docs.packet.output": ["Only code and file paths: no prose, no placeholders, no unchanged files.", "Do not", "Add dependencies that Context does not list.", "Hard-code secrets or keys; read them from environment variables.", "Delete, skip or weaken tests, or change the verification command.", "Invent files, routes or fields that this packet does not list.", "Example"],
 } as const;
 
 export type MessageKey = keyof typeof en;

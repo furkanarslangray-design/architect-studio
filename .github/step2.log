@@ -1,0 +1,88 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/runner/work/architect-studio/architect-studio[39m
+
+ [31m❯[39m packages/packager/tests/corpus.test.ts [2m([22m[2m12 tests[22m[2m | [22m[31m11 failed[39m[2m)[22m[32m 26[2mms[22m[39m
+   [31m❯[39m golden corpus: decision-heavy [2m(1)[22m
+[31m     [31m×[31m keeps the package file list, per-file SHA-256 and numeric metrics stable[39m[32m 6[2mms[22m[39m
+   [31m❯[39m golden corpus: edge-protocols [2m(1)[22m
+[31m     [31m×[31m keeps the package file list, per-file SHA-256 and numeric metrics stable[39m[32m 1[2mms[22m[39m
+   [31m❯[39m golden corpus: entities-unowned [2m(1)[22m
+[31m     [31m×[31m keeps the package file list, per-file SHA-256 and numeric metrics stable[39m[32m 1[2mms[22m[39m
+   [31m❯[39m golden corpus: entities [2m(1)[22m
+[31m     [31m×[31m keeps the package file list, per-file SHA-256 and numeric metrics stable[39m[32m 1[2mms[22m[39m
+   [31m❯[39m golden corpus: legacy-versionless [2m(1)[22m
+[31m     [31m×[31m keeps the package file list, per-file SHA-256 and numeric metrics stable[39m[32m 1[2mms[22m[39m
+   [31m❯[39m golden corpus: multilingual-ja [2m(1)[22m
+[31m     [31m×[31m keeps the package file list, per-file SHA-256 and numeric metrics stable[39m[32m 1[2mms[22m[39m
+   [31m❯[39m golden corpus: multilingual-tr [2m(1)[22m
+[31m     [31m×[31m keeps the package file list, per-file SHA-256 and numeric metrics stable[39m[32m 0[2mms[22m[39m
+   [31m❯[39m golden corpus: multilingual-zh [2m(1)[22m
+[31m     [31m×[31m keeps the package file list, per-file SHA-256 and numeric metrics stable[39m[32m 0[2mms[22m[39m
+   [31m❯[39m golden corpus: no-entities [2m(1)[22m
+[31m     [31m×[31m keeps the package file list, per-file SHA-256 and numeric metrics stable[39m[32m 1[2mms[22m[39m
+   [31m❯[39m golden corpus: single-node [2m(1)[22m
+[31m     [31m×[31m keeps the package file list, per-file SHA-256 and numeric metrics stable[39m[32m 0[2mms[22m[39m
+   [31m❯[39m golden corpus: wide-54 [2m(1)[22m
+[31m     [31m×[31m keeps the package file list, per-file SHA-256 and numeric metrics stable[39m[32m 8[2mms[22m[39m
+   [32m✓[39m golden corpus: locales [2m(1)[22m
+     [32m✓[39m renders the document title and manifest heading in all eight locales[32m 3[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 11 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m packages/packager/tests/corpus.test.ts[2m > [22mgolden corpus: decision-heavy[2m > [22mkeeps the package file list, per-file SHA-256 and numeric metrics stable
+[41m[1m FAIL [22m[49m packages/packager/tests/corpus.test.ts[2m > [22mgolden corpus: edge-protocols[2m > [22mkeeps the package file list, per-file SHA-256 and numeric metrics stable
+[41m[1m FAIL [22m[49m packages/packager/tests/corpus.test.ts[2m > [22mgolden corpus: entities-unowned[2m > [22mkeeps the package file list, per-file SHA-256 and numeric metrics stable
+[41m[1m FAIL [22m[49m packages/packager/tests/corpus.test.ts[2m > [22mgolden corpus: entities[2m > [22mkeeps the package file list, per-file SHA-256 and numeric metrics stable
+[41m[1m FAIL [22m[49m packages/packager/tests/corpus.test.ts[2m > [22mgolden corpus: legacy-versionless[2m > [22mkeeps the package file list, per-file SHA-256 and numeric metrics stable
+[41m[1m FAIL [22m[49m packages/packager/tests/corpus.test.ts[2m > [22mgolden corpus: multilingual-ja[2m > [22mkeeps the package file list, per-file SHA-256 and numeric metrics stable
+[41m[1m FAIL [22m[49m packages/packager/tests/corpus.test.ts[2m > [22mgolden corpus: multilingual-tr[2m > [22mkeeps the package file list, per-file SHA-256 and numeric metrics stable
+[41m[1m FAIL [22m[49m packages/packager/tests/corpus.test.ts[2m > [22mgolden corpus: multilingual-zh[2m > [22mkeeps the package file list, per-file SHA-256 and numeric metrics stable
+[41m[1m FAIL [22m[49m packages/packager/tests/corpus.test.ts[2m > [22mgolden corpus: no-entities[2m > [22mkeeps the package file list, per-file SHA-256 and numeric metrics stable
+[41m[1m FAIL [22m[49m packages/packager/tests/corpus.test.ts[2m > [22mgolden corpus: single-node[2m > [22mkeeps the package file list, per-file SHA-256 and numeric metrics stable
+[41m[1m FAIL [22m[49m packages/packager/tests/corpus.test.ts[2m > [22mgolden corpus: wide-54[2m > [22mkeeps the package file list, per-file SHA-256 and numeric metrics stable
+[31m[1mTypeError[22m: template.replace is not a function[39m
+[36m [2m❯[22m t packages/core/src/i18n/index.ts:[2m68:19[22m[39m
+    [90m 66|[39m     (uiCatalogs[[33mDEFAULT_LOCALE[39m] [35mas[39m [33mRecord[39m[33m<[39mstring[33m,[39m string[33m>[39m)[key] [33m??[39m
+    [90m 67|[39m     key[33m;[39m
+    [90m 68|[39m   [35mreturn[39m template[33m.[39m[34mreplace[39m([36m/\{(\w+)\}/g[39m[33m,[39m (_match[33m,[39m name[33m:[39m string) [33m=>[39m {
+    [90m   |[39m                   [31m^[39m
+    [90m 69|[39m     [35mconst[39m value [33m=[39m vars[name][33m;[39m
+    [90m 70|[39m     [35mreturn[39m value [33m===[39m undefined [33m?[39m [32m`{[39m[36m${[39mname[36m}[39m[32m}`[39m [33m:[39m [33mString[39m(value)[33m;[39m
+[90m [2m❯[22m renderTaskMarkdown packages/core/src/task-packet.ts:[2m181:11[22m[39m
+[90m [2m❯[22m packages/core/src/task-packet.ts:[2m134:40[22m[39m
+[90m [2m❯[22m buildTaskPackets packages/core/src/task-packet.ts:[2m89:39[22m[39m
+[90m [2m❯[22m buildPackage packages/packager/src/build-package.ts:[2m55:19[22m[39m
+[90m [2m❯[22m fingerprint packages/packager/tests/corpus.test.ts:[2m38:24[22m[39m
+[90m [2m❯[22m packages/packager/tests/corpus.test.ts:[2m68:27[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m11 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (12)[39m
+[2m   Start at [22m 00:01:47
+[2m   Duration [22m 754ms[2m (transform 51%, import 44%, tests 4%, worker 1%)[22m
+
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/packager/tests/corpus.test.ts > golden corpus%3A decision-heavy > keeps the package file list%2C per-file SHA-256 and numeric metrics stable,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ fingerprint packages/packager/tests/corpus.test.ts:38:24%0A ❯ packages/packager/tests/corpus.test.ts:68:27%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/packager/tests/corpus.test.ts > golden corpus%3A edge-protocols > keeps the package file list%2C per-file SHA-256 and numeric metrics stable,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ fingerprint packages/packager/tests/corpus.test.ts:38:24%0A ❯ packages/packager/tests/corpus.test.ts:68:27%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/packager/tests/corpus.test.ts > golden corpus%3A entities-unowned > keeps the package file list%2C per-file SHA-256 and numeric metrics stable,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ fingerprint packages/packager/tests/corpus.test.ts:38:24%0A ❯ packages/packager/tests/corpus.test.ts:68:27%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/packager/tests/corpus.test.ts > golden corpus%3A entities > keeps the package file list%2C per-file SHA-256 and numeric metrics stable,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ fingerprint packages/packager/tests/corpus.test.ts:38:24%0A ❯ packages/packager/tests/corpus.test.ts:68:27%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/packager/tests/corpus.test.ts > golden corpus%3A legacy-versionless > keeps the package file list%2C per-file SHA-256 and numeric metrics stable,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ fingerprint packages/packager/tests/corpus.test.ts:38:24%0A ❯ packages/packager/tests/corpus.test.ts:68:27%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/packager/tests/corpus.test.ts > golden corpus%3A multilingual-ja > keeps the package file list%2C per-file SHA-256 and numeric metrics stable,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ fingerprint packages/packager/tests/corpus.test.ts:38:24%0A ❯ packages/packager/tests/corpus.test.ts:68:27%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/packager/tests/corpus.test.ts > golden corpus%3A multilingual-tr > keeps the package file list%2C per-file SHA-256 and numeric metrics stable,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ fingerprint packages/packager/tests/corpus.test.ts:38:24%0A ❯ packages/packager/tests/corpus.test.ts:68:27%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/packager/tests/corpus.test.ts > golden corpus%3A multilingual-zh > keeps the package file list%2C per-file SHA-256 and numeric metrics stable,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ fingerprint packages/packager/tests/corpus.test.ts:38:24%0A ❯ packages/packager/tests/corpus.test.ts:68:27%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/packager/tests/corpus.test.ts > golden corpus%3A no-entities > keeps the package file list%2C per-file SHA-256 and numeric metrics stable,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ fingerprint packages/packager/tests/corpus.test.ts:38:24%0A ❯ packages/packager/tests/corpus.test.ts:68:27%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/packager/tests/corpus.test.ts > golden corpus%3A single-node > keeps the package file list%2C per-file SHA-256 and numeric metrics stable,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ fingerprint packages/packager/tests/corpus.test.ts:38:24%0A ❯ packages/packager/tests/corpus.test.ts:68:27%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/packager/tests/corpus.test.ts > golden corpus%3A wide-54 > keeps the package file list%2C per-file SHA-256 and numeric metrics stable,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ fingerprint packages/packager/tests/corpus.test.ts:38:24%0A ❯ packages/packager/tests/corpus.test.ts:68:27%0A%0A
+rc2=1

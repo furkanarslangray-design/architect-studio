@@ -221,4 +221,7 @@ export const tr: Record<MessageKey, string> = {
   "docs.packet.acceptance": "Kabul kriterleri",
   "docs.packet.verify": "Çalıştır: `{command}`",
   "docs.packet.rules": "Kurallar",
+  "docs.packet.role": ["Rol", "Kıdemli bir TypeScript mimarısın. Bu mimari dilimini çalışan koda çevirirsin."],
+  "docs.packet.roleLine": ["Çıktı biçimi", "Dosyalar listesindeki her dosya için, o sırayla tek bir kod bloğu döndür."],
+  "docs.packet.output": ["Yalnızca kod ve dosya yolu: açıklama, yer tutucu veya değişmeyen dosya yok.", "Yapma", "Context'te listelenmeyen bağımlılık ekleme.", "Sırları veya anahtarları koda gömme; ortam değişkeninden oku.", "Testleri silme, atlama veya zayıflatma; doğrulama komutunu değiştirme.", "Bu pakette olmayan dosya, güzergah veya alan uydurma.", "Örnek"],
 };

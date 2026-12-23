@@ -1,0 +1,12 @@
+patched packages/core/src/task-packet.ts
+localized packages/core/src/i18n/locales/en.ts
+localized packages/core/src/i18n/locales/tr.ts
+localized packages/core/src/i18n/locales/de.ts
+localized packages/core/src/i18n/locales/es.ts
+localized packages/core/src/i18n/locales/fr.ts
+localized packages/core/src/i18n/locales/pt.ts
+localized packages/core/src/i18n/locales/ja.ts
+localized packages/core/src/i18n/locales/zh.ts
+patched packages/core/tests/task-packet.test.ts
+tests extended
+rc1=0

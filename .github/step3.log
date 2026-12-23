@@ -1,0 +1,193 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/runner/work/architect-studio/architect-studio[39m
+
+ [31m❯[39m packages/reverse/tests/clone.test.ts [2m([22m[2m10 tests[22m[2m | [22m[31m8 failed[39m[2m)[22m[32m 36[2mms[22m[39m
+   [31m❯[39m cloneProject [2m(10)[22m
+[31m     [31m×[31m keeps existing files, writes the rest, and matches the golden output[39m[32m 15[2mms[22m[39m
+[31m     [31m×[31m writes nothing in a dry run but reports the same plan[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m overwrites an existing file only when force is set[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m is idempotent: a second clone finds every generated file unchanged[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m produces the same digest for identical trees and identical state[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m changes the digest when the existing tree differs[39m[32m 1[2mms[22m[39m
+     [32m✓[39m rejects traversal and absolute paths[32m 2[2mms[22m[39m
+[31m     [31m×[31m refuses to write through a symlink that leaves the project[39m[32m 7[2mms[22m[39m
+[31m     [31m×[31m refuses a symlinked target even when force is set[39m[32m 2[2mms[22m[39m
+     [32m✓[39m rejects a missing root and an invalid architecture with stable codes[32m 1[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 8 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m packages/reverse/tests/clone.test.ts[2m > [22mcloneProject[2m > [22mkeeps existing files, writes the rest, and matches the golden output
+[31m[1mTypeError[22m: template.replace is not a function[39m
+[36m [2m❯[22m t packages/core/src/i18n/index.ts:[2m68:19[22m[39m
+    [90m 66|[39m     (uiCatalogs[[33mDEFAULT_LOCALE[39m] [35mas[39m [33mRecord[39m[33m<[39mstring[33m,[39m string[33m>[39m)[key] [33m??[39m
+    [90m 67|[39m     key[33m;[39m
+    [90m 68|[39m   [35mreturn[39m template[33m.[39m[34mreplace[39m([36m/\{(\w+)\}/g[39m[33m,[39m (_match[33m,[39m name[33m:[39m string) [33m=>[39m {
+    [90m   |[39m                   [31m^[39m
+    [90m 69|[39m     [35mconst[39m value [33m=[39m vars[name][33m;[39m
+    [90m 70|[39m     [35mreturn[39m value [33m===[39m undefined [33m?[39m [32m`{[39m[36m${[39mname[36m}[39m[32m}`[39m [33m:[39m [33mString[39m(value)[33m;[39m
+[90m [2m❯[22m renderTaskMarkdown packages/core/src/task-packet.ts:[2m181:11[22m[39m
+[90m [2m❯[22m packages/core/src/task-packet.ts:[2m134:40[22m[39m
+[90m [2m❯[22m buildTaskPackets packages/core/src/task-packet.ts:[2m89:39[22m[39m
+[90m [2m❯[22m buildPackage packages/packager/src/build-package.ts:[2m55:19[22m[39m
+[90m [2m❯[22m cloneProject packages/reverse/src/clone.ts:[2m314:23[22m[39m
+[90m [2m❯[22m packages/reverse/tests/clone.test.ts:[2m68:26[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m packages/reverse/tests/clone.test.ts[2m > [22mcloneProject[2m > [22mwrites nothing in a dry run but reports the same plan
+[31m[1mTypeError[22m: template.replace is not a function[39m
+[36m [2m❯[22m t packages/core/src/i18n/index.ts:[2m68:19[22m[39m
+    [90m 66|[39m     (uiCatalogs[[33mDEFAULT_LOCALE[39m] [35mas[39m [33mRecord[39m[33m<[39mstring[33m,[39m string[33m>[39m)[key] [33m??[39m
+    [90m 67|[39m     key[33m;[39m
+    [90m 68|[39m   [35mreturn[39m template[33m.[39m[34mreplace[39m([36m/\{(\w+)\}/g[39m[33m,[39m (_match[33m,[39m name[33m:[39m string) [33m=>[39m {
+    [90m   |[39m                   [31m^[39m
+    [90m 69|[39m     [35mconst[39m value [33m=[39m vars[name][33m;[39m
+    [90m 70|[39m     [35mreturn[39m value [33m===[39m undefined [33m?[39m [32m`{[39m[36m${[39mname[36m}[39m[32m}`[39m [33m:[39m [33mString[39m(value)[33m;[39m
+[90m [2m❯[22m renderTaskMarkdown packages/core/src/task-packet.ts:[2m181:11[22m[39m
+[90m [2m❯[22m packages/core/src/task-packet.ts:[2m134:40[22m[39m
+[90m [2m❯[22m buildTaskPackets packages/core/src/task-packet.ts:[2m89:39[22m[39m
+[90m [2m❯[22m buildPackage packages/packager/src/build-package.ts:[2m55:19[22m[39m
+[90m [2m❯[22m cloneProject packages/reverse/src/clone.ts:[2m314:23[22m[39m
+[90m [2m❯[22m packages/reverse/tests/clone.test.ts:[2m104:27[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m packages/reverse/tests/clone.test.ts[2m > [22mcloneProject[2m > [22moverwrites an existing file only when force is set
+[31m[1mTypeError[22m: template.replace is not a function[39m
+[36m [2m❯[22m t packages/core/src/i18n/index.ts:[2m68:19[22m[39m
+    [90m 66|[39m     (uiCatalogs[[33mDEFAULT_LOCALE[39m] [35mas[39m [33mRecord[39m[33m<[39mstring[33m,[39m string[33m>[39m)[key] [33m??[39m
+    [90m 67|[39m     key[33m;[39m
+    [90m 68|[39m   [35mreturn[39m template[33m.[39m[34mreplace[39m([36m/\{(\w+)\}/g[39m[33m,[39m (_match[33m,[39m name[33m:[39m string) [33m=>[39m {
+    [90m   |[39m                   [31m^[39m
+    [90m 69|[39m     [35mconst[39m value [33m=[39m vars[name][33m;[39m
+    [90m 70|[39m     [35mreturn[39m value [33m===[39m undefined [33m?[39m [32m`{[39m[36m${[39mname[36m}[39m[32m}`[39m [33m:[39m [33mString[39m(value)[33m;[39m
+[90m [2m❯[22m renderTaskMarkdown packages/core/src/task-packet.ts:[2m181:11[22m[39m
+[90m [2m❯[22m packages/core/src/task-packet.ts:[2m134:40[22m[39m
+[90m [2m❯[22m buildTaskPackets packages/core/src/task-packet.ts:[2m89:39[22m[39m
+[90m [2m❯[22m buildPackage packages/packager/src/build-package.ts:[2m55:19[22m[39m
+[90m [2m❯[22m cloneProject packages/reverse/src/clone.ts:[2m314:23[22m[39m
+[90m [2m❯[22m packages/reverse/tests/clone.test.ts:[2m117:26[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m packages/reverse/tests/clone.test.ts[2m > [22mcloneProject[2m > [22mis idempotent: a second clone finds every generated file unchanged
+[31m[1mTypeError[22m: template.replace is not a function[39m
+[36m [2m❯[22m t packages/core/src/i18n/index.ts:[2m68:19[22m[39m
+    [90m 66|[39m     (uiCatalogs[[33mDEFAULT_LOCALE[39m] [35mas[39m [33mRecord[39m[33m<[39mstring[33m,[39m string[33m>[39m)[key] [33m??[39m
+    [90m 67|[39m     key[33m;[39m
+    [90m 68|[39m   [35mreturn[39m template[33m.[39m[34mreplace[39m([36m/\{(\w+)\}/g[39m[33m,[39m (_match[33m,[39m name[33m:[39m string) [33m=>[39m {
+    [90m   |[39m                   [31m^[39m
+    [90m 69|[39m     [35mconst[39m value [33m=[39m vars[name][33m;[39m
+    [90m 70|[39m     [35mreturn[39m value [33m===[39m undefined [33m?[39m [32m`{[39m[36m${[39mname[36m}[39m[32m}`[39m [33m:[39m [33mString[39m(value)[33m;[39m
+[90m [2m❯[22m renderTaskMarkdown packages/core/src/task-packet.ts:[2m181:11[22m[39m
+[90m [2m❯[22m packages/core/src/task-packet.ts:[2m134:40[22m[39m
+[90m [2m❯[22m buildTaskPackets packages/core/src/task-packet.ts:[2m89:39[22m[39m
+[90m [2m❯[22m buildPackage packages/packager/src/build-package.ts:[2m55:19[22m[39m
+[90m [2m❯[22m cloneProject packages/reverse/src/clone.ts:[2m314:23[22m[39m
+[90m [2m❯[22m packages/reverse/tests/clone.test.ts:[2m127:11[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m packages/reverse/tests/clone.test.ts[2m > [22mcloneProject[2m > [22mproduces the same digest for identical trees and identical state
+[31m[1mTypeError[22m: template.replace is not a function[39m
+[36m [2m❯[22m t packages/core/src/i18n/index.ts:[2m68:19[22m[39m
+    [90m 66|[39m     (uiCatalogs[[33mDEFAULT_LOCALE[39m] [35mas[39m [33mRecord[39m[33m<[39mstring[33m,[39m string[33m>[39m)[key] [33m??[39m
+    [90m 67|[39m     key[33m;[39m
+    [90m 68|[39m   [35mreturn[39m template[33m.[39m[34mreplace[39m([36m/\{(\w+)\}/g[39m[33m,[39m (_match[33m,[39m name[33m:[39m string) [33m=>[39m {
+    [90m   |[39m                   [31m^[39m
+    [90m 69|[39m     [35mconst[39m value [33m=[39m vars[name][33m;[39m
+    [90m 70|[39m     [35mreturn[39m value [33m===[39m undefined [33m?[39m [32m`{[39m[36m${[39mname[36m}[39m[32m}`[39m [33m:[39m [33mString[39m(value)[33m;[39m
+[90m [2m❯[22m renderTaskMarkdown packages/core/src/task-packet.ts:[2m181:11[22m[39m
+[90m [2m❯[22m packages/core/src/task-packet.ts:[2m134:40[22m[39m
+[90m [2m❯[22m buildTaskPackets packages/core/src/task-packet.ts:[2m89:39[22m[39m
+[90m [2m❯[22m buildPackage packages/packager/src/build-package.ts:[2m55:19[22m[39m
+[90m [2m❯[22m cloneProject packages/reverse/src/clone.ts:[2m314:23[22m[39m
+[90m [2m❯[22m packages/reverse/tests/clone.test.ts:[2m139:25[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m packages/reverse/tests/clone.test.ts[2m > [22mcloneProject[2m > [22mchanges the digest when the existing tree differs
+[31m[1mTypeError[22m: template.replace is not a function[39m
+[36m [2m❯[22m t packages/core/src/i18n/index.ts:[2m68:19[22m[39m
+    [90m 66|[39m     (uiCatalogs[[33mDEFAULT_LOCALE[39m] [35mas[39m [33mRecord[39m[33m<[39mstring[33m,[39m string[33m>[39m)[key] [33m??[39m
+    [90m 67|[39m     key[33m;[39m
+    [90m 68|[39m   [35mreturn[39m template[33m.[39m[34mreplace[39m([36m/\{(\w+)\}/g[39m[33m,[39m (_match[33m,[39m name[33m:[39m string) [33m=>[39m {
+    [90m   |[39m                   [31m^[39m
+    [90m 69|[39m     [35mconst[39m value [33m=[39m vars[name][33m;[39m
+    [90m 70|[39m     [35mreturn[39m value [33m===[39m undefined [33m?[39m [32m`{[39m[36m${[39mname[36m}[39m[32m}`[39m [33m:[39m [33mString[39m(value)[33m;[39m
+[90m [2m❯[22m renderTaskMarkdown packages/core/src/task-packet.ts:[2m181:11[22m[39m
+[90m [2m❯[22m packages/core/src/task-packet.ts:[2m134:40[22m[39m
+[90m [2m❯[22m buildTaskPackets packages/core/src/task-packet.ts:[2m89:39[22m[39m
+[90m [2m❯[22m buildPackage packages/packager/src/build-package.ts:[2m55:19[22m[39m
+[90m [2m❯[22m cloneProject packages/reverse/src/clone.ts:[2m314:23[22m[39m
+[90m [2m❯[22m packages/reverse/tests/clone.test.ts:[2m150:25[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m packages/reverse/tests/clone.test.ts[2m > [22mcloneProject[2m > [22mrefuses to write through a symlink that leaves the project
+[31m[1mAssertionError[22m: expected TypeError: template.replace is not a func… to match object { code: 'symlink_rejected' }[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- {[39m
+[32m-   "code": "symlink_rejected",[39m
+[31m+ TypeError {[39m
+[31m+   "message": "template.replace is not a function",[39m
+[2m  }[22m
+
+[36m [2m❯[22m packages/reverse/tests/clone.test.ts:[2m176:47[22m[39m
+    [90m174|[39m     [34msymlinkSync[39m(outside[33m,[39m [34mjoin[39m(root[33m,[39m [32m"tasks"[39m))[33m;[39m
+    [90m175|[39m
+    [90m176|[39m     await expect(cloneProject({ root, state })).rejects.toMatchObject(…
+    [90m   |[39m                                               [31m^[39m
+    [90m177|[39m     [34mexpect[39m([34mreaddirSync[39m(outside))[33m.[39m[34mtoEqual[39m([])[33m;[39m
+    [90m178|[39m     [34mexpect[39m([34mexistsSync[39m([34mjoin[39m(root[33m,[39m [32m"openapi.yaml"[39m)))[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m packages/reverse/tests/clone.test.ts[2m > [22mcloneProject[2m > [22mrefuses a symlinked target even when force is set
+[31m[1mAssertionError[22m: expected TypeError: template.replace is not a func… to match object { code: 'symlink_rejected' }[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- {[39m
+[32m-   "code": "symlink_rejected",[39m
+[31m+ TypeError {[39m
+[31m+   "message": "template.replace is not a function",[39m
+[2m  }[22m
+
+[36m [2m❯[22m packages/reverse/tests/clone.test.ts:[2m188:60[22m[39m
+    [90m186|[39m     [34msymlinkSync[39m(outsideFile[33m,[39m [34mjoin[39m(root[33m,[39m [32m"ARCHITECTURE.md"[39m))[33m;[39m
+    [90m187|[39m
+    [90m188|[39m     await expect(cloneProject({ root, state, force: true })).rejects.t…
+    [90m   |[39m                                                            [31m^[39m
+    [90m189|[39m     expect(readFileSync(outsideFile, "utf8")).toBe("must not be overwr…
+    [90m190|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m8 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (10)[39m
+[2m   Start at [22m 00:01:48
+[2m   Duration [22m 516ms[2m (import 66%, transform 24%, tests 9%, worker 1%)[22m
+
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/reverse/tests/clone.test.ts > cloneProject > keeps existing files%2C writes the rest%2C and matches the golden output,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ cloneProject packages/reverse/src/clone.ts:314:23%0A ❯ packages/reverse/tests/clone.test.ts:68:26%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/reverse/tests/clone.test.ts > cloneProject > writes nothing in a dry run but reports the same plan,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ cloneProject packages/reverse/src/clone.ts:314:23%0A ❯ packages/reverse/tests/clone.test.ts:104:27%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/reverse/tests/clone.test.ts > cloneProject > overwrites an existing file only when force is set,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ cloneProject packages/reverse/src/clone.ts:314:23%0A ❯ packages/reverse/tests/clone.test.ts:117:26%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/reverse/tests/clone.test.ts > cloneProject > is idempotent%3A a second clone finds every generated file unchanged,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ cloneProject packages/reverse/src/clone.ts:314:23%0A ❯ packages/reverse/tests/clone.test.ts:127:11%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/reverse/tests/clone.test.ts > cloneProject > produces the same digest for identical trees and identical state,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ cloneProject packages/reverse/src/clone.ts:314:23%0A ❯ packages/reverse/tests/clone.test.ts:139:25%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/core/src/i18n/index.ts,title=packages/reverse/tests/clone.test.ts > cloneProject > changes the digest when the existing tree differs,line=68,column=19::TypeError: template.replace is not a function%0A ❯ t packages/core/src/i18n/index.ts:68:19%0A ❯ renderTaskMarkdown packages/core/src/task-packet.ts:181:11%0A ❯ packages/core/src/task-packet.ts:134:40%0A ❯ buildTaskPackets packages/core/src/task-packet.ts:89:39%0A ❯ buildPackage packages/packager/src/build-package.ts:55:19%0A ❯ cloneProject packages/reverse/src/clone.ts:314:23%0A ❯ packages/reverse/tests/clone.test.ts:150:25%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/reverse/tests/clone.test.ts,title=packages/reverse/tests/clone.test.ts > cloneProject > refuses to write through a symlink that leaves the project,line=176,column=47::AssertionError: expected TypeError: template.replace is not a func… to match object { code: 'symlink_rejected' }%0A%0A- Expected%0A+ Received%0A%0A- {%0A-   "code": "symlink_rejected",%0A+ TypeError {%0A+   "message": "template.replace is not a function",%0A  }%0A%0A ❯ packages/reverse/tests/clone.test.ts:176:47%0A%0A
+
+::error file=/home/runner/work/architect-studio/architect-studio/packages/reverse/tests/clone.test.ts,title=packages/reverse/tests/clone.test.ts > cloneProject > refuses a symlinked target even when force is set,line=188,column=60::AssertionError: expected TypeError: template.replace is not a func… to match object { code: 'symlink_rejected' }%0A%0A- Expected%0A+ Received%0A%0A- {%0A-   "code": "symlink_rejected",%0A+ TypeError {%0A+   "message": "template.replace is not a function",%0A  }%0A%0A ❯ packages/reverse/tests/clone.test.ts:188:60%0A%0A
+rc3=1

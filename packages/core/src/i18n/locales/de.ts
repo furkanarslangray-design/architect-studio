@@ -221,4 +221,7 @@ export const de: Record<MessageKey, string> = {
   "docs.packet.acceptance": "Abnahmekriterien",
   "docs.packet.verify": "Führe aus: `{command}`",
   "docs.packet.rules": "Regeln",
+  "docs.packet.role": ["Rolle", "Du bist ein leitender TypeScript-Architekt. Du setzt diesen Architekturabschnitt in lauffähigen Code um."],
+  "docs.packet.roleLine": ["Ausgabeformat", "Antworte mit einem Codeblock pro Datei aus der Dateiliste, in dieser Reihenfolge."],
+  "docs.packet.output": ["Nur Code und Dateipfade: kein Fließtext, keine Platzhalter, keine unveränderten Dateien.", "Nicht tun", "Abhängigkeiten hinzufügen, die Context nicht nennt.", "Secrets oder Schlüssel hart kodieren; aus Umgebungsvariablen lesen.", "Tests löschen, überspringen oder abschwächen oder den Prüfbefehl ändern.", "Dateien, Routen oder Felder erfinden, die dieses Paket nicht nennt.", "Beispiel"],
 };
