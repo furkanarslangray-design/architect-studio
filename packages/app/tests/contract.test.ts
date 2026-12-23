@@ -52,7 +52,6 @@ function reverseFixture(): string {
 }
 
 beforeAll(async () => {
-  // Ephemeral loopback port, so parallel test files never collide.
   server = createServer();
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
   const address = server.address() as AddressInfo;
@@ -64,7 +63,7 @@ afterAll(async () => {
   rmSync(fixtures, { recursive: true, force: true });
 });
 
-describe("GET contract", () => {
+describe("HTTP contract", () => {
   it("root redirects to the sign-in page; health, version, i18n, sandboxes and rea match their schemas", async () => {
     const root = await fetch(new URL("/", baseUrl), { redirect: "manual" });
     expect([root.status, root.headers.get("location")]).toEqual([302, "/giris"]);
