@@ -55,8 +55,7 @@ G2C03egVp4rTCy2lT+rbeNxT0+RpCXKb42xzb9vF1Njc7Gzx4ddPTo2nJ8VKOjQ3zX8gbK72V2nTwC8E
 C94mefh+HWu6s2bRNKwUKvMzDdXH9NZFvkXqFkiXNFlA9bsuQsN4d/+7pqrdY6r/gIzRvR8jYrTmySQMUqRZqeJPcuXSxOTU9Cnz5926L6c7oOOEZ/H7L7Or
 x2VIHAAA
 B64
-          gunzip -c /tmp/root.patch > /tmp/root.patch.txt
-          cp /tmp/root.patch.txt /tmp/root.patch
+          echo "a7e39ef8bc0745578f12f47553ae48faa474d94efb6892899c4882252ffcecc2  /tmp/root.patch" | sha256sum -c -
           git apply --index /tmp/root.patch
           git rm -q -f .github/workflows/night-root.yml
           git -c user.name="freebuff-agent" -c user.email="agent@users.noreply.github.com" commit --amend -m "fix(server): send the bare browser host to /giris"
