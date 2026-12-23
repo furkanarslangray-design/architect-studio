@@ -1,4 +1,7 @@
+import { countTokens } from "gpt-tokenizer";
 import { describe, expect, it } from "vitest";
+import { LOCALES } from "../src/i18n";
+import { estimateTokens, percentile } from "../src/metrics";
 import type { ArchState } from "../src/state";
 import {
   buildTaskIndex,
@@ -113,6 +116,41 @@ describe("TaskPacketBuilder", () => {
     expect(indexMarkdown).toContain("pnpm install");
     expect(taskMarkdown).toContain("## Acceptance criteria");
     expect(taskMarkdown).toContain("Do not read the whole repository");
+  });
+
+  it("carries a role, an output format, a do-not list and a small example", () => {
+    const packet = buildTaskPackets(fixture())[0];
+    const markdown = renderTaskMarkdown(packet);
+
+    expect(markdown).toContain("## Role");
+    expect(markdown).toContain("senior TypeScript architect");
+    expect(markdown).toContain("## Output format");
+    expect(markdown).toContain("Only code and file paths");
+    expect(markdown).toContain("## Do not");
+    expect(markdown).toContain("Hard-code secrets or keys");
+    expect(markdown).toContain("## Example");
+
+    // The example shows the first requested file and a few lines, not a whole file.
+    const example = markdown.slice(markdown.indexOf("## Example"));
+    expect(example).toContain(packet.files[0]);
+    expect(example.trimEnd().split("\n").length).toBeLessThanOrEqual(10);
+  });
+
+  it("keeps the rendered prompt inside the token budget in every locale", () => {
+    for (const locale of LOCALES) {
+      const packets = buildTaskPackets(fixture(), { locale });
+      const promptTokens = packets.map((packet) => estimateTokens(renderTaskMarkdown(packet, { locale })));
+      expect(percentile(promptTokens, 95), `${locale} p95`).toBeLessThanOrEqual(1500);
+      expect(Math.max(...promptTokens), `${locale} max`).toBeLessThanOrEqual(2500);
+    }
+  });
+
+  it("counts prompt tokens with the real BPE tokenizer", () => {
+    const prompt = renderTaskMarkdown(buildTaskPackets(fixture())[0]);
+    // Not a characters/4 estimate: the same text through the tokenizer gives this count.
+    expect(estimateTokens(prompt)).toBe(countTokens(prompt));
+    const japanese = "アーキテクチャ";
+    expect(estimateTokens(japanese)).toBeGreaterThan(Math.ceil(japanese.length / 4));
   });
 });
 

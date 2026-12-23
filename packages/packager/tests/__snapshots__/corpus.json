@@ -27,11 +27,11 @@
       },
       {
         "path": "MANIFEST.md",
-        "sha256": "48292b83463ce2a7dd3b85600ab5537dda8616a840c7df179b12ccd2dbba41ba"
+        "sha256": "94b452bf3a926d2392c7f5f045ce59e3d19f3c1c3737ddcc41587acd7da040c6"
       },
       {
         "path": "TASKS.md",
-        "sha256": "8f0553deeb837e06b1fa2b969d06687654867a6a15e51e8e35620bd4b0f4fb3d"
+        "sha256": "40ec4c890c5f5b717936e99f43e5f512cfd87e602bcb6f10151994885cae558b"
       },
       {
         "path": "WHITEPAPER.md",
@@ -71,7 +71,7 @@
       },
       {
         "path": "metrics.json",
-        "sha256": "b437e77ab80562f39eba2aeb4b6a1809c7b3264217bac76149f7644c52a1e552"
+        "sha256": "bb07c4d3174d6cfe65df70e47e656d93e3d2a2a5ed460d498c7847e8117a0e00"
       },
       {
         "path": "openapi.yaml",
@@ -83,31 +83,31 @@
       },
       {
         "path": "tasks/T-001.md",
-        "sha256": "1771be1c8abe2edcf137fe55d3249736ef68106d9c593e4ab7f89ca94f747342"
+        "sha256": "7e197a4a21ff06f61f555ab775019d4b2de5f0271cdcb9ca07052c4c890bb777"
       },
       {
         "path": "tasks/T-002.md",
-        "sha256": "b369399cf4a43377e2595883a4d095af42b0b15284a80c9db4efa19ca2988f4b"
+        "sha256": "176a82f1a893530de1076a66fc22d35671beabfc8232b2ff012fb43528a46c78"
       },
       {
         "path": "tasks/T-003.md",
-        "sha256": "89a67f3581f7c8c210b36c0daa3eabf40e13964fb5800d6b84dcb6f8daf11dbc"
+        "sha256": "0d5d4636d6488ef5e963e3d7a5c0b13ee17162e223f8270c7b74643fe268598c"
       }
     ],
     "metrics": [
       {
         "name": "packet_prompt_tokens_p95",
-        "value": 265,
+        "value": 407,
         "pass": true
       },
       {
         "name": "packet_prompt_tokens_max",
-        "value": 265,
+        "value": 407,
         "pass": true
       },
       {
         "name": "context_slice_ratio",
-        "value": 0.01,
+        "value": 0.009,
         "pass": true
       },
       {
@@ -177,7 +177,7 @@
       },
       {
         "name": "package_size_kb",
-        "value": 12.011,
+        "value": 12.939,
         "pass": true
       },
       {
@@ -215,11 +215,11 @@
       },
       {
         "path": "MANIFEST.md",
-        "sha256": "f7ceabc0593cf56d9fa8125d33d8fd90a1c62dadc3b0feb7c73ecb8e1925b59f"
+        "sha256": "d7419c73c6dbd2b6221ffab8c06d00f209e2984922df4b4f97357543da6c78e2"
       },
       {
         "path": "TASKS.md",
-        "sha256": "6436f4d720640350425210cf47e9572ec509a9e5eeec000d5558549f77e55a8f"
+        "sha256": "3794c8283a20787158d6ca2785651df76f49f761694bc71a799c118c89c58a06"
       },
       {
         "path": "WHITEPAPER.md",
@@ -239,7 +239,7 @@
       },
       {
         "path": "metrics.json",
-        "sha256": "710c24012e510e1f34e5a5fb5848b9d7d59e73d7b7b9ea670a0e33c57e6e2250"
+        "sha256": "d3fdb465e7230bd599cd499c0fcb1ad7419fb8dac44893f9410de8f86220eceb"
       },
       {
         "path": "openapi.yaml",
@@ -251,43 +251,43 @@
       },
       {
         "path": "tasks/T-001.md",
-        "sha256": "d006e0d96fdaebb5f2b865118804eb00569472051ea19581f95e037c632e74af"
+        "sha256": "dee3633fae322336e3cee1483f4912e538b8e357715cf2e03c87948d82b290d9"
       },
       {
         "path": "tasks/T-002.md",
-        "sha256": "fad34997d39f1ca813b182443408d8beb13700b89d60732308c0f35644e2e12f"
+        "sha256": "f2b510f5bb7a18de556a5859dd893fdd9596aa740ffe58449906dec1f9cba1ad"
       },
       {
         "path": "tasks/T-003.md",
-        "sha256": "d2aa31bbf94c9914382b7e2e8a6108db5dcf0c8b0bf2512e5b0486ba02711428"
+        "sha256": "97332a0e895368ab2f6335b9d24ca11bd7387ad927d27e57d654d87cf906c3b6"
       },
       {
         "path": "tasks/T-004.md",
-        "sha256": "13a1847cad1da43cbc75a8f1df014c809f4c344d9987ebb55b4bee0c9e1240cc"
+        "sha256": "9039bf803dc10bd026b2eac553533f5b91f13842ebe876cd58e492ead3767ea6"
       },
       {
         "path": "tasks/T-005.md",
-        "sha256": "7dc960dd551aec97ad1525c717d45126237c28d36817085110b30d9443f2c89b"
+        "sha256": "1b5f93b69c65730f6a9415e411c7e1424642dc33682fa59be4923d1afd5ca50c"
       },
       {
         "path": "tasks/T-006.md",
-        "sha256": "51852f28b48a0e32b65828666af3abca6421f812b64afec6bf0e4310fe116268"
+        "sha256": "d529baf4af5144c956f52324cdcd40c33056b3eab98d161092f1d1d476b9db1a"
       }
     ],
     "metrics": [
       {
         "name": "packet_prompt_tokens_p95",
-        "value": 309,
+        "value": 449,
         "pass": true
       },
       {
         "name": "packet_prompt_tokens_max",
-        "value": 309,
+        "value": 449,
         "pass": true
       },
       {
         "name": "context_slice_ratio",
-        "value": 0.009,
+        "value": 0.007,
         "pass": true
       },
       {
@@ -357,7 +357,7 @@
       },
       {
         "name": "package_size_kb",
-        "value": 12.625,
+        "value": 14.466,
         "pass": true
       },
       {
@@ -395,11 +395,11 @@
       },
       {
         "path": "MANIFEST.md",
-        "sha256": "fb48620f4ff4cc6ce9da92bbe7b135c26dd6de321f3ad037269aa0f2936b55c5"
+        "sha256": "bb6e871ea9a8ec68e4252100f86aa7d3354fe02632eb067d7ec156d1fd811b44"
       },
       {
         "path": "TASKS.md",
-        "sha256": "4d866f8e5d5fa8744ec8b377e90dfd2d8b44d6aa8dd37b4ddd0e31f21ab0e2aa"
+        "sha256": "02b1af94ab5e0f367f41d49f2de3f4a83b91c8ac9832ce7a458b5aeea0232cb6"
       },
       {
         "path": "WHITEPAPER.md",
@@ -415,7 +415,7 @@
       },
       {
         "path": "metrics.json",
-        "sha256": "36ff6fdb9bb25c16e70095078b0d50044695919f11667ae3c724be8c764e26f4"
+        "sha256": "c47bec0359a731aac7cc986238398b267a571bcd5918eb4ad6568b516714d2db"
       },
       {
         "path": "openapi.yaml",
@@ -427,27 +427,27 @@
       },
       {
         "path": "tasks/T-001.md",
-        "sha256": "1a47e141a2afb452e8d2acb7d0b6c085b3f62d2d663897e0ec57d416a632b465"
+        "sha256": "c68ba19cadc6d563e0ccf41626ff114fa60539c28ed34dc1fe4a7c25a41f6789"
       },
       {
         "path": "tasks/T-002.md",
-        "sha256": "19c8a7f3a956ac4a6299f7aeacd4fb6d60c6f78b837cbc046063230f68cfb3e1"
+        "sha256": "23bfbdf629526ea09831a550312e517a90b0073f3fe7c3f3076aa71250fbd34d"
       }
     ],
     "metrics": [
       {
         "name": "packet_prompt_tokens_p95",
-        "value": 227,
+        "value": 367,
         "pass": true
       },
       {
         "name": "packet_prompt_tokens_max",
-        "value": 227,
+        "value": 367,
         "pass": true
       },
       {
         "name": "context_slice_ratio",
-        "value": 0.012,
+        "value": 0.01,
         "pass": true
       },
       {
@@ -517,7 +517,7 @@
       },
       {
         "name": "package_size_kb",
-        "value": 8.873,
+        "value": 9.49,
         "pass": true
       },
       {
@@ -555,11 +555,11 @@
       },
       {
         "path": "MANIFEST.md",
-        "sha256": "f16c790696d12d98cc573398901319fe2d1078a65699da9f69747539bd846235"
+        "sha256": "88d7af562017f4fd9066aad3942a8c7b0aca3ce28c7ebd025c844478a6c2cb5e"
       },
       {
         "path": "TASKS.md",
-        "sha256": "32010c14e79685755af6900e48f5ff749ee80e87832dcb4a95488f3560e48754"
+        "sha256": "9d2b1030799738ccba2c0f19862892c2d8078477c491105bb7753b80ef0b4bf3"
       },
       {
         "path": "WHITEPAPER.md",
@@ -579,7 +579,7 @@
       },
       {
         "path": "metrics.json",
-        "sha256": "fcd9ea77e637f7669d143e7afd660ba273ba427d84bc5d292efe60197f1407f7"
+        "sha256": "f5e769400e24523398919144cd1eb841b8a95a2450b984ba4d63cd0104bd0e16"
       },
       {
         "path": "openapi.yaml",
@@ -591,35 +591,35 @@
       },
       {
         "path": "tasks/T-001.md",
-        "sha256": "2e86e267763d4c560bb6a58ff1fcf131b1db23005b04bc1b447f91a261cef558"
+        "sha256": "cda1f09497f52cb20144405ea1f702c936ae721bbfbe139672e56188f8a577ef"
       },
       {
         "path": "tasks/T-002.md",
-        "sha256": "09dcfb2920138d0a64421d74cd149a43765f4f88333d390a32febab81fa86634"
+        "sha256": "ae7c727417d7d841f5aff6fb5589816c48f47de2fcd7e53b90f42b613699fad6"
       },
       {
         "path": "tasks/T-003.md",
-        "sha256": "3a1d1ef72dd265c3678734440efba5d7eba15456df96171ae9f4ea060bbf1b95"
+        "sha256": "010922acce4310d34a216c34f54e799a072861fa8de253d4f2c497bc5fccb11e"
       },
       {
         "path": "tasks/T-004.md",
-        "sha256": "58859e9b8e54c5b6277c57d7564d95c6f70a34dbf6ef99332a04579a89ec6825"
+        "sha256": "25e1d016d9c3f7e39d24dc1c26e7b43de5223abf584b8691cbca13a7e5022999"
       }
     ],
     "metrics": [
       {
         "name": "packet_prompt_tokens_p95",
-        "value": 474,
+        "value": 615,
         "pass": true
       },
       {
         "name": "packet_prompt_tokens_max",
-        "value": 474,
+        "value": 615,
         "pass": true
       },
       {
         "name": "context_slice_ratio",
-        "value": 0.018,
+        "value": 0.016,
         "pass": true
       },
       {
@@ -689,7 +689,7 @@
       },
       {
         "name": "package_size_kb",
-        "value": 11.768,
+        "value": 12.997,
         "pass": true
       },
       {
@@ -727,11 +727,11 @@
       },
       {
         "path": "MANIFEST.md",
-        "sha256": "9bcf6af1def683feef199fd1bbec69c588537e2d60dec06d72049df4037cbf2b"
+        "sha256": "9877dba96cbfdd129b22794e03174361c4e183455a9b5f242c450ba19922a111"
       },
       {
         "path": "TASKS.md",
-        "sha256": "77da1623e41a24b49e08f91e80e72d41df21ac58090089767b04671dfc2e075f"
+        "sha256": "d43b30029ee560a2dbfda17970c197b1b7d02918f240219189859d4db1932bab"
       },
       {
         "path": "WHITEPAPER.md",
@@ -747,7 +747,7 @@
       },
       {
         "path": "metrics.json",
-        "sha256": "60c038130990c23b79553b89461f6f2e0c894ddaf1f41c4580eff73f3ae55011"
+        "sha256": "edf251efef0eec5a0de32f7aa9d6dbfcfa8a21fbfcc3d38e6f5757a7108c2262"
       },
       {
         "path": "openapi.yaml",
@@ -759,27 +759,27 @@
       },
       {
         "path": "tasks/T-001.md",
-        "sha256": "37fd52a0e85101d91e66c94d048b0deb0167c29975df2f7c72379bf4f12647e2"
+        "sha256": "879d917aa7b28ab490fc799aa6d5379c5ebde7919b8550c0a1668c35cf8e764d"
       },
       {
         "path": "tasks/T-002.md",
-        "sha256": "2e1c94418f725e7f7ff8538ead8af2cfef6f6e2ea198740851466ce82ece400f"
+        "sha256": "fa03dbcfe249e627d2e896c76fc286cb94cf6cf8238756c12e5082015186fbe6"
       }
     ],
     "metrics": [
       {
         "name": "packet_prompt_tokens_p95",
-        "value": 307,
+        "value": 448,
         "pass": true
       },
       {
         "name": "packet_prompt_tokens_max",
-        "value": 307,
+        "value": 448,
         "pass": true
       },
       {
         "name": "context_slice_ratio",
-        "value": 0.023,
+        "value": 0.02,
         "pass": true
       },
       {
@@ -849,7 +849,7 @@
       },
       {
         "name": "package_size_kb",
-        "value": 9.045,
+        "value": 9.663,
         "pass": true
       },
       {
@@ -887,11 +887,11 @@
       },
       {
         "path": "MANIFEST.md",
-        "sha256": "26799baf3ffd6d94e3edf0235e0e3cbd65d75236de205d1c46bb1c32da9832c5"
+        "sha256": "a61eea4416372086b9d9ca45c2d665bb1be02754d5ec70b4bd97682215fa7642"
       },
       {
         "path": "TASKS.md",
-        "sha256": "96d77ccb971a2444e7b839b5dbce544c29b7968a2756c5f563bc436e755aad30"
+        "sha256": "50e7d5e725d8e7b9ffd9473481551b187a78187a9aed465a111b9e0c72192bc4"
       },
       {
         "path": "WHITEPAPER.md",
@@ -911,7 +911,7 @@
       },
       {
         "path": "metrics.json",
-        "sha256": "e009f87971bc7c5f18aa5233ec910dd00fe835b7620c3da5a0be73ab1d78d93c"
+        "sha256": "01b8ab4f23f3546c42a9e01429d626c627a856ae2b19267e84b7bd0cbf7a98bd"
       },
       {
         "path": "openapi.yaml",
@@ -923,35 +923,35 @@
       },
       {
         "path": "tasks/T-001.md",
-        "sha256": "d383dbbd6a3e267fbc81324a5c813d8939b60d58070b22d76a3a56b7a585c5fc"
+        "sha256": "95efc52d78e75271d96e299d24e501154101f88cac9f4a5c65f5d0f659b25bb3"
       },
       {
         "path": "tasks/T-002.md",
-        "sha256": "41e3c40b55badc04f1d786f846051ed68c65608e27956a37b2285fd5da2e030b"
+        "sha256": "a08f8dbf7bf99dacbe8f223379dfa1374cc53cc31e3299978bde4590161f84d7"
       },
       {
         "path": "tasks/T-003.md",
-        "sha256": "1014ebbf7dff9e70a0da2759015944e69723cef172fc29209867be0ebde64752"
+        "sha256": "2db06e11fed42169e0003d2f2ed72eefd08ae33c39f42c1f834d66f5d0f948e7"
       },
       {
         "path": "tasks/T-004.md",
-        "sha256": "4bda7f144bb934f04ad435eaf3df6fb749e72c5425635b9769e4e692cb4a20f8"
+        "sha256": "5de3ccdff86b175f143563146248dcdf10592168715fbb5c1f86aecd8991dcd9"
       }
     ],
     "metrics": [
       {
         "name": "packet_prompt_tokens_p95",
-        "value": 361,
+        "value": 500,
         "pass": true
       },
       {
         "name": "packet_prompt_tokens_max",
-        "value": 361,
+        "value": 500,
         "pass": true
       },
       {
         "name": "context_slice_ratio",
-        "value": 0.015,
+        "value": 0.013,
         "pass": true
       },
       {
@@ -1021,7 +1021,7 @@
       },
       {
         "name": "package_size_kb",
-        "value": 11.8,
+        "value": 13.036,
         "pass": true
       },
       {
@@ -1059,11 +1059,11 @@
       },
       {
         "path": "MANIFEST.md",
-        "sha256": "5a29b8a7a817715ae605920d3c9372a29a79d24b1ee6e19c11a86c9eb66683c1"
+        "sha256": "8c7efcc9b97e4568da0fb365693d6617b25e453e1a646d661ad6eec171a178c9"
       },
       {
         "path": "TASKS.md",
-        "sha256": "645984dfa33043263efdf8c4628b40e2701f96cfd058ee981aed43ffbc8f3670"
+        "sha256": "90caa42400d51a60bf96601a3dc94b359a1894e9dc2bee9c6d8248c235b2f00b"
       },
       {
         "path": "WHITEPAPER.md",
@@ -1083,7 +1083,7 @@
       },
       {
         "path": "metrics.json",
-        "sha256": "8f47d91c5a5e5f142cd395c2969966ee78656b49f119269b261d16948fba9e35"
+        "sha256": "2de84478668eef55c4132da269d8ed2f60506c56f496642d917b8e0ddf492b5f"
       },
       {
         "path": "openapi.yaml",
@@ -1095,35 +1095,35 @@
       },
       {
         "path": "tasks/T-001.md",
-        "sha256": "f6ae4b1dc02de22f81af9bd8c0a4c2c0ce306f03a46fe5dd9dfb43dbe24e3255"
+        "sha256": "50d2940166c357b9db2124f09a0de7a457d823d121280b2469f6d013c7c30412"
       },
       {
         "path": "tasks/T-002.md",
-        "sha256": "35e5f9dc10f53fe4cb5a97687695c399af1642f7ebe857a6208695bde50f6cc0"
+        "sha256": "2436c8f378e99a0b635a884e65dbc9d12aa2647b3aeebc672d4a535d60435d66"
       },
       {
         "path": "tasks/T-003.md",
-        "sha256": "52737ccddfa3c6b6e54794f1951362ae3c5cd0289bb7a7024767fcf5771fa77d"
+        "sha256": "7ca8594aea9d0cb9fba2a3c80b4799bd0388110a6dc944912ae0e7f08ed16165"
       },
       {
         "path": "tasks/T-004.md",
-        "sha256": "ee76d88fef30cf28576e26423690468f2f703f85b99c06098d5c583e9f94328f"
+        "sha256": "06d21c972bb730342b6c807134c0f504619adb894f4039d4994574e2529b3dfc"
       }
     ],
     "metrics": [
       {
         "name": "packet_prompt_tokens_p95",
-        "value": 394,
+        "value": 537,
         "pass": true
       },
       {
         "name": "packet_prompt_tokens_max",
-        "value": 394,
+        "value": 537,
         "pass": true
       },
       {
         "name": "context_slice_ratio",
-        "value": 0.014,
+        "value": 0.012,
         "pass": true
       },
       {
@@ -1193,7 +1193,7 @@
       },
       {
         "name": "package_size_kb",
-        "value": 11.554,
+        "value": 12.787,
         "pass": true
       },
       {
@@ -1231,11 +1231,11 @@
       },
       {
         "path": "MANIFEST.md",
-        "sha256": "6f508c60980198d37c1aada65e55712d114e4eae2f433efbcd122361e1c8c463"
+        "sha256": "4bc0672bb5793f2d6d124252a621d24baa028631af1a2cfd9cfdc5b0296139ab"
       },
       {
         "path": "TASKS.md",
-        "sha256": "6d7608dc05c4ae622c25a817872d7f53971dd6c69c8fe815f23c6373b00a0158"
+        "sha256": "a1887fe5cb594244cc41afebbc213ebfdc97f5adc1ee1665b3b028ae02cd6b08"
       },
       {
         "path": "WHITEPAPER.md",
@@ -1255,7 +1255,7 @@
       },
       {
         "path": "metrics.json",
-        "sha256": "50bb497952ef4941e0c20aa2123c9001b69cf2e68e910243608118a33ffa5079"
+        "sha256": "e80fa1890040b7605ba5f11f6bfaa0420313bb13c195d08cbeaae715c4b63648"
       },
       {
         "path": "openapi.yaml",
@@ -1267,31 +1267,31 @@
       },
       {
         "path": "tasks/T-001.md",
-        "sha256": "2757bdd4da1614ec6506640b28732f52d03a78cee8dd08d2db6d84ceaa4c50da"
+        "sha256": "0e361037f2d73a1a0ea7a60fd919beb60e25fda60afa243f79ed1532feafe984"
       },
       {
         "path": "tasks/T-002.md",
-        "sha256": "0f7567721c7f5c388e5e15c35c6866d2a962ae90ce1e34e36a8be604dbf84c67"
+        "sha256": "bb0c84ae34d99544ade4f2b85d90ee0e21eb0d080c4cb839980799e2e4b52aae"
       },
       {
         "path": "tasks/T-003.md",
-        "sha256": "08e9ffb91ad7f611b67738b2a194adaa5061292da6a79faba93975bdc7f33fe0"
+        "sha256": "048713643e27f8332964f20c14e1962673c1beb98172a800b0034b0c9269f827"
       }
     ],
     "metrics": [
       {
         "name": "packet_prompt_tokens_p95",
-        "value": 320,
+        "value": 459,
         "pass": true
       },
       {
         "name": "packet_prompt_tokens_max",
-        "value": 320,
+        "value": 459,
         "pass": true
       },
       {
         "name": "context_slice_ratio",
-        "value": 0.017,
+        "value": 0.015,
         "pass": true
       },
       {
@@ -1361,7 +1361,7 @@
       },
       {
         "name": "package_size_kb",
-        "value": 10.513,
+        "value": 11.444,
         "pass": true
       },
       {
@@ -1399,11 +1399,11 @@
       },
       {
         "path": "MANIFEST.md",
-        "sha256": "6b4e575300abe278a7f0830aed0c626f955914de31229e7cb8243e12d88459ae"
+        "sha256": "f04b21ec960408507101ff735d20553580eb68ed2d44b519e5101b033ef58a8d"
       },
       {
         "path": "TASKS.md",
-        "sha256": "9e099a74e462d407f5ee189759dc812eddd32ce5a1af5e46891e8ef2f5e95a46"
+        "sha256": "ee32a4d6c6f6a0423eaf3ced18e23fafacdf1780fb2fab7fa2560c66090079cc"
       },
       {
         "path": "WHITEPAPER.md",
@@ -1423,7 +1423,7 @@
       },
       {
         "path": "metrics.json",
-        "sha256": "e1b79d4b8f96916de3f416b3e8657a3a18f5477dba2d1051ca6838cac46d9e89"
+        "sha256": "dc00fa6bb27c86908ebabfff1cfa379a7203fcfb389ceb634deeff96aa637797"
       },
       {
         "path": "openapi.yaml",
@@ -1435,35 +1435,35 @@
       },
       {
         "path": "tasks/T-001.md",
-        "sha256": "ecfa0f01f5a2ac8df9229fae1be634ace2ffa3b0c13ba414be7b00fd93061b53"
+        "sha256": "5a3bf8d835a4ba8c6b864b9a9a931ded14f487df7e149ec3b0ce1b5b73383cc2"
       },
       {
         "path": "tasks/T-002.md",
-        "sha256": "475746e7d62923a0d615d85ad7cadcbc25eafc28b66dce52f2d8c084d149caa5"
+        "sha256": "6a745913ea6a84c04d62622f0106490b0d89816efff78ef381fd7e5839db44c5"
       },
       {
         "path": "tasks/T-003.md",
-        "sha256": "5353327284d69c623b4180239e50f59313a570855e353f7959c5ebbb96caa8f3"
+        "sha256": "35fd2bda4b3e8c14ada6dba58f07647675beb644acaebe500e9640e3a672d4ac"
       },
       {
         "path": "tasks/T-004.md",
-        "sha256": "6b764b0eba9f792df7be1a7cb4fc94c8c9a2f704ec6acd1333c28aeba8ba0a0c"
+        "sha256": "3b1da0b3f28ce8b375e0daa1709127aa0c44466f919590001bb3de183f6a5177"
       }
     ],
     "metrics": [
       {
         "name": "packet_prompt_tokens_p95",
-        "value": 273,
+        "value": 413,
         "pass": true
       },
       {
         "name": "packet_prompt_tokens_max",
-        "value": 273,
+        "value": 413,
         "pass": true
       },
       {
         "name": "context_slice_ratio",
-        "value": 0.01,
+        "value": 0.009,
         "pass": true
       },
       {
@@ -1533,7 +1533,7 @@
       },
       {
         "name": "package_size_kb",
-        "value": 10.813,
+        "value": 12.039,
         "pass": true
       },
       {
@@ -1571,11 +1571,11 @@
       },
       {
         "path": "MANIFEST.md",
-        "sha256": "2295d3178a53947dd37b0e2373b6dc6f9b490219a0dc2b802d6b1556da251343"
+        "sha256": "22b65ebc137b52eb3f6bb8f8ff11c15cc743b1b379b0df25856a5baab822ab68"
       },
       {
         "path": "TASKS.md",
-        "sha256": "c21f692483f840817532c92ad986c0ebf1475a5047ade515a46963258f8024b0"
+        "sha256": "997dfed6c35ebe9c2ba628d2d5c4c54c7dfda7bc9a1d58c4f2534dde2c4b54ff"
       },
       {
         "path": "WHITEPAPER.md",
@@ -1591,7 +1591,7 @@
       },
       {
         "path": "metrics.json",
-        "sha256": "0c86347be59719925e5ec3f7084719f4123b6b942e39cdec21f0e7042023cca0"
+        "sha256": "b7cf5d9486b951bc2615f0b7e8b6e2eaa9a9abc221593c59e1ba980ec3e2801f"
       },
       {
         "path": "openapi.yaml",
@@ -1603,23 +1603,23 @@
       },
       {
         "path": "tasks/T-001.md",
-        "sha256": "fbaacda15ff2d4fdc9cb77ffdd22ba8dd57556437c31cd629120c4dc4e38f34c"
+        "sha256": "341a6a9fd6c5e46085d2e30cc65c2bfad23d4c0e0e07994dd52d40c3a420b7d3"
       }
     ],
     "metrics": [
       {
         "name": "packet_prompt_tokens_p95",
-        "value": 207,
+        "value": 348,
         "pass": true
       },
       {
         "name": "packet_prompt_tokens_max",
-        "value": 207,
+        "value": 348,
         "pass": true
       },
       {
         "name": "context_slice_ratio",
-        "value": 0.009,
+        "value": 0.008,
         "pass": true
       },
       {
@@ -1689,7 +1689,7 @@
       },
       {
         "name": "package_size_kb",
-        "value": 7.925,
+        "value": 8.226,
         "pass": true
       },
       {
@@ -1727,11 +1727,11 @@
       },
       {
         "path": "MANIFEST.md",
-        "sha256": "d28cab5eb551ac7bc78fc763d8e76289714811ceae2f49af527dfa1d1584a409"
+        "sha256": "ea2001ab671c284e63157c9af91290d61f23a8b455a9114bc3f5dbc8d352f98c"
       },
       {
         "path": "TASKS.md",
-        "sha256": "954352b8425f7545e68ce68c8d4b2dc7a50ba6967f56a96f724720833dfbf3d1"
+        "sha256": "984728345cface0ddffe92dcc296127abdcbae33a19472e60469d4e6b9377145"
       },
       {
         "path": "WHITEPAPER.md",
@@ -1751,7 +1751,7 @@
       },
       {
         "path": "metrics.json",
-        "sha256": "4560236d8edbeadf69d0bac1d0d52f81962c4c81289d28cf30c93354c8ad0e43"
+        "sha256": "9eeb171c035080a0d8675050e8ca45f0549b87c0c1d3764f965560e0db7a1c81"
       },
       {
         "path": "openapi.yaml",
@@ -1763,230 +1763,230 @@
       },
       {
         "path": "tasks/T-001.md",
-        "sha256": "060e5079c98af6b7fe705f74dc2f222232b825da98c8f0c6920545b918a6571a"
+        "sha256": "3470612829f4c39d2d71887430acfaedba2ada415069a207797cb2252359007a"
       },
       {
         "path": "tasks/T-002.md",
-        "sha256": "608ea6c4e69acfb0e55a3f061be6ede9f3d7ff2e357c481a9142248ea35193d2"
+        "sha256": "16fcc6ba8b71dbccb9f913ca4a15b05f6047dc7d15558dde4828534c14a95ab2"
       },
       {
         "path": "tasks/T-003.md",
-        "sha256": "2accf9871e4da53a2ce46186de5ccb75b4469a1ba80ecad081a58f68e194ea3c"
+        "sha256": "88e7fb06d1f1a4143c482dbe87a831881a95ea5999b25075c4dfa02d90454465"
       },
       {
         "path": "tasks/T-004.md",
-        "sha256": "d5380e1cea884b2e5ffe965fded392dd3c8ad3690643e2638f44c9651548426f"
+        "sha256": "a6e5d18183924bf623832b0c23684be09c5640fad357c43262cc67ddf2ad92b3"
       },
       {
         "path": "tasks/T-005.md",
-        "sha256": "07b5b67e324bc83ad0754ad265bd55200d5a104badfa4171ad6553677c61d2e8"
+        "sha256": "ec39ff1e95cf6f54eba06bd6e0678b587f0ff72402d23693e80c2e8d0ddc47f9"
       },
       {
         "path": "tasks/T-006.md",
-        "sha256": "ac37479ec7f9daa87cc4e86ef5bf728e2edc8df54bfe0125dc6586b7880ec581"
+        "sha256": "ad1ba7940b8073430ca205f8636c409f2eb4d9c17b138f077494b2e24e50ee80"
       },
       {
         "path": "tasks/T-007.md",
-        "sha256": "0e3644e3c325bdd003666a9c8b0fb3178e43760b66023a1e3611d0e81a83dac0"
+        "sha256": "9abffd1d809119d8f169cb3f8842bca1eb199294a97b7cabbd86a0714c6944ad"
       },
       {
         "path": "tasks/T-008.md",
-        "sha256": "65cb65dce674cd9b1cfd9cc50a27a557308d6f2f5a5a32f576f8b9e756a3a0e7"
+        "sha256": "d9c0f31b4140ef94a0979b487b078e23da189b8f6a9609d2f7f3067d9f70f3d3"
       },
       {
         "path": "tasks/T-009.md",
-        "sha256": "28e314b972516aa63e2c27538422b6492c4dbbab7b76bb057c96ed0b5153f11e"
+        "sha256": "b89cbb900b2e65f1a1f7c62dda7938ef83681e5f6cf4f26aa4948ccaab57c0e5"
       },
       {
         "path": "tasks/T-010.md",
-        "sha256": "ec2d813c53da3fb2d099930d7c00fb36c62f6f016789f8a47e50a3ce7d84b385"
+        "sha256": "a6577298fb7b0d91a91953647fdcb6ffaae7cea6eeb9febbb9352dbe77cadeee"
       },
       {
         "path": "tasks/T-011.md",
-        "sha256": "122411cdaf210dae13fd760e88deac55c1521f4c4920635f9176b8f241c76b7c"
+        "sha256": "ae4388a8dbd8abde1d0b90a08579971777a8ed8149c7fd608ac1ca2c1f5475a2"
       },
       {
         "path": "tasks/T-012.md",
-        "sha256": "48270a37c35494bc0c4aa6da2214e5532dd9e1864ae123c6dde9a6477f075b84"
+        "sha256": "054b234d1b8002987c53a04c2e5233305de18da9be9514a5b54b069b375c999b"
       },
       {
         "path": "tasks/T-013.md",
-        "sha256": "a4403e8c3f979a8eb3851cfc390261ce63e478a48137b4c5a1ad4f48735efb31"
+        "sha256": "c46d3f0def97ed7221f07d3585c381c626fa2f32541ffc82fd87ede579ef2348"
       },
       {
         "path": "tasks/T-014.md",
-        "sha256": "0bbd6f0841bb0ff0b51ae4acdff20fbaadc36d8c5a250a3bd267767167d7bbb0"
+        "sha256": "3b621c176db677f3ca3f194da4d109c28d5b68f27a3d7511c0a944bc1f6241c2"
       },
       {
         "path": "tasks/T-015.md",
-        "sha256": "e9376b82bd0b0a2897868c5d4625f84b582c915033e5548464450160a77d5e97"
+        "sha256": "6325b9bfac04b8db57ed53c9c626b2d217dea2353450dfd4d3113ebdb5d66036"
       },
       {
         "path": "tasks/T-016.md",
-        "sha256": "08e76d3b2b4161485e3259e9bbed02dc673b88bac5e1eba1386dd18c88936e5d"
+        "sha256": "d007778b2d20d31f20cbe61f986125195e46e9579862baad47cbaec93dcb01bd"
       },
       {
         "path": "tasks/T-017.md",
-        "sha256": "d595a7cc650d9967beb6f06351a088e5b24d9b5f9c257cbdc6ed1eb2a4f6ccd8"
+        "sha256": "de33c4a30895cd94886423d756b2ee85339c6c3869dcfcd28b02384aeafa2044"
       },
       {
         "path": "tasks/T-018.md",
-        "sha256": "d095a2fb90217ec5c75bcdb44c0325002166576fe89be40ef702faeb48e914f0"
+        "sha256": "dfd26067fcb4aea7dc58d2e54ded3104a737907b20bd17572485022c3e03f02d"
       },
       {
         "path": "tasks/T-019.md",
-        "sha256": "cbcb24de93ac3495463033b4088729b208c55a489f8dbb240f77c6fb64662ce3"
+        "sha256": "d3e476b289022093a425e3e77e1515c2bf4b69c3fbf0dbcc16edff7ed070a4fc"
       },
       {
         "path": "tasks/T-020.md",
-        "sha256": "14a71370892e06104b7320ce52db048ee88cf31570b899edbdf251fadc5b05b6"
+        "sha256": "360dc94bf63348da42f1a4ce739fd95f435b295e3bf7ed99a6c4e96332709b9f"
       },
       {
         "path": "tasks/T-021.md",
-        "sha256": "f1349c05efe37225a3ee97cd64d4906ed15ce248297f528d38bd2741e50646ea"
+        "sha256": "77fe94733b464334aec4c92e16ec01ad513eabd1b1b6f428c48e47e193caba2c"
       },
       {
         "path": "tasks/T-022.md",
-        "sha256": "9e9cc1e9b90e07b291a0cee441a3820ddb10c97f548c4b3ca8f262037739c53c"
+        "sha256": "0ff40ea3537447f99072f8d1b5cb8bd6b53bbde3162e85b1f862b0fc17cabd40"
       },
       {
         "path": "tasks/T-023.md",
-        "sha256": "45a4b4a1106de002ce3848b8f7c277292ccb0332292862b44709335f10de7791"
+        "sha256": "8e4c8186d52f484859c10ad37b448968517705f008319d30967ce62496d6c235"
       },
       {
         "path": "tasks/T-024.md",
-        "sha256": "6d17877c524a2ea001829985e3f21d76dbdbf73f52a170d490e5127ad64683a6"
+        "sha256": "0bfb7f50634f50532344b90a70d5394ff7c510fc5a752dc72e1fa30366221724"
       },
       {
         "path": "tasks/T-025.md",
-        "sha256": "7af697d2046236c48aa41af553aaa936276711888dd1d0bcbca184bfad2de2f6"
+        "sha256": "c283b38cdb791ac52814b288251690c69364bbfd2bb16e252a01505102945799"
       },
       {
         "path": "tasks/T-026.md",
-        "sha256": "1789c14c2608b896a57b3e42b7a67c55f926687bccae562607c3728fc8d40f6c"
+        "sha256": "b721e68b71f8e794bb417acbc78e46a1ebac2b157638c3d0d81ec1ad66357f21"
       },
       {
         "path": "tasks/T-027.md",
-        "sha256": "7f754543ef745c65efcc6c0eca73c065cf728ead6cf7c28c8bb4f7800bfe36f7"
+        "sha256": "63ed45016eb1d7fac03a403fbca6c1b31227738abc450a896a96cedbd7a78d42"
       },
       {
         "path": "tasks/T-028.md",
-        "sha256": "f3db37e7186eedf7434b4758cffe1bfdf7f611a953504ac72793d35fc0dd682e"
+        "sha256": "dc3d37e1b99a384f2f227a45d12c483dd73d532b02348efe27b3c7ed667f93cc"
       },
       {
         "path": "tasks/T-029.md",
-        "sha256": "d20cc9a43af1871fd88d6e1d347da3a91fd17745e28facd0a7a802e881672951"
+        "sha256": "79ad1a2da5cca30cf053374c9c370c62772439a041207630e52de465b911a0d4"
       },
       {
         "path": "tasks/T-030.md",
-        "sha256": "b51e52131f778b8236532e3337d082e8d86e71bf22f84993572fa2636a160f94"
+        "sha256": "139801177d317678ba04a2b1b71a4516d0541ef0c83408e2485232e2688634e4"
       },
       {
         "path": "tasks/T-031.md",
-        "sha256": "bec3409de4513741e04e267f90c6ad1dc6e94506eeaa63bd8fca180863492ed8"
+        "sha256": "d9d5faf483fd8459ccdd5a00dd3c75a9dbed78fc6a6c912f24285185eff64328"
       },
       {
         "path": "tasks/T-032.md",
-        "sha256": "f4364bb88ee6a85e41a351a8b544e2dacd3a76ae13bd98b9eb0ce60b34f780f6"
+        "sha256": "b30821beb1f9f18b843de82ca918d996e019b55219d31bb3efb92ec879b89959"
       },
       {
         "path": "tasks/T-033.md",
-        "sha256": "701aad4bbcaa3a1d3ce692f0afd57439fa217b5b69bd73e27ec619388794d964"
+        "sha256": "b16cb882960861a81f6c55dbd87af53f5d74274415e999899afe45c9d558feb0"
       },
       {
         "path": "tasks/T-034.md",
-        "sha256": "82ecd294bea1801c8235cc04fd5aa53e388d9a487a7aa8c5f6700fb85a3a4bf1"
+        "sha256": "dcc5769411d90b3200f870a4aed9d4ef4750b9649a331c4a4024c51d9d9861cc"
       },
       {
         "path": "tasks/T-035.md",
-        "sha256": "653541634f5a0fa29f5d0dd00648134add3a78e1e59b9f917c6e2e3b5a8ede4f"
+        "sha256": "f431f3d1d45590165d9f5c3d9aeb0aae7039249d772bef797bffbee9af27db0c"
       },
       {
         "path": "tasks/T-036.md",
-        "sha256": "f9a8589fdd8a9fdd619906c034caa10cc409e2522be3508f19584f81e6d6a16b"
+        "sha256": "52432778e6fd289fdba4694807dd446849f591e6c95ef8afb0d23f6d672fc600"
       },
       {
         "path": "tasks/T-037.md",
-        "sha256": "87d6fff6b8c2df883124ac96efb4e26177e3130c84cb85aa06ce81f2c15023b0"
+        "sha256": "51f4baf133a363e7a05730023a4df0b4a08976ffd770ca48303d7748957c5a77"
       },
       {
         "path": "tasks/T-038.md",
-        "sha256": "335e71aeb190454d791a960d0ba0ff08e0e6a44ae520e7c8850cf52cc6409c62"
+        "sha256": "e22d8ae957d1fb33c6e4906d9ebf39068b6896cfa9ba7e359a10e89da40f075a"
       },
       {
         "path": "tasks/T-039.md",
-        "sha256": "bc1bae580b4642c087992480dd7a7f4ab07a5e1007cc08420b6e3afca0454521"
+        "sha256": "8bac466f7f9b7b1ea7fa4035883adf8b6967c1f9723e51d4e95ee0fbf8face78"
       },
       {
         "path": "tasks/T-040.md",
-        "sha256": "81620a11430ce4e9b61776614ded2975c3777f6eb4147c58cb14f6cfe8a1290a"
+        "sha256": "55ce32c13aab6f35f6f189f40a6e9e8f0bff2c7518037f6764b2e3efbca5d895"
       },
       {
         "path": "tasks/T-041.md",
-        "sha256": "61f6f4049a363c580eefce2fbed3c346e67b58d404183ac6788a4e587145a4e2"
+        "sha256": "278a434282900ee4c51f895bdce78f8badc648abc3659d670a1d739773871896"
       },
       {
         "path": "tasks/T-042.md",
-        "sha256": "561524a8531474b3e2fbee6fb55373aa07061ab53156203e138745eab830c918"
+        "sha256": "de27942c9d28b28506ef9349b7534b1b18b561605d1aba51261468c95ffb1c2c"
       },
       {
         "path": "tasks/T-043.md",
-        "sha256": "609d956ed8ddb0f98a71eb815681f81b1f476e7cbcac3ae5c4cd5fc9b4de8129"
+        "sha256": "106a5e5abe83c093a7656fb8b8fb9a714bcb4f7c0252a39fd539230e7dbb5c40"
       },
       {
         "path": "tasks/T-044.md",
-        "sha256": "d3db743b622250d706f04563a4dad2475ab0f71bdeafedf467e3a26f815d7dd0"
+        "sha256": "fb2fe6d325f368c944837800bea5ced2cdcdd2afbc89b563e0b989b4c6191edd"
       },
       {
         "path": "tasks/T-045.md",
-        "sha256": "29e5c074e65b0ef02639f0ceb941139570fc616f82035a47cacf9abb21e08e32"
+        "sha256": "451e6e818ebd5bdfd780c5864e02c2993f328e8bfc7265345cedb6c9204827d5"
       },
       {
         "path": "tasks/T-046.md",
-        "sha256": "b041dcaa0a73aa4680b9cd31bb398b585cb1abe4a6e832d9767555a32f353fe6"
+        "sha256": "2f9c1b2d314f2bb95359d9726fb016172fe787e17725b31e9861db5b0065958d"
       },
       {
         "path": "tasks/T-047.md",
-        "sha256": "f1d6821611aba077318c0b3b7d206d7caa826c4ad253fec8596562be39bd6f34"
+        "sha256": "f75c516deb67bf0679eee93a1c87fbf798392bf41aafd9ba8522169cb3dba8e9"
       },
       {
         "path": "tasks/T-048.md",
-        "sha256": "a26b04f449b9ba53390db7ea3644bfe7ce41fb54ecf5700d588bbcbbff7f4114"
+        "sha256": "20f14dcb97c9336c136e042ac06671c367e4c31d5b700ce568971babdb3cfea7"
       },
       {
         "path": "tasks/T-049.md",
-        "sha256": "ee205848003b8bf504191cab1bb144b98134fce9e4830567fe1606ee047f7925"
+        "sha256": "39fc7b273ab0f19ce6cb659f8cf6291dce46b52f422bd49cb41e439ef27ec587"
       },
       {
         "path": "tasks/T-050.md",
-        "sha256": "95f5d25a05fcb6d2d88b295f973083222b1dc27f18aaf821b1eba7f66d11e69f"
+        "sha256": "e95d7aadb33f3ef150f4d01ae941a5d5b1c1dd3170aa9d5b42a05a6667e3fc07"
       },
       {
         "path": "tasks/T-051.md",
-        "sha256": "a3aa4b6bb77db1908b0eae5f4bd20e627407f5f25b6770b59f411005c66cf650"
+        "sha256": "003dec9bbdc10cd5c987b283b72c5ad3713cf60b523078a546415bf695cc27a9"
       },
       {
         "path": "tasks/T-052.md",
-        "sha256": "659a1b8de03c1686eee1a4eeff3da31647a8e9d2a9859a0b10819c1d952bfd47"
+        "sha256": "4a98deaf876fd77f8e6f24d441475ec437d2d7587fba3c564f283f12ed43c907"
       },
       {
         "path": "tasks/T-053.md",
-        "sha256": "44b2022333a1d3d271421efe517b4751058b567611fe407cf89a1dd5d15087ae"
+        "sha256": "173cefd5fd4df48b3cd5a8a7945d23e2be02efeccddcf8d9f77d86c2f77c3da9"
       },
       {
         "path": "tasks/T-054.md",
-        "sha256": "65e7197a3a1d85969b32630c1a6103873a12df58d7a3f5e558979f8ecd898af5"
+        "sha256": "eaf2658c94b3a780911e2c41c3ad49f98f919ac5343d8549753d474d6d656b08"
       }
     ],
     "metrics": [
       {
         "name": "packet_prompt_tokens_p95",
-        "value": 308,
+        "value": 449,
         "pass": true
       },
       {
         "name": "packet_prompt_tokens_max",
-        "value": 308,
+        "value": 449,
         "pass": true
       },
       {
@@ -2061,7 +2061,7 @@
       },
       {
         "name": "package_size_kb",
-        "value": 47.463,
+        "value": 64.008,
         "pass": true
       },
       {
