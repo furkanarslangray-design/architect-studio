@@ -65,7 +65,7 @@ afterAll(async () => {
 
 describe("GET contract", () => {
   it("root redirects to the sign-in page; health, version, i18n, sandboxes and rea match their schemas", async () => {
-    const root = await fetch(`${baseUrl}/`, { redirect: "manual" });
+    const root = await fetch(new URL("/", baseUrl), { redirect: "manual" });
     expect([root.status, root.headers.get("location")]).toEqual([302, "/giris"]);
 
     expect(await expectSchema(await fetch(`${baseUrl}/api/health`), healthSchema)).toMatchObject({ ok: true });
