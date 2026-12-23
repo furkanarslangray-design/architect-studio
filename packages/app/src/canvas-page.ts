@@ -500,6 +500,7 @@ function renderPage(locale: Locale): string {
     </div>
   </section>
 
+  <aside class="inspector" aria-label="${tr("canvas.inspector")}">
   <section class="chat" aria-labelledby="chat-title">
     <h2 id="chat-title">${tr("canvas.chat")}</h2>
     <form id="chat-form" autocomplete="off">
@@ -525,7 +526,25 @@ function renderPage(locale: Locale): string {
     </div>
   </section>
 
-  <aside class="inspector" aria-label="${tr("canvas.inspector")}">
+  <section class="chat sync" aria-labelledby="sync-title">
+    <h2 id="sync-title">${tr("canvas.sync")}</h2>
+    <form id="sync-form" autocomplete="off">
+      <div class="field">
+        <label for="sync-path">${tr("canvas.syncPath")}</label>
+        <input id="sync-path" type="text" maxlength="500" placeholder="${tr("canvas.syncPlaceholder")}">
+      </div>
+      <button class="btn" id="sync-scan" type="submit">${tr("canvas.syncScan")}</button>
+    </form>
+    <p class="chat-reply" id="sync-status" role="status" hidden></p>
+    <div id="sync-report" hidden>
+      <p class="hint" id="sync-counts"></p>
+      <ul class="chat-changes" id="sync-list"></ul>
+      <div class="row">
+        <button class="btn btn-primary" id="sync-apply" type="button">${tr("canvas.syncApply")}</button>
+      </div>
+    </div>
+  </section>
+
     <h2>${tr("canvas.selectedNode")}</h2>
     <p class="inspector-empty" id="inspector-empty">${tr("canvas.noNode")}</p>
     <form id="inspector" hidden>
@@ -671,6 +690,14 @@ window.__MESSAGES__ = ${messages};
   var chatChanges = byId("chat-changes");
   var chatApply = byId("chat-apply");
   var chatDiscard = byId("chat-discard");
+  var syncForm = byId("sync-form");
+  var syncPath = byId("sync-path");
+  var syncScan = byId("sync-scan");
+  var syncStatus = byId("sync-status");
+  var syncReport = byId("sync-report");
+  var syncCounts = byId("sync-counts");
+  var syncList = byId("sync-list");
+  var syncApply = byId("sync-apply");
   var counts = byId("counts");
   var saveLabel = byId("save-state");
   var statusDot = byId("status-dot");
@@ -1325,6 +1352,99 @@ window.__MESSAGES__ = ${messages};
     clearBanner();
     if (!projectId) boot();
     else loadCanvas();
+  });
+
+  // --- code → canvas -------------------------------------------------------
+  // The scan is real repository data (the same reverse engine the CLI uses).
+  // It never writes: the report is shown, and only "apply" saves a revision.
+
+  var scanning = false;
+  var codeMerge = null;
+
+  function clearSyncReport() {
+    codeMerge = null;
+    syncReport.hidden = true;
+    syncList.textContent = "";
+    syncApply.disabled = true;
+  }
+
+  function renderSyncReport(report) {
+    syncList.textContent = "";
+    var counts = report.counts || {};
+    syncCounts.textContent =
+      (counts.total || 0) === 0
+        ? T("canvas.syncNone")
+        : String(counts.onlyCanvas || 0) + " " + T("canvas.syncOnlyCanvas") + " · " +
+          String(counts.onlyCode || 0) + " " + T("canvas.syncOnlyCode") + " · " +
+          String(counts.changed || 0) + " " + T("canvas.syncChanged");
+    [
+      ["canvas.syncOnlyCanvas", report.onlyCanvas || []],
+      ["canvas.syncOnlyCode", report.onlyCode || []],
+      ["canvas.syncChanged", report.changed || []],
+    ].forEach(function (group) {
+      group[1].forEach(function (entry) {
+        var item = document.createElement("li");
+        var head = document.createElement("strong");
+        head.textContent = T(group[0]) + " · " + String(entry.kind) + ": " + String(entry.label || entry.id);
+        item.appendChild(head);
+        if (entry.detail) item.appendChild(document.createTextNode(" — " + String(entry.detail)));
+        syncList.appendChild(item);
+      });
+    });
+    syncReport.hidden = false;
+  }
+
+  syncForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    if (scanning || !projectId) return;
+    var path = syncPath.value.trim();
+    if (!path) {
+      syncPath.focus();
+      return;
+    }
+    scanning = true;
+    syncScan.disabled = true;
+    clearSyncReport();
+    syncStatus.hidden = true;
+    request("POST", "/api/projects/" + encodeURIComponent(projectId) + "/drift", {
+      path: path,
+      state: state,
+    })
+      .then(function (result) {
+        scanning = false;
+        syncScan.disabled = false;
+        if (!result.ok) {
+          var failed = describe(result);
+          showBanner(bannerText, failed.text, bannerCode, failed.code, "danger");
+          return;
+        }
+        var data = result.data || {};
+        var merged = data.merged || {};
+        codeMerge = merged.state || null;
+        syncStatus.hidden = false;
+        syncStatus.textContent = (data.code && data.code.summary) || data.path || "";
+        renderSyncReport(data.drift || {});
+        var changes =
+          (merged.addedNodes || []).length + (merged.updatedNodes || []).length + (merged.addedEdges || []).length;
+        syncApply.disabled = !codeMerge || changes === 0;
+      })
+      .catch(function () {
+        scanning = false;
+        syncScan.disabled = false;
+        showBanner(bannerText, T("common.networkError"), bannerCode, "network_error", "danger");
+      });
+  });
+
+  syncApply.addEventListener("click", function () {
+    if (!codeMerge || saving || !projectId) return;
+    var merged = codeMerge;
+    writeCanvas(
+      { state: merged, version: version, message: T("canvas.sync"), source: "code" },
+      function () {
+        state = merged;
+        clearSyncReport();
+      },
+    );
   });
 
   // One write path for canvas saves and approved chat proposals: the same

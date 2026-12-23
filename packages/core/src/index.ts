@@ -1,5 +1,6 @@
 export * from "./state";
 export * from "./diff";
+export * from "./sync";
 export * from "./metrics";
 export * from "./ids";
 export * from "./text";

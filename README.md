@@ -243,7 +243,7 @@ pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extr
 | **Projects** | SQLite-backed project, revision and package history with a WAL database that several processes can write to. |
 | **MCP** | `architect_generate`, `architect_preview`, `architect_validate`, `architect_reverse_engineer`. |
 | **Web search** | Fresh references through Tavily/Brave keys or a keyless DuckDuckGo fallback. |
-| **Canvas** | `/canvas` and `/workspace/{id}/uret`: palette, canvas, inspector, status bar, Preview (`POST /api/preview`), Generate (`POST /api/generate` then `POST /api/sandbox`) with `stdout`, `stderr` and `exitCode`, and the `402`/`503` banners. |
+| **Canvas** | `/canvas` and `/workspace/{id}/uret`: palette, canvas, inspector, status bar, chat proposals, code sync (`POST /api/projects/{id}/drift` report, then the approved `PUT`), Preview (`POST /api/preview`), Generate (`POST /api/generate` then `POST /api/sandbox`) with `stdout`, `stderr` and `exitCode`, and the `402`/`503` banners. |
 | **App screens** | `/giris` sign-in/register, `/workspace` workspace cards (create, rename, confirmed delete, empty state), `/hesap/plan` quota/credits/usage, `/hesap/ayarlar` profile, one-time API tokens and session management; shared dark token shell, responsive, keyboard accessible. |
 | **Tenant isolation** | An account owns its projects, revisions, keys and usage. Another account's project id answers `403 forbidden`, an unknown id `404`. Hosted rows carry `user_id`, and Postgres row-level security is applied by migration `0006_tenant_isolation.sql`. |
 | **Sandbox limits** | A 30 s default budget kills the whole process group, captured output stops at 256 KiB, `bwrap` runs with `--noroot --caps.drop=all --seccomp`, and API keys never pass to the child. |
@@ -418,6 +418,7 @@ target so a downstream agent does not mix managers.
 | GET | `/api/projects/{id}` | Project, revision history and package count |
 | GET | `/api/projects/{id}/canvas` | Current canvas state, latest version id, revisions and package count |
 | PUT | `/api/projects/{id}/canvas` | `{ state, version, message?, source? }` → `201 { revision, version, revisionId }`; stale version → `409 version_conflict` |
+| POST | `/api/projects/{id}/drift` | `{ path, state? }` → `{ drift, merged, code }`: canvas ↔ code diff (only-canvas, only-code, changed) and the merged state; never writes |
 | POST | `/api/projects/{id}/revisions` | `{ state, message? }` → `201 { revision }` |
 | GET | `/api/projects/{id}/revisions` | Revision history, newest first (no state) |
 | POST | `/api/projects/{id}/restore/{revisionId}` | Restores a revision as a new revision |
