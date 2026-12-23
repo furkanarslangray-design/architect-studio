@@ -178,6 +178,13 @@ export function renderTaskMarkdown(packet: TaskPacket, options: TaskBuildOptions
     `## ${t(locale, "docs.packet.goal")}`,
     t(locale, "docs.packet.goalLine", { title: packet.title.toLowerCase() }),
     "",
+    `## ${t(locale, "docs.packet.role")}`,
+    t(locale, "docs.packet.roleLine"),
+    "",
+    `## ${t(locale, "docs.packet.output")}`,
+    t(locale, "docs.packet.outputLine"),
+    t(locale, "docs.packet.outputRule"),
+    "",
     `## ${t(locale, "common.files")}`,
     ...packet.files.map((file) => `- ${file}`),
     "",
@@ -200,7 +207,32 @@ export function renderTaskMarkdown(packet: TaskPacket, options: TaskBuildOptions
     `- ${t(locale, "docs.rules.rule5")}`,
     `- ${t(locale, "docs.rules.rule6")}`,
     "",
+    `## ${t(locale, "docs.packet.avoid")}`,
+    `- ${t(locale, "docs.packet.avoid1")}`,
+    `- ${t(locale, "docs.packet.avoid2")}`,
+    `- ${t(locale, "docs.packet.avoid3")}`,
+    `- ${t(locale, "docs.packet.avoid4")}`,
+    "",
+    `## ${t(locale, "docs.packet.example")}`,
+    ...exampleLines(packet),
+    "",
   ].join("\n");
+}
+
+/**
+ * A few lines, not a whole file: the shape of one answer (path first, then the
+ * code body) for the first file the packet asks for. The fence follows the
+ * file extension so a schema example is not shown as TypeScript.
+ */
+function exampleLines(packet: TaskPacket): string[] {
+  const file = packet.files[0] ?? "src/index.ts";
+  const extension = file.split(".").pop() ?? "ts";
+  const fence = extension === "ts" || extension === "tsx" ? "ts" : extension;
+  const body =
+    extension === "sql"
+      ? ["-- " + file, "CREATE TABLE items (id uuid PRIMARY KEY);"]
+      : ["// " + file, "export function health() {", "  return { ok: true };", "}"];
+  return ["```" + fence, ...body, "```"];
 }
 
 export function renderTaskIndexMarkdown(packets: TaskPacket[], options: TaskBuildOptions = {}): string {
