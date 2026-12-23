@@ -36,12 +36,20 @@ describe("canvas page route", () => {
     }
   });
 
-  it("keeps the JSON welcome at /", async () => {
-    const response = await fetch(`${baseUrl}/`);
-    expect(response.status).toBe(200);
-    const payload = (await response.json()) as { name: string; mode: string };
-    expect(payload.name).toBe("architect-studio");
-    expect(payload.mode).toBe("api");
+  it("redirects the bare host to /giris and leaves the API JSON alone", async () => {
+    const response = await fetch(`${baseUrl}/`, { redirect: "manual" });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/giris");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+
+    const signIn = await fetch(`${baseUrl}/giris`, { redirect: "manual" });
+    expect(signIn.status).toBe(200);
+    expect(signIn.headers.get("content-type")).toBe("text/html; charset=utf-8");
+
+    const version = await fetch(`${baseUrl}/api/version`);
+    expect(version.status).toBe(200);
+    expect(version.headers.get("content-type")).toContain("application/json");
+    expect(await version.json()).toMatchObject({ name: "architect-studio" });
   });
 
   it("carries the layout, tokens and node kinds from FRONTEND.md", () => {

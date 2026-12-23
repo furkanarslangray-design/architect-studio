@@ -213,16 +213,6 @@ export const quotaResponseSchema = z.object({
   }),
 });
 
-/** `GET /`: the API/MCP server answers with its identity and route list. */
-export const rootWelcomeSchema = z
-  .object({
-    name: z.literal("architect-studio"),
-    version: z.string().min(1),
-    mode: z.literal("api"),
-    endpoints: z.array(z.string().min(1)).min(1),
-  })
-  .passthrough();
-
 export const localeSchema = z
   .object({ id: z.string().min(2), label: z.string().min(1) })
   .passthrough();
