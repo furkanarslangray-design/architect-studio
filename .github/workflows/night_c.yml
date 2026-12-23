@@ -24,11 +24,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Apply
         run: |
-          python3 .github/night_c.py
-          UPDATE_CORPUS=1 pnpm exec vitest run packages/packager/tests/corpus.test.ts
-          UPDATE_CLONE_GOLDEN=1 pnpm exec vitest run packages/reverse/tests/clone.test.ts
+          set +e
+          python3 .github/night_c.py > /tmp/step1.log 2>&1
+          echo "rc1=$?" >> /tmp/step1.log
+          UPDATE_CORPUS=1 pnpm exec vitest run packages/packager/tests/corpus.test.ts > /tmp/step2.log 2>&1
+          echo "rc2=$?" >> /tmp/step2.log
+          UPDATE_CLONE_GOLDEN=1 pnpm exec vitest run packages/reverse/tests/clone.test.ts > /tmp/step3.log 2>&1
+          echo "rc3=$?" >> /tmp/step3.log
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if grep -q 'rc[123]=[^0]' /tmp/step1.log /tmp/step2.log /tmp/step3.log; then
+            cp /tmp/step1.log /tmp/step2.log /tmp/step3.log .github/
+            git add -A
+            git commit -m "chore: capture the failing apply step"
+            git push origin HEAD:night-c-patch
+            exit 1
+          fi
           git rm -qf .github/workflows/night_c.yml .github/night_c.py
           git add -A
           git commit -m "feat(core): give the task prompt a role, output format, do-not list and example"
