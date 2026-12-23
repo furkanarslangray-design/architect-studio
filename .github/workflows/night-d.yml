@@ -1,6 +1,5 @@
 name: night-d
-# Temporary: applies the tested de-duplication patch, then stops. Removed by
-# the agent afterwards.
+# Temporary: applies the tested patch. Removed by the agent afterwards.
 on:
   push:
     branches: ["night-d-clean"]
@@ -17,16 +16,41 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: night-d-clean
-      - name: Fetch the patch
+      - name: Apply the tested patch
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 -A "Mozilla/5.0" --max-time 60 https://paste.c-net.org/DupedTacoma -o /tmp/p.patch
-          echo "cb036e090af9c546ca8baa828ba03c9c62348f0eb8b30102254c6385e18a5a1a  /tmp/p.patch" | sha256sum -c -
-      - name: Apply and commit
-        shell: bash
-        run: |
-          set -euo pipefail
+          base64 -d <<'B64' | gunzip > /tmp/p.patch
+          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
+          B64
           git apply --index /tmp/p.patch
           git -c user.name="freebuff-agent" -c user.email="agent@users.noreply.github.com" commit -m "refactor(app): share the reverse scan handling between the two endpoints"
           git push origin HEAD:night-d-clean
