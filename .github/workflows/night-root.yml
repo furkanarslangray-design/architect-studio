@@ -1,6 +1,6 @@
 name: night-root
-# Temporary: applies the tested patch for the `/` redirect, deletes itself and
-# amends the branch commit. Removed by the same job; never merged.
+# Temporary: applies the tested patch for the `/` redirect. Removed by the agent
+# afterwards; never merged.
 on:
   push:
     branches: ["night-root-fix"]
@@ -57,6 +57,5 @@ jobs:
           B64
           echo "a7e39ef8bc0745578f12f47553ae48faa474d94efb6892899c4882252ffcecc2  /tmp/root.patch" | sha256sum -c -
           git apply --index /tmp/root.patch
-          git rm -q -f .github/workflows/night-root.yml
-          git -c user.name="freebuff-agent" -c user.email="agent@users.noreply.github.com" commit --amend -m "fix(server): send the bare browser host to /giris"
+          git -c user.name="freebuff-agent" -c user.email="agent@users.noreply.github.com" commit -m "fix(server): send the bare browser host to /giris"
           git push origin HEAD:night-root-fix
