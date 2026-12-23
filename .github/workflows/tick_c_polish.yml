@@ -1,0 +1,26 @@
+name: tick c polish
+
+on:
+  push:
+    branches: [tick-c]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: tick-c
+      - name: Apply
+        run: |
+          python3 .github/tick_c_polish.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -qf .github/workflows/tick_c_polish.yml .github/tick_c_polish.py
+          git add -A
+          git commit -m "chore: tidy the C tick wording"
+          git push origin HEAD:tick-c
