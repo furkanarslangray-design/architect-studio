@@ -58,7 +58,6 @@ import { isLoopbackHost, resolveListenHost } from "./listen-host";
 import { parseReverseRoots, resolveReversePath, ReversePathError } from "./reverse-guard";
 import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
 import {
-  ENDPOINTS,
   apiKeyCreateSchema,
   canvasSaveRequestSchema,
   profileUpdateSchema,
@@ -1224,13 +1223,10 @@ export function createServer(options: ServerOptions = {}) {
         }
       }
 
+      // A browser that opens the bare host lands on a page, not on the API
+      // route list. `/api/*` keeps its JSON answers.
       if (request.method === "GET" && request.url === "/") {
-        sendJson(response, 200, {
-          name: "architect-studio",
-          version: APP_VERSION,
-          mode: "api",
-          endpoints: ENDPOINTS.map((endpoint) => `${endpoint.method} ${endpoint.path}`),
-        });
+        redirectTo("/giris");
         return;
       }
 

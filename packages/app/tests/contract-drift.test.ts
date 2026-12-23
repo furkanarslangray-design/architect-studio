@@ -22,7 +22,7 @@ import { createServer } from "../src/server";
  * check, so a new public route cannot be added without documenting it.
  */
 const EXEMPT: ReadonlyArray<{ path: string; reason: string }> = [
-  { path: "/", reason: "Welcome payload; has its own schema (rootWelcomeSchema) but is not an API endpoint." },
+  { path: "/", reason: "Browser entry: 302 to /giris, not an API endpoint; the route list lives in contract.ts." },
   {
     path: "/.well-known",
     reason: "OAuth discovery prefix (RFC 9728 / RFC 8414); served by the SDK auth router, not the tool API.",

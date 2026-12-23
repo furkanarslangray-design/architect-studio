@@ -15,7 +15,6 @@ import {
   previewResponseSchema,
   reaSchema,
   reverseResponseSchema,
-  rootWelcomeSchema,
   sandboxResponseSchema,
   sandboxesSchema,
   versionSchema,
@@ -64,11 +63,10 @@ afterAll(async () => {
   rmSync(fixtures, { recursive: true, force: true });
 });
 
-describe("GET contract", () => {
-  it("root, health, version, i18n, sandboxes and rea match their schemas", async () => {
-    const root = await expectSchema(await fetch(`${baseUrl}/`), rootWelcomeSchema);
-    expect(root.mode).toBe("api");
-    expect(root.endpoints).toContain("GET /api/health");
+describe("HTTP contract", () => {
+  it("root redirects to the sign-in page; health, version, i18n, sandboxes and rea match their schemas", async () => {
+    const root = await fetch(new URL("/", baseUrl), { redirect: "manual" });
+    expect([root.status, root.headers.get("location")]).toEqual([302, "/giris"]);
 
     expect(await expectSchema(await fetch(`${baseUrl}/api/health`), healthSchema)).toMatchObject({ ok: true });
 
