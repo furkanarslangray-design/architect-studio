@@ -26,6 +26,10 @@ assignees: ""
 - [ ] `reverse` — `repoToState` + REA bridge
 - [ ] `sandbox` — sandbox drivers
 - [ ] `mcp` — MCP tools and stdio server
+- [ ] `billing` — plans, quotas, trial, Polar webhooks
+- [ ] `db` — Drizzle schema, Postgres stores, tenant rows
+- [ ] `cloud` — S3 / R2 object store
+- [ ] `cli` — the published `archstudio` package
 - [ ] `nx-plugin` — workspace generators
 - [ ] docs / tooling
 

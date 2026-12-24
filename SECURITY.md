@@ -8,8 +8,8 @@ and are taken seriously.
 
 | Version | Supported |
 |---|---|
-| 2.4.x | ✅ security fixes |
-| < 2.4 | ❌ upgrade to 2.4.x |
+| 2.8.x | ✅ security fixes |
+| < 2.8 | ❌ upgrade to 2.8.x |
 
 Only the latest release line receives fixes. The version is in
 [`package.json`](package.json) and at `GET /api/version`.

@@ -20,8 +20,13 @@
 [![Semgrep status](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/semgrep.yml/badge.svg?branch=main)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/semgrep.yml)
 
 > **Dil / Language:** [Türkçe](README.tr.md) | [English](README.md)
+> **Canlı demo:** https://architect-studio.onrender.com
 
 </div>
+
+![Hareketli demo: Architect Studio tuval ekranı — palet, hareketli kenarlı düğümler, inspector ve kaydedildi bildirimi](docs/assets/demo.svg)
+
+[**Canlı demo:** architect-studio.onrender.com](https://architect-studio.onrender.com) — ücretsiz Render örneği; boşta kaldıktan sonraki ilk istek 30–60 sn sürer.
 
 Architect Studio açık kaynak, BYOK öncelikli bir **mimari derleyicidir**. Bir cümleyi, bir
 `ArchState` JSON'unu veya mevcut bir depoyu kodlama ajanının inşa edebileceği bir pakete
@@ -81,8 +86,6 @@ bağlar; gizli alanlar ile `*_KEY` / `*_SECRET` / `*_TOKEN` anahtarları maskele
 logger kapanışta flush edilir. Ayrıntı: [`docs/reference/logging.md`](docs/reference/logging.md).
 
 ![Terminal: pnpm architect doctor sapma olmadığını raporlar, ardından pnpm generate 23 dosyalık bir paket üretir; metrikler 18/18, doğrulama ok](docs/assets/terminal-demo.svg)
-
-![Hareketli demo: generate komutu, gerçek paket çıktısı ve açılan out/package dosya ağacı](docs/assets/demo.svg)
 
 ### Dokümantasyon
 
@@ -342,6 +345,7 @@ ajan yöneticileri karıştırmaz.
 | GET | `/` | API karşılama JSON'u (`name`, `version`, `mode`, `endpoints`) |
 | GET | `/api/health` | `{ ok, version }` |
 | GET | `/api/version` | Sürüm, tokenizer ve diller |
+| GET | `/api/docs` | API referans sayfası (HTML); [OpenAPI 3.1 spec](docs/reference/openapi.yaml) ile aynı yol tablosundan üretilir |
 | GET | `/giris` | Giriş ve kayıt ekranı |
 | GET | `/workspace` | Workspace listesi (kartlar, oluştur, yeniden adlandır, sil) |
 | GET | `/canvas`, `/workspace/{id}`, `/workspace/{id}/uret` | Tuval, workspace tuvali ve üretim ekranı (tek HTML belgesi, derleme adımı yok) |
@@ -570,7 +574,7 @@ sequenceDiagram
     participant A as Kodlama ajanı / tarayıcı
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.8.0), capabilities
+    M-->>A: serverInfo (2.8.1), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -776,19 +780,19 @@ flowchart LR
 ## Testler
 
 ```bash
-pnpm test        # nx run-many -t test — 110 dosyada 721 test (712 geçti, 9 atlandı)
+pnpm test        # nx run-many -t test — 115 dosyada 750 test (741 geçti, 9 atlandı)
 pnpm typecheck   # nx run-many -t typecheck — 13 proje
 pnpm build       # typecheck + test
 ```
 
-2026-12-18 tarihli tam `pnpm exec vitest run` koşusu 110 test dosyası (107 geçti, 3 atlandı) ve
-721 test (712 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
+2026-12-24 tarihli tam `pnpm exec vitest run` koşusu 115 test dosyası (112 geçti, 3 atlandı) ve
+750 test (741 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
 `TEST_DATABASE_URL` / `TEST_S3_*` yokken yerelde atlanır; CI bunları koşar.
 
 | Paket | Test dosyası |
 |---|---|
-| app | 58 |
-| core | 13 |
+| app | 62 |
+| core | 14 |
 | billing | 8 |
 | db | 8 |
 | packager | 5 |
@@ -884,9 +888,9 @@ README koddan güncellenir, tersi değil:
 
 | Yer | Değer | Kural |
 |---|---|---|
-| `package.json` → `version` | `2.8.0` | Tek kaynak |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.8.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.8.0` | MCP el sıkışmasında bildirilir |
+| `package.json` → `version` | `2.8.1` | Tek kaynak |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.8.1` | `/`, `/api/health`, `/api/version` tarafından sunulur |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.8.1` | MCP el sıkışmasında bildirilir |
 | Bu README başlığı, rozetler ve [Testler](#testler) tablosu | kodu izler | Bağımsız sürüm numarası yok |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Özel workspace paketleri; yayınlanmaz, sürüm numarası değildir |
 

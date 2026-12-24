@@ -52,6 +52,7 @@ import {
 } from "./http";
 import type { AuthStore, TenantProjectStore } from "@architect-studio/db";
 import { architectChat } from "./chat";
+import { renderApiDocsPage } from "./api-docs";
 import { runPipeline, type PipelineOptions, type PipelineResult } from "./pipeline";
 import { isSearchProvider, type WebSearchResult } from "./web-search";
 import { isLoopbackHost, resolveListenHost } from "./listen-host";
@@ -99,7 +100,7 @@ import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
 import { createSessionService, parseCookies, tokensEqual, type SessionService } from "./sessions";
 
-export const APP_VERSION = "2.8.0";
+export const APP_VERSION = "2.8.1";
 
 type BuiltPackage = PackageResult & {
   state: ArchState;
@@ -1211,6 +1212,11 @@ export function createServer(options: ServerOptions = {}) {
           tokenizer: TOKENIZER_ID,
           locales: localeNames(),
         });
+        return;
+      }
+
+      if (request.method === "GET" && request.url === "/api/docs") {
+        sendHtml(response, 200, renderApiDocsPage(APP_VERSION));
         return;
       }
 

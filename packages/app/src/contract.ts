@@ -13,6 +13,7 @@ export const ENDPOINTS = [
   { method: "POST", path: "/mcp" },
   { method: "GET", path: "/api/health" },
   { method: "GET", path: "/api/version" },
+  { method: "GET", path: "/api/docs" },
   { method: "GET", path: "/api/i18n" },
   { method: "GET", path: "/api/sandboxes" },
   { method: "GET", path: "/api/rea" },

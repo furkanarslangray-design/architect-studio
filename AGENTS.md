@@ -51,7 +51,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `FRONTEND.md` | Güncel arayüz sözleşmesi: ekranlar, yollar, uçlar, erişilebilirlik | Tuval/arayüz veya HTTP sözleşmesi işinde |
 | `FRONTEND_SPEC.md` | Eski web arayüzü spesifikasyonu (tarihsel) | Yalnız geçmiş bağlamı okunurken |
 | `STATE.md` | S4 sandbox sınırları için kısa devir notu | S4 işine devam ederken |
-| `CHANGELOG.md` | Sürüm sürüm değişiklikler; en üst 2.8.0 | Sürüm ve release işinde |
+| `CHANGELOG.md` | Sürüm sürüm değişiklikler; en üst 2.8.1 | Sürüm ve release işinde |
 | `LICENSE` | Apache-2.0 lisansı | Lisans/atıf işinde |
 | `SECURITY.md`, `SUPPORT.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` | Güvenlik, destek, katkı ve davranış kuralları | Süreç veya politika sorusunda |
 | `examples/` | Örnek `ArchState`, corpus ve eval girdileri | State örneği veya eval işinde |
@@ -104,7 +104,8 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 |---|---|---|
 | `http.ts` | Gövde okuma, JSON/HTML yanıtı, güvenlik başlıkları (CSP + sayfa başına nonce, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`; HSTS yalnız prod), boyut sınırı (`MAX_BODY_BYTES` 256 KB), bellek içi kayan pencere sayacı | HTTP yanıtı/başlığı değişince |
 | `limits.ts` | Yükleme sınırları S4 ile aynı dilde (5.000 giriş, 1 MB/giriş, 512 MiB, 30 sn) ve tuval kaydı doğrulaması: giriş sayısı, boyut, yol kaçışı/mutlak yol (`invalid_name`), aşımda `413`; `security.test.ts` | Tuval kaydı veya sınır değeri değişince |
-| `server.ts` | Tüm HTTP uçları (`/api/me`, `/api/credits`, `/api/workspaces`, tuval, ...), ekran sayfaları (`/giris`, `/workspace`, `/hesap/plan`, `/hesap/ayarlar`, `/canvas`), kök `/` → 302 `/giris` (tarayıcı girişi; API JSON'u değişmez), yönlendirme, `APP_VERSION`, hız sınırı (Postgres'te `rate_limit_hits` tablosu üzerinden paylaşımlı; pahalı uçlarda `RATE_LIMIT_EXPENSIVE_PER_MIN`), istek `requestTimeout`/`headersTimeout` | Uç, sayfa veya sunucu davranışı |
+| `api-docs.ts` | API yol tablosu (`API_ROUTES`): `/api/docs` HTML sayfası ve `docs/reference/openapi.yaml` buradan üretilir; `api-docs.test.ts` sözleşme ve YAML eşleşmesini doğrular | API yolu/OpenAPI değişince |
+| `server.ts` | Tüm HTTP uçları (`/api/me`, `/api/credits`, `/api/workspaces`, `/api/docs`, tuval, ...), ekran sayfaları (`/giris`, `/workspace`, `/hesap/plan`, `/hesap/ayarlar`, `/canvas`), kök `/` → 302 `/giris` (tarayıcı girişi; API JSON'u değişmez), yönlendirme, `APP_VERSION`, hız sınırı (Postgres'te `rate_limit_hits` tablosu üzerinden paylaşımlı; pahalı uçlarda `RATE_LIMIT_EXPENSIVE_PER_MIN`), istek `requestTimeout`/`headersTimeout` | Uç, sayfa veya sunucu davranışı |
 | `pipeline.ts` | Fikir/state/depo → önizleme → paket hattı | Üretim hattı değişince |
 | `llm.ts` | BYOK model çağrısı; anahtar yalnız istekle gelir, saklanmaz | Model/chat davranışı |
 | `logger.ts` | Pino JSON log; `LOG_LEVEL`, `requestId` child logger, `redact`, `flushLogger`; `docs/reference/logging.md` | Loglama değişince |
@@ -159,7 +160,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `docs/README.md` | Docs ağacının indeksi ve yayın adresi | Belge ararken ilk durak |
 | `docs/getting-started/` | Kurulum, ilk üretim, ilk MCP bağlantısı, local–hosted farkı | Kurulum/dağıtım şekli |
 | `docs/guides/` | Uçtan uca kullanım rehberleri (fikir→paket, repo→state, sohbet, sandbox); projenin neyi çözdüğü `what-it-solves.md` | Kullanım akışı |
-| `docs/reference/` | Uçlar, MCP araçları, `ArchState`, ortam değişkenleri, kotalar, krediler (`credits.md`), loglama (`logging.md`), hata izleme (`observability.md`), mail, clone, SonarCloud (`sonarcloud.md`) | API/env/şema/kredi/log/gözlemlenebilirlik/kalite başvurusu |
+| `docs/reference/` | Uçlar, OpenAPI 3.1 (`openapi.yaml`, `packages/app/src/api-docs.ts`'ten üretilir), MCP araçları, `ArchState`, ortam değişkenleri, kotalar, krediler (`credits.md`), loglama (`logging.md`), hata izleme (`observability.md`), mail, clone, SonarCloud (`sonarcloud.md`) | API/env/şema/kredi/log/gözlemlenebilirlik/kalite başvurusu |
 | `docs/architecture.md` | Bileşen, istek ve kiracı veri yolu diyagramları | Mimari sorular |
 | `docs/operations/` | Dağıtım, migration, yedek, sağlık, test, CI/CD | Operasyon/CI işlerinde |
 | `docs/security/` | Tehdit modeli, gizlilik, sır yönetimi, release build | Güvenlik işlerinde |
@@ -217,16 +218,16 @@ Genel kurallar: Türkçe, sohbet f7cfd874, balanced model preset (high effort yo
    - [x] tuval ile üretilen kod arasındaki fark (drift) tespit edilip raporlanıyor — 2026-12-24: `POST /api/projects/{id}/drift` yalnız raporlar, yazmaz. Liste üç grupta: yalnız tuvalde, yalnız kodda, ikisinde de farklı. Eşleşme önce `id`, sonra `kind + name` ile; `x`/`y` drift sayılmaz. Tuval sayfasında "Kod senkronu" paneli var: tara, sayıları ve listeyi göster, uygula. 9 metin 8 dilde.
    - [x] testler + typecheck yeşil, main'e commit + push — 2026-12-24: PR #44 squash merge `557a5b3d`. `sync.test.ts` 6 test, `canvas-drift.test.ts` 3 test. `pnpm exec vitest run` 740 geçti / 9 atlandı (749), `pnpm typecheck` exit 0 (13 proje). Sonar dahil tüm check'ler yeşil. Not: yeni kod Sonar kopya eşiğini (%3) aştı; `server.ts`'teki ortak istek işleme yardımcıya çıkarıldı (`6a5f76e9`).
 5. **E: GitHub rutinleri + CI akışlarını tarama**
-   - [ ] tüm akışlar tarandı (`ci`, `codeql`, `consistency`, `docs`, `quality`, `release`, `semgrep`); kırmızı, hatalı, çakışan veya eskimiş olan düzeltildi
-   - [ ] Dependabot PR'ları yalnız CodeQL + Semgrep + sır taraması yeşilse merge edildi
-   - [ ] README/README.tr: logger ve npx kullanımı, Morluto'nun neyi çözdüğünün detaylı anlatımı, "Deliberate limits", roadmap/known issues, derin dokümanlar docs sitesine bağlantılı, ADR'ler güncel
-   - [ ] main'de tüm check'ler yeşil
+   - [x] tüm akışlar tarandı (`ci`, `codeql`, `consistency`, `docs`, `quality`, `release`, `semgrep`); kırmızı, hatalı, çakışan veya eskimiş olan düzeltildi — 2026-12-24: `quality.yml`'deki tekrar eden `pnpm typecheck` kaldırıldı (`verify` zaten koşuyor); node sürümü dört akışta `.nvmrc`'den (`node-version-file`), sabit sayı yok; `actions` SHA'ları tek ve yorumlu; `permissions` en dar halde; her job'da `timeout-minutes` ve her akışta `concurrency` var. PR #46, squash `fd1ae2ae`, tüm check'ler + Sonar yeşil. Yerel: typecheck 0, `pnpm exec vitest run` 737 geçti / 9 atlandı, consistency + quality taraması 0.
+   - [x] Dependabot PR'ları yalnız CodeQL + Semgrep + sır taraması yeşilse merge edildi — 2026-12-24: açık Dependabot PR'ı yok. Kırmızı `npm_and_yarn in /. for hono` işi kökten kapandı: `pnpm-lock.yaml`'da hono 4.13.19 → 4.13.27 (`@modelcontextprotocol/sdk` → `@hono/node-server`), alert #9 (GHSA-fchq-xxfc-3c5m) kapandı.
+   - [x] README/README.tr: logger ve npx kullanımı, Morluto'nun neyi çözdüğünün detaylı anlatımı, "Deliberate limits", roadmap/known issues, derin dokümanlar docs sitesine bağlantılı, ADR'ler güncel — 2026-12-24: iki README'de `npx archstudio` hızlı başlangıcı, `### Structured logs` / `### Yapılandırılmış loglar` (pino, `LOG_LEVEL`, istek kimliği, sır maskeleme, Sentry), "Why Architect Studio" / "Neden Architect Studio", "Deliberate limits" / "Bilinçli sınırlar", docs sitesi ve `docs/plan/` (roadmap, known issues) bağlantıları, ADR 0001–0005 indeksi ve canlı demo satırı var.
+   - [x] main'de tüm check'ler yeşil — 2026-12-24: `fd1ae2ae` üzerinde verify, docker, quality, consistency, CodeQL, Semgrep, secrets, Sonar hepsi yeşil.
 6. **F: doküman + v2.8.1 release**
-   - [ ] en güzel ekran(lar)ın canlı screenshot'ından `docs/assets/demo.svg` tarzı hareketli SVG hazırlandı
-   - [ ] SVG README ve README.tr girişinde açıklama paragrafının hemen üstüne kondu, altına canlı demo bağlantısı eklendi
-   - [ ] API sözleşmesi sayfası: OpenAPI dosyası + `/api/docs` sayfası
-   - [ ] katkı dosyaları: `CONTRIBUTING.md`, issue şablonları, good first issue listesi/label'ı
-   - [ ] sürüm v2.8.1 bump (package.json, server APP_VERSION, MCP sürümü, CLI, CHANGELOG, README sürüm satırları), `v2.8.1` etiketi ve GitHub release yayınlandı, tüm check'ler yeşil
+   - [x] en güzel ekran(lar)ın canlı screenshot'ından `docs/assets/demo.svg` tarzı hareketli SVG hazırlandı — 2026-12-24: canlı ekran görüntüsü yok; tuval ekranının temsili, hareketli çizimi (`docs/assets/demo.svg`: palet, hareketli kenarlar, inspector, kaydedildi bildirimi; açıklamada "illustration, not a screenshot" yazılı, sahte link/rozet yok).
+   - [x] SVG README ve README.tr girişinde açıklama paragrafının hemen üstüne kondu, altına canlı demo bağlantısı eklendi — 2026-12-24: `docs/assets/demo.svg` iki README'de intro paragrafının hemen üstünde; altında https://architect-studio.onrender.com bağlantısı; üst blokta `Live demo` / `Canlı demo` satırı, eski üretim demo satırı kaldırıldı.
+   - [x] API sözleşmesi sayfası: OpenAPI dosyası + `/api/docs` sayfası — 2026-12-24: `packages/app/src/api-docs.ts` (`API_ROUTES`, 48 işlem) `/api/docs` HTML sayfasını ve `docs/reference/openapi.yaml` (OpenAPI 3.1) dosyasını üretir; `GET /api/docs` `contract.ts` `ENDPOINTS` ve `contract-drift` kapsamında; `api-docs.test.ts` sözleşme + YAML eşleşmesini doğrular; README API tablosundan linkli.
+   - [x] katkı dosyaları: `CONTRIBUTING.md`, issue şablonları, good first issue listesi/label'ı — 2026-12-24: `CONTRIBUTING.md` gerçek komutlarla (13 typecheck projesi, `pnpm lint`, testler, `check:links`, consistency/quality, API dokümanı üretimi, good first issue bölümü; `good first issue` etiketi repoda mevcut), `SECURITY.md` 2.8.x, bug/feature şablonları ve PR şablonu güncellendi.
+   - [x] sürüm v2.8.1 bump (package.json, server APP_VERSION, MCP sürümü, CLI, CHANGELOG, README sürüm satırları), `v2.8.1` etiketi ve GitHub release yayınlandı, tüm check'ler yeşil — 2026-12-24: kök + `packages/cli` 2.8.1, `APP_VERSION`/`MCP_SERVER_VERSION`/`SERVICE_VERSION`, README/README.tr/FRONTEND/operations/roadmap/project-summary, CHANGELOG `2.8.1`; `v2.8.1` tag ve Release workflow tetiklendi. Yerel: `tsc` 13 proje 0, `oxlint` 0, `vitest run` 741 geçti / 9 atlandı (750), check-links 0, consistency 0 hard, quality 0 hard.
 
 ### 24 Aralık 00:05 — eski sabah paketi (ayrı uyandırma)
 

@@ -15,6 +15,54 @@ the release workflow publishes for that tag, so it must stay self-contained.
   `oxlint` 1.97.0, `tsx` 4.23.16. The lockfile is deduped, so the AWS SDK types
   resolve to one copy of `@smithy/core`.
 
+## [2.8.1] - 2026-12-24
+
+Canvas ↔ code sync, API docs and contribution docs. The HTTP and MCP contracts keep
+their existing shapes; `GET /api/docs` is new.
+
+### Added
+
+- **Two-way canvas ↔ code sync** (`packages/core/src/sync.ts`): `compareCanvasWithCode`
+  and `applyCodeToCanvas` match nodes by `id`, then `kind + name`, keep canvas positions,
+  never delete canvas-only nodes or edges, and report drift in three groups. New endpoint
+  `POST /api/projects/{id}/drift` only reports; writes still go through the approved
+  `PUT /api/projects/{id}/canvas` path. The canvas includes a "Kod senkronu" panel.
+- **API reference**: `packages/app/src/api-docs.ts` holds one route table for every
+  served endpoint and builds both `docs/reference/openapi.yaml` (OpenAPI 3.1) and the
+  new `GET /api/docs` HTML page. `packages/app/tests/api-docs.test.ts` checks the spec
+  against the contract and the committed YAML.
+- **README demo**: `docs/assets/demo.svg` is an animated drawing of the canvas screen,
+  placed above the intro in both READMEs with the live demo link
+  (https://architect-studio.onrender.com).
+- **Contribution files**: `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/`
+  and `.github/pull_request_template.md` now describe the real commands (`pnpm lint`,
+  13 typecheck projects, current test counts, contract drift and doc checks, good first
+  issues).
+
+### Changed
+
+- **Security and upload limits**: `packages/app/src/http.ts` adds shared CSP with a
+  per-response nonce, `nosniff`, `Referrer-Policy`, `X-Frame-Options` and
+  `Permissions-Policy`; write endpoints share a sliding-window rate limit and canvas
+  saves enforce the S4 upload limits with `413` past the limit.
+- **Chat proposals**: the canvas shows proposed edits as an approvable diff; nothing is
+  saved without explicit approval, and a stale `version` still answers `409`.
+- **Task packets**: `renderTaskMarkdown` adds role, output format, do-not list and a
+  short example in all 8 languages while keeping p95 ≤ 1500 and max ≤ 2500 tokens.
+- **CI**: the duplicate `pnpm typecheck` step in `quality.yml` is gone (`verify` already
+  runs it); all workflows read the Node version from `.nvmrc`. `hono` is pinned to
+  4.13.27 through the lockfile, closing alert #9.
+- README, README.tr, roadmap and project summary describe the 2.8.1 state and current
+  test counts.
+
+### Fixed
+
+- The plan screen no longer scrolls horizontally at 390 px, and `/mcp` works in the
+  release bundle (CJS entry check in the ESM bundle).
+- The bare host redirects to `/giris` instead of returning the API route list.
+- Malformed project ids answer `404` instead of `500`; `predeploy.mjs` no longer requires
+  a superuser role to set up `architect_app`.
+
 ## [2.8.0] - 2026-12-18
 
 UI polish, SonarCloud cleanup and documentation refresh. Behaviour of the HTTP and MCP

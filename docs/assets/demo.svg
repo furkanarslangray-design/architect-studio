@@ -1,89 +1,177 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-labelledby="demo-title demo-desc">
-  <title id="demo-title">Animated demo: pnpm generate writes a 23-file agent package from examples/architecture.json</title>
-  <desc id="demo-desc">Three frames loop: the generate command, its real output (23 files, metrics 18/18, validation ok), and the extracted out/package file tree.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-labelledby="canvas-demo-title canvas-demo-desc">
+  <title id="canvas-demo-title">Animated demo: the Architect Studio canvas screen</title>
+  <desc id="canvas-demo-desc">A drawn illustration of the canvas screen, not a screenshot: the node palette on the left, architecture nodes and edges on the canvas with moving connection dashes, the inspector on the right, and a saved-revision toast that appears in a loop.</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="cd-bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#11161d"/>
       <stop offset="1" stop-color="#0b0f14"/>
     </linearGradient>
+    <pattern id="cd-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1b232d" stroke-width="1"/>
+    </pattern>
     <style>
-      text { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-size: 14px; }
-      .title { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; fill: #8b98a5; }
-      .step { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 11px; letter-spacing: 0.12em; fill: #6b7785; }
-      .plain { fill: #d5dde5; }
-      .strong { fill: #eef3f8; font-weight: 600; }
-      .cwd { fill: #7d8b99; }
-      .dollar { fill: #56d364; font-weight: 700; }
-      .cmd { fill: #e6edf3; }
-      .dim { fill: #7d8b99; }
-      .ok { fill: #56d364; }
-      .good { fill: #6cb6ff; }
-      .label { fill: #8b98a5; }
-      .hash { fill: #d2a8ff; }
-      .tree { fill: #a9b6c3; }
-      .frame { opacity: 0; animation: frames 15s infinite; }
-      .f1 { animation-delay: 0s; }
-      .f2 { animation-delay: 5s; }
-      .f3 { animation-delay: 10s; }
-      @keyframes frames {
-        0% { opacity: 0; }
-        2% { opacity: 1; }
-        30% { opacity: 1; }
-        33.4% { opacity: 0; }
-        100% { opacity: 0; }
+      text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+      .title { font-size: 12.5px; fill: #8b98a5; }
+      .panel { fill: #11161d; stroke: #232c36; stroke-width: 1; }
+      .panel-head { font-size: 11px; letter-spacing: .1em; fill: #8b98a5; }
+      .pill { fill: #18212b; stroke: #263241; }
+      .pill-text { font-size: 12px; fill: #c3ced9; }
+      .node-title { font-size: 12.5px; font-weight: 600; fill: #eef3f8; }
+      .node-sub { font-size: 10.5px; fill: #8b98a5; }
+      .edge { fill: none; stroke: #3c4b5c; stroke-width: 2; }
+      .edge-live { fill: none; stroke: #6cb6ff; stroke-width: 2; stroke-dasharray: 7 11; animation: flow 1.6s linear infinite; }
+      .node { fill: #16202a; stroke: #2c3a49; stroke-width: 1.2; }
+      .node-hi { fill: #1a2b3d; stroke: #6cb6ff; stroke-width: 1.6; animation: pulse 4s ease-in-out infinite; }
+      .dot { fill: #56d364; }
+      .dot-warn { fill: #e3b341; }
+      .toast { opacity: 0; animation: toast 8s ease-in-out infinite; }
+      .toast-box { fill: #14261c; stroke: #2e6b45; }
+      .toast-text { font-size: 12px; fill: #b7f0c8; }
+      .run-btn { fill: #1f6feb; }
+      .run-text { font-size: 12px; font-weight: 600; fill: #ffffff; }
+      .pulse-ring { animation: ring 4s ease-in-out infinite; transform-origin: 474px 262px; }
+      .tag { fill: #1a3350; }
+      .tag-text { font-size: 10px; fill: #9fc7ff; }
+      @keyframes flow { to { stroke-dashoffset: -36; } }
+      @keyframes pulse {
+        0%, 100% { stroke: #6cb6ff; }
+        50% { stroke: #9fd0ff; }
+      }
+      @keyframes ring {
+        0%, 100% { opacity: 0; transform: scale(.9); }
+        45% { opacity: .9; }
+        55% { opacity: .9; transform: scale(1.08); }
+        70% { opacity: 0; transform: scale(1.12); }
+      }
+      @keyframes toast {
+        0%, 58% { opacity: 0; transform: translateY(8px); }
+        66%, 92% { opacity: 1; transform: translateY(0); }
+        100% { opacity: 0; transform: translateY(-4px); }
       }
       @media (prefers-reduced-motion: reduce) {
-        .frame { animation: none; opacity: 1; }
+        .edge-live, .node-hi, .pulse-ring, .toast { animation: none; }
+        .toast { opacity: 1; }
       }
     </style>
   </defs>
 
-  <rect width="960" height="420" rx="12" fill="url(#bg)"/>
-  <rect width="960" height="40" rx="12" fill="#161d26"/>
-  <rect y="28" width="960" height="12" fill="#161d26"/>
-  <circle cx="22" cy="20" r="6" fill="#ff5f57"/>
-  <circle cx="42" cy="20" r="6" fill="#febc2e"/>
-  <circle cx="62" cy="20" r="6" fill="#28c840"/>
-  <text class="title" x="480" y="24" text-anchor="middle">architect-studio — demo (real output, examples/architecture.json)</text>
-  <line x1="0" y1="40" x2="960" y2="40" stroke="#232c36"/>
+  <rect width="960" height="520" rx="12" fill="url(#cd-bg)"/>
+  <rect width="960" height="42" rx="12" fill="#161d26"/>
+  <rect y="30" width="960" height="12" fill="#161d26"/>
+  <circle cx="22" cy="21" r="6" fill="#ff5f57"/>
+  <circle cx="42" cy="21" r="6" fill="#febc2e"/>
+  <circle cx="62" cy="21" r="6" fill="#28c840"/>
+  <text class="title" x="480" y="25" text-anchor="middle">architect-studio — canvas (illustration of the live screen)</text>
+  <line x1="0" y1="42" x2="960" y2="42" stroke="#232c36"/>
 
-  <!-- Frame 1: the command -->
-  <g class="frame f1">
-    <text class="step" x="24" y="78">1 / 3 · GENERATE</text>
-    <text x="24" y="132" xml:space="preserve"><tspan class="cwd">~/architect-studio</tspan><tspan class="dollar"> $ </tspan><tspan class="cmd">pnpm generate -- --json examples/architecture.json \</tspan></text>
-    <text x="24" y="158" xml:space="preserve"><tspan class="cmd">  --out out/demo.zip --extract out/package</tspan></text>
-    <text class="dim" x="24" y="220" xml:space="preserve"># no API key: the sample ArchState is packaged deterministically</text>
-    <text class="dim" x="24" y="246" xml:space="preserve"># components → contracts → tasks → ZIP with a stable sha256</text>
+  <!-- Left: node palette -->
+  <rect class="panel" x="16" y="58" width="176" height="390" rx="10"/>
+  <text class="panel-head" x="32" y="82">PALETTE</text>
+  <g class="pill">
+    <rect x="28" y="94" width="152" height="30" rx="7"/>
+    <circle cx="44" cy="109" r="4" fill="#56d364"/>
+    <text class="pill-text" x="56" y="113">Service</text>
   </g>
-
-  <!-- Frame 2: real captured output -->
-  <g class="frame f2">
-    <text class="step" x="24" y="78">2 / 3 · PACKAGE</text>
-    <text x="24" y="116" xml:space="preserve"><tspan class="plain">Package written to out/demo.zip</tspan></text>
-    <text x="24" y="140" xml:space="preserve"><tspan class="label">Package SHA-256:</tspan><tspan class="hash"> 055ff5d3cd8b5056ec7eacc29f2d767bcd09053d478aca75cfbc57e8d192d6b7</tspan></text>
-    <text x="24" y="164" xml:space="preserve"><tspan class="plain">Extracted 23 files to out/package</tspan></text>
-    <text x="24" y="188" xml:space="preserve"><tspan class="plain">Components: 7, entities: 2, tasks: 7</tspan></text>
-    <text x="24" y="212" xml:space="preserve"><tspan class="good">Metrics: 18/18 passed</tspan></text>
-    <text x="24" y="236" xml:space="preserve"><tspan class="good">Validation: ok (14 deterministic checks)</tspan></text>
-    <text class="dim" x="24" y="288" xml:space="preserve"># same input, same ZIP hash — reproducible by construction</text>
+  <g class="pill">
+    <rect x="28" y="130" width="152" height="30" rx="7"/>
+    <circle cx="44" cy="145" r="4" fill="#6cb6ff"/>
+    <text class="pill-text" x="56" y="149">Database</text>
   </g>
+  <g class="pill">
+    <rect x="28" y="166" width="152" height="30" rx="7"/>
+    <circle cx="44" cy="181" r="4" fill="#d2a8ff"/>
+    <text class="pill-text" x="56" y="185">Queue</text>
+  </g>
+  <g class="pill">
+    <rect x="28" y="202" width="152" height="30" rx="7"/>
+    <circle cx="44" cy="217" r="4" fill="#e3b341"/>
+    <text class="pill-text" x="56" y="221">Gateway</text>
+  </g>
+  <g class="pill">
+    <rect x="28" y="238" width="152" height="30" rx="7"/>
+    <circle cx="44" cy="253" r="4" fill="#ff7b72"/>
+    <text class="pill-text" x="56" y="257">External</text>
+  </g>
+  <text class="panel-head" x="32" y="304">VIEW</text>
+  <text class="node-sub" x="32" y="326">100% · drag to pan</text>
+  <text class="node-sub" x="32" y="344">⌘/Ctrl + S save</text>
+  <rect class="run-btn" x="28" y="384" width="152" height="36" rx="8"/>
+  <text class="run-text" x="104" y="407" text-anchor="middle">Generate</text>
 
-  <!-- Frame 3: the extracted tree -->
-  <g class="frame f3">
-    <text class="step" x="24" y="78">3 / 3 · FILES</text>
-    <g class="tree">
-      <text x="24" y="112" xml:space="preserve">out/package</text>
-      <text x="24" y="136" xml:space="preserve">├── AGENTS.md            <tspan class="dim">agent entry point</tspan></text>
-      <text x="24" y="160" xml:space="preserve">├── ARCHITECTURE.md      <tspan class="dim">components + domain model</tspan></text>
-      <text x="24" y="184" xml:space="preserve">├── MANIFEST.md          <tspan class="dim">contents and hashes</tspan></text>
-      <text x="24" y="208" xml:space="preserve">├── TASKS.md             <tspan class="dim">task index + waves</tspan></text>
-      <text x="24" y="232" xml:space="preserve">├── openapi.yaml         <tspan class="dim">entity CRUD contract</tspan></text>
-      <text x="24" y="256" xml:space="preserve">├── asyncapi.yaml        <tspan class="dim">event contract</tspan></text>
-      <text x="24" y="280" xml:space="preserve">├── prisma/schema.prisma <tspan class="dim">persistence</tspan></text>
-      <text x="24" y="304" xml:space="preserve">├── diagram.mmd          <tspan class="dim">Mermaid architecture</tspan></text>
-      <text x="24" y="328" xml:space="preserve">├── adr/                 <tspan class="dim">ADR-001, ADR-002</tspan></text>
-      <text x="24" y="352" xml:space="preserve">├── tasks/T-001…T-007.md <tspan class="dim">self-contained packets</tspan></text>
-      <text x="24" y="376" xml:space="preserve">└── .opencode/agents/    <tspan class="dim">implementer, validator, reviewer</tspan></text>
-    </g>
+  <!-- Canvas -->
+  <rect x="204" y="58" width="512" height="390" rx="10" fill="#0d1218" stroke="#232c36"/>
+  <rect x="205" y="59" width="510" height="388" rx="9" fill="url(#cd-grid)"/>
+
+  <!-- Connections -->
+  <path class="edge" d="M 356 160 C 410 160, 410 142, 452 142"/>
+  <path class="edge-live" d="M 356 160 C 410 160, 410 142, 452 142"/>
+  <path class="edge" d="M 560 160 C 612 160, 612 250, 646 250"/>
+  <path class="edge-live" d="M 560 160 C 612 160, 612 250, 646 250"/>
+  <path class="edge" d="M 476 210 C 476 260, 424 276, 372 276"/>
+  <path class="edge-live" d="M 476 210 C 476 260, 424 276, 372 276"/>
+  <path class="edge" d="M 552 288 C 604 300, 610 330, 646 330"/>
+  <path class="edge-live" d="M 552 288 C 604 300, 610 330, 646 330"/>
+
+  <!-- Nodes -->
+  <g>
+    <rect class="node-hi" x="232" y="132" width="124" height="58" rx="9"/>
+    <text class="node-title" x="246" y="156">Storefront</text>
+    <text class="node-sub mono" x="246" y="174">service · next</text>
+    <circle class="dot" cx="344" cy="146" r="4"/>
+  </g>
+  <g>
+    <rect class="node" x="452" y="108" width="108" height="54" rx="9"/>
+    <text class="node-title" x="466" y="131">API</text>
+    <text class="node-sub mono" x="466" y="148">service · hono</text>
+  </g>
+  <g>
+    <rect class="node" x="646" y="220" width="54" height="60" rx="9" fill="#1b1626" stroke="#4d3a6b"/>
+    <text class="node-title" x="660" y="246">DB</text>
+    <text class="node-sub mono" x="660" y="262">pg</text>
+  </g>
+  <g>
+    <rect class="node" x="270" y="246" width="104" height="58" rx="9" fill="#141d27"/>
+    <text class="node-title" x="284" y="269">Events</text>
+    <text class="node-sub mono" x="284" y="287">redis · queue</text>
+    <circle class="dot-warn" cx="358" cy="260" r="4"/>
+  </g>
+  <g>
+    <rect class="node" x="646" y="304" width="56" height="52" rx="9" fill="#1c1a12" stroke="#5a4a1f"/>
+    <text class="node-title" x="659" y="328">Pay</text>
+    <text class="node-sub mono" x="659" y="344">ext</text>
+  </g>
+  <circle class="pulse-ring" cx="474" cy="262" r="30" fill="none" stroke="#6cb6ff" stroke-width="2"/>
+
+  <!-- Status bar -->
+  <rect x="204" y="460" width="512" height="42" rx="9" fill="#11161d" stroke="#232c36"/>
+  <circle cx="224" cy="481" r="4" class="dot"/>
+  <text class="node-sub" x="238" y="485">5 nodes · 4 edges · revision 7</text>
+  <rect class="tag" x="560" y="470" width="142" height="22" rx="11"/>
+  <text class="tag-text" x="631" y="485" text-anchor="middle">saved to server</text>
+
+  <!-- Right: inspector -->
+  <rect class="panel" x="732" y="58" width="212" height="390" rx="10"/>
+  <text class="panel-head" x="748" y="82">INSPECTOR</text>
+  <text class="node-title" x="748" y="112">Storefront</text>
+  <text class="node-sub mono" x="748" y="132">kind: service</text>
+  <rect x="748" y="148" width="180" height="1" fill="#232c36"/>
+  <text class="panel-head" x="748" y="176">PROPERTIES</text>
+  <text class="node-sub" x="748" y="200">framework</text>
+  <rect x="748" y="210" width="180" height="30" rx="6" fill="#0d1218" stroke="#263241"/>
+  <text class="pill-text mono" x="760" y="230">next</text>
+  <text class="node-sub" x="748" y="268">port</text>
+  <rect x="748" y="278" width="180" height="30" rx="6" fill="#0d1218" stroke="#263241"/>
+  <text class="pill-text mono" x="760" y="298">3000</text>
+  <text class="panel-head" x="748" y="340">CHAT</text>
+  <rect x="748" y="352" width="180" height="46" rx="8" fill="#0d1218" stroke="#263241"/>
+  <text class="node-sub" x="760" y="371">“add a Redis cache”</text>
+  <text class="panel-head" x="760" y="388">proposal · approve to save</text>
+
+  <!-- Saved-revision toast -->
+  <g class="toast">
+    <rect class="toast-box" x="352" y="462" width="226" height="38" rx="10"/>
+    <circle cx="374" cy="481" r="5" class="dot"/>
+    <text class="toast-text" x="388" y="486">Revision 7 saved</text>
   </g>
 </svg>

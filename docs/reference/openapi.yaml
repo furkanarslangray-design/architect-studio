@@ -1,0 +1,1029 @@
+openapi: 3.1.0
+info:
+  title: Architect Studio HTTP API
+  version: 2.8.1
+  description: Endpoints served by packages/app/src/server.ts. Every route is
+    listed in packages/app/src/api-docs.ts and matches the router; browser pages
+    (/giris, /workspace, /canvas, /hesap/plan, /hesap/ayarlar) and the OAuth
+    discovery routes are HTML/protocol surfaces documented in FRONTEND.md.
+servers:
+  - url: http://127.0.0.1:3000
+    description: Local default
+paths:
+  /api/health:
+    get:
+      operationId: get_api_health
+      tags:
+        - System
+      summary: Liveness probe with the server version
+      description: Public.
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/version:
+    get:
+      operationId: get_api_version
+      tags:
+        - System
+      summary: Version, tokenizer and locales
+      description: Public.
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/docs:
+    get:
+      operationId: get_api_docs
+      tags:
+        - System
+      summary: This API reference page (HTML)
+      description: Public.
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/i18n:
+    get:
+      operationId: get_api_i18n
+      tags:
+        - System
+      summary: Message catalog for a locale
+      description: Public.
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/sandboxes:
+    get:
+      operationId: get_api_sandboxes
+      tags:
+        - System
+      summary: Detected sandbox drivers and versions
+      description: Public.
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/rea:
+    get:
+      operationId: get_api_rea
+      tags:
+        - System
+      summary: "`rea` / `rea-agents` detection result"
+      description: Public.
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/preview:
+    post:
+      operationId: post_api_preview
+      tags:
+        - Pipeline
+      summary: State, diagram, files, tasks, metrics and validation without a ZIP
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/generate:
+    post:
+      operationId: post_api_generate
+      tags:
+        - Pipeline
+      summary: Stream a deterministic agent package ZIP
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/chat:
+    post:
+      operationId: post_api_chat
+      tags:
+        - Pipeline
+      summary: Apply a natural-language edit to a state
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/sandbox:
+    post:
+      operationId: post_api_sandbox
+      tags:
+        - Pipeline
+      summary: Verify a package in the selected sandbox driver
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/reverse:
+    post:
+      operationId: post_api_reverse
+      tags:
+        - Reverse
+      summary: Derive an ArchState from a repository path
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/reverse/jobs:
+    post:
+      operationId: post_api_reverse_jobs
+      tags:
+        - Reverse
+      summary: Start an asynchronous reverse job
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      operationId: get_api_reverse_jobs
+      tags:
+        - Reverse
+      summary: List retained reverse jobs
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/reverse/jobs/{id}:
+    get:
+      operationId: get_api_reverse_jobs_id
+      tags:
+        - Reverse
+      summary: Job status and event history
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/reverse/jobs/{id}/events:
+    get:
+      operationId: get_api_reverse_jobs_id_events
+      tags:
+        - Reverse
+      summary: Progress stream (`text/event-stream`)
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/projects:
+    get:
+      operationId: get_api_projects
+      tags:
+        - Projects
+      summary: Projects with revision counts (compatibility alias)
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: post_api_projects
+      tags:
+        - Projects
+      summary: Create a project
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/projects/{id}:
+    get:
+      operationId: get_api_projects_id
+      tags:
+        - Projects
+      summary: Project, revisions and package count
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/projects/{id}/revisions:
+    get:
+      operationId: get_api_projects_id_revisions
+      tags:
+        - Projects
+      summary: Revision history, newest first
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: post_api_projects_id_revisions
+      tags:
+        - Projects
+      summary: Save a new revision
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/projects/{id}/canvas:
+    get:
+      operationId: get_api_projects_id_canvas
+      tags:
+        - Projects
+      summary: Current canvas state, version and revisions
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      operationId: put_api_projects_id_canvas
+      tags:
+        - Projects
+      summary: Save the canvas revision; a stale `version` answers 409
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/projects/{id}/drift:
+    post:
+      operationId: post_api_projects_id_drift
+      tags:
+        - Projects
+      summary: Report canvas ↔ code drift without writing
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/projects/{id}/restore/{revisionId}:
+    post:
+      operationId: post_api_projects_id_restore_revisionId
+      tags:
+        - Projects
+      summary: Restore a revision as a new revision
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: revisionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/workspaces:
+    get:
+      operationId: get_api_workspaces
+      tags:
+        - Workspaces
+      summary: Workspaces with revision counts and store mode
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: post_api_workspaces
+      tags:
+        - Workspaces
+      summary: Create a workspace
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/workspaces/{id}:
+    get:
+      operationId: get_api_workspaces_id
+      tags:
+        - Workspaces
+      summary: One workspace with revisions and package count
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: patch_api_workspaces_id
+      tags:
+        - Workspaces
+      summary: Rename a workspace
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: delete_api_workspaces_id
+      tags:
+        - Workspaces
+      summary: Delete a workspace and its revisions
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/auth/register:
+    post:
+      operationId: post_api_auth_register
+      tags:
+        - Auth
+      summary: Create an account and a session
+      description: Public.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/auth/login:
+    post:
+      operationId: post_api_auth_login
+      tags:
+        - Auth
+      summary: Sign in and set the session cookie
+      description: Public.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/auth/logout:
+    post:
+      operationId: post_api_auth_logout
+      tags:
+        - Auth
+      summary: Revoke the current session
+      description: Browser session cookie; writes also send `X-CSRF-Token`.
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/me:
+    get:
+      operationId: get_api_me
+      tags:
+        - Account
+      summary: Account, plan, trial and quotas
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/credits:
+    get:
+      operationId: get_api_credits
+      tags:
+        - Account
+      summary: Credit balance beside the monthly quota
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/quota:
+    get:
+      operationId: get_api_quota
+      tags:
+        - Account
+      summary: Plan, monthly quota, credits, reset date and usage
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/trial:
+    post:
+      operationId: post_api_trial
+      tags:
+        - Account
+      summary: Start the trial where available
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/billing/checkout:
+    post:
+      operationId: post_api_billing_checkout
+      tags:
+        - Billing
+      summary: Checkout link, or 503 while billing is disabled
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/webhooks/polar:
+    post:
+      operationId: post_api_webhooks_polar
+      tags:
+        - Billing
+      summary: Polar webhook; the signature is verified in-process
+      description: "No bearer token: the vendor signature is verified over the raw body."
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/keys:
+    get:
+      operationId: get_api_keys
+      tags:
+        - Settings
+      summary: Personal API keys by prefix only
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: post_api_keys
+      tags:
+        - Settings
+      summary: Create an `arch_live_*` key (plain token shown once)
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/keys/{id}:
+    delete:
+      operationId: delete_api_keys_id
+      tags:
+        - Settings
+      summary: Revoke an API key
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/settings/profile:
+    get:
+      operationId: get_api_settings_profile
+      tags:
+        - Settings
+      summary: Account profile
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: patch_api_settings_profile
+      tags:
+        - Settings
+      summary: Update name, email or interface locale
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/settings/sessions:
+    get:
+      operationId: get_api_settings_sessions
+      tags:
+        - Settings
+      summary: Browser sessions without token hashes
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/settings/sessions/{id}:
+    delete:
+      operationId: delete_api_settings_sessions_id
+      tags:
+        - Settings
+      summary: Revoke one session
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/settings/sessions/revoke-others:
+    post:
+      operationId: post_api_settings_sessions_revoke_others
+      tags:
+        - Settings
+      summary: Revoke every session except the current one
+      description: "Browser session cookie or `Authorization: Bearer arch_live_*`."
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /mcp:
+    post:
+      operationId: post_mcp
+      tags:
+        - MCP
+      summary: Streamable HTTP MCP transport
+      description: "`Authorization: Bearer arch_live_*` (or an OAuth token)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: arch_live_*
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: architect_session
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+        - code
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        details: {}
+        detail:
+          type: string

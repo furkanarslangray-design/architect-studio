@@ -1,7 +1,8 @@
 # Reference
 
 Look-up pages for the HTTP surface, the MCP tools, the `ArchState` contract and
-the environment. The long-form prose (payloads, error semantics, examples) stays
+the environment. Machine-readable HTTP contract: [`openapi.yaml`](openapi.yaml)
+(OpenAPI 3.1); human-readable page: `GET /api/docs` on a running server. The long-form prose (payloads, error semantics, examples) stays
 in the [README](../../README.md); this folder is the index and the moved
 contract documents.
 
@@ -16,6 +17,7 @@ on a loopback server and fails if the router stops serving it
 | GET | `/` | API welcome JSON (`name`, `version`, `mode`, `endpoints`) |
 | GET | `/api/health` | `{ ok, version }` |
 | GET | `/api/version` | Version, tokenizer, languages |
+| GET | `/api/docs` | HTML API reference generated from `packages/app/src/api-docs.ts`; the same table produces [`openapi.yaml`](openapi.yaml) |
 | GET | `/api/i18n?locale=tr` | Message catalog |
 | GET | `/api/sandboxes` | Detected sandbox drivers |
 | GET | `/api/rea` | `rea` / `rea-agents` detection |
