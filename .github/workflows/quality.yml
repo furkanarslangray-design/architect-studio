@@ -39,11 +39,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
+      # No typecheck step here: `ci.yml` already runs `pnpm typecheck` on every
+      # pull request, and these checks read files, not compiler output.
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Typecheck
-        run: pnpm typecheck
 
       - name: Determine scope and changed files
         id: scope
