@@ -75,6 +75,7 @@ export function migrateState(input: unknown): StateMigration {
 
 const NODE_KINDS = ["service", "database", "queue", "external", "ui"] as const;
 const PROTOCOLS = ["http", "grpc", "event", "sql"] as const;
+const EDGE_TYPES = ["call", "event", "dependency"] as const;
 const FIELD_TYPES = [
   "string",
   "text",
@@ -129,6 +130,7 @@ export const ARCH_STATE_JSON_SCHEMA = {
         to: { type: "string", minLength: 1 },
         protocol: { enum: PROTOCOLS, default: "http" },
         contractRef: { type: "string" },
+        type: { enum: EDGE_TYPES },
       },
     },
     decision: {

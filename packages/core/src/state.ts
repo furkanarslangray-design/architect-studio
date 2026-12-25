@@ -13,6 +13,9 @@ export type NodeKind = z.infer<typeof NodeKindSchema>;
 export const ProtocolSchema = z.enum(["http", "grpc", "event", "sql"]);
 export type Protocol = z.infer<typeof ProtocolSchema>;
 
+export const EdgeTypeSchema = z.enum(["call", "event", "dependency"]);
+export type EdgeType = z.infer<typeof EdgeTypeSchema>;
+
 const PropValueSchema = z.union([z.string(), z.number(), z.boolean()]);
 
 export const ArchNodeSchema = z.object({
@@ -29,6 +32,8 @@ export const ArchEdgeSchema = z.object({
   to: z.string().min(1),
   protocol: ProtocolSchema.default("http"),
   contractRef: z.string().optional(),
+  /** Canvas line style: call (start), event (async) or dependency. Old records omit it and count as call. */
+  type: EdgeTypeSchema.optional(),
 });
 export type ArchEdge = z.infer<typeof ArchEdgeSchema>;
 

@@ -13,6 +13,12 @@ const AUTH_CSS = `
     backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
   }
   .auth-top .badge { margin-left: auto; }
+  .auth-top .brand { text-decoration: none; color: var(--text-primary); }
+  .auth-top .brand .logo {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent); color: transparent; overflow: hidden;
+    box-shadow: none;
+  }
   .auth-layout { display: grid; place-items: center; padding: 48px var(--space-4); }
   .auth-card {
     position: relative;

@@ -412,7 +412,9 @@ const CANVAS_CSS = `${TOKENS_CSS}
     .canvas { margin: 8px; min-height: 58vh; }
     .banner { margin: 8px 8px 0; }
     .guest-bar { margin: 8px 8px 0; }
-    .inspector { max-height: none; padding: 12px var(--space-3); }
+    .inspector { max-height: none; padding: 12px var(--space-3); overflow-x: hidden; }
+    .edge-types { flex-direction: column; align-items: stretch; }
+    .edge-type-option { min-height: 44px; justify-content: flex-start; width: 100%; }
     #save { margin-top: 12px; }
     .statusbar { padding: 8px 12px; min-height: 44px; flex-wrap: wrap; }
     .run-body { padding: 12px; overflow: visible; }
@@ -512,6 +514,31 @@ const CANVAS_CSS = `${TOKENS_CSS}
     background: var(--accent-soft); border: 1px solid var(--border-glass); color: var(--accent-hover);
   }
   .edge-flow { animation: edge-dash 1.6s linear infinite; pointer-events: none; }
+  .edge-group { pointer-events: auto; cursor: pointer; }
+  .edge-group:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .edge-hit { stroke: transparent; pointer-events: stroke; }
+  .edge-line { pointer-events: none; stroke-linecap: round; stroke-linejoin: round; }
+  .edge-group.selected .edge-line { filter: drop-shadow(0 0 5px rgb(94 234 212 / 0.65)); }
+  .edge-pill-bg { fill: var(--surface-raised); stroke: var(--border-subtle); stroke-width: 1; pointer-events: none; }
+  .edge-pill-text { fill: var(--text-secondary); font-size: 9px; font-weight: 600; pointer-events: none; }
+  .edge-group.selected .edge-pill-bg { stroke: var(--accent); }
+  .edge-group.selected .edge-pill-text { fill: var(--accent-hover); }
+  @keyframes edge-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+  .edge-draw { stroke-dasharray: 100 !important; stroke-dashoffset: 100; animation: edge-draw 0.45s ease-out forwards !important; }
+  @keyframes edge-arrive { 0% { box-shadow: 0 0 0 0 rgb(94 234 212 / 0.7); } 100% { box-shadow: 0 0 0 10px rgb(94 234 212 / 0); } }
+  @keyframes node-enter { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+  .node-enter { animation: node-enter 0.24s ease-out both; }
+  .node-port { position: absolute; right: -5px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--surface-raised); border: 2px solid var(--border-strong); pointer-events: none; }
+  .node-port.flash { animation: edge-arrive 0.5s ease-out; border-color: var(--accent); }
+  .edge-inspector { padding-bottom: var(--space-3); margin-bottom: var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+  .edge-inspector[hidden] { display: none; }
+  .edge-inspector .hint { overflow-wrap: anywhere; }
+  .edge-types { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); max-width: 100%; }
+  .edge-type-option { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--surface-panel); color: var(--text-secondary); font-size: 12px; font-weight: 550; cursor: pointer; max-width: 100%; }
+  .edge-type-option[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); }
+  .edge-swatch { width: 22px; height: 0; border-top: 2px solid var(--accent); flex: none; }
+  .edge-swatch-event { border-top: 2px dashed var(--purple); }
+  .edge-swatch-dependency { border-top: 2px dotted var(--muted); }
   .guest-bar {
     border-radius: 999px; border: 1px solid var(--border-glass);
     background: linear-gradient(100deg, var(--accent-soft), transparent 70%), var(--surface-panel);
@@ -572,6 +599,8 @@ const CANVAS_CSS = `${TOKENS_CSS}
   @media (max-width: 760px) {
     .btn, .btn-sm { min-height: 44px; min-width: 44px; }
     .tab { min-height: 44px; min-width: 44px; }
+    .edge-type-option { min-height: 44px; width: 100%; justify-content: flex-start; }
+    .edge-types { flex-direction: column; align-items: stretch; }
     .topbar { gap: 8px; padding: 0 12px; }
     .topbar .brand, .topbar .workspace-name { display: none; }
     .canvas-tabs { position: static; margin-left: 0; }
@@ -586,7 +615,10 @@ const CANVAS_CSS = `${TOKENS_CSS}
     .canvas-tools .btn { min-width: 44px; min-height: 44px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .edge-flow { animation: none !important; opacity: 0; }
+    .edge-flow, .edge-draw, .edge-particles, .node-enter, .node-port.flash { animation: none !important; }
+    .edge-flow { opacity: 0; }
+    .edge-draw { stroke-dashoffset: 0; }
+    .node-enter { opacity: 1; transform: none; }
     .node, .palette-row, .btn { transition: none !important; transform: none !important; }
   }
 
@@ -725,16 +757,40 @@ function renderPage(locale: Locale, guest = false): string {
     </div>
   </section>
 
+    <section class="edge-inspector" id="edge-inspector" aria-labelledby="edge-inspector-title" hidden data-design="D20 D21 D22">
+      <h2 id="edge-inspector-title">Seçili bağlantı</h2>
+      <p class="hint" id="edge-summary"></p>
+      <div class="field">
+        <span class="field-label" id="edge-type-label">Bağlantı türü</span>
+        <div class="edge-types" id="edge-types" role="radiogroup" aria-labelledby="edge-type-label">
+          <button class="edge-type-option ui-btn focus-ring" type="button" role="radio" aria-checked="false" data-edge-type-option="call"><span class="edge-swatch edge-swatch-call" aria-hidden="true"></span>Çağrı</button>
+          <button class="edge-type-option ui-btn focus-ring" type="button" role="radio" aria-checked="false" data-edge-type-option="event"><span class="edge-swatch edge-swatch-event" aria-hidden="true"></span>Olay</button>
+          <button class="edge-type-option ui-btn focus-ring" type="button" role="radio" aria-checked="false" data-edge-type-option="dependency"><span class="edge-swatch edge-swatch-dependency" aria-hidden="true"></span>Bağımlılık</button>
+        </div>
+        <p class="hint">Çağrı: eşzamanlı istek. Olay: eşzamansız mesaj. Bağımlılık: zayıf bağ.</p>
+      </div>
+    </section>
+
     <h2>${tr("canvas.selectedNode")}</h2>
     <p class="inspector-empty" id="inspector-empty">${tr("canvas.noNode")}</p>
     <form id="inspector" hidden>
       <div class="field">
         <label for="node-name">${tr("canvas.name")}</label>
-        <input id="node-name" type="text" autocomplete="off" spellcheck="false" class="ui-input focus-ring">
+        <input id="node-name" type="text" maxlength="80" required autocomplete="off" spellcheck="false" aria-describedby="node-name-hint" class="ui-input focus-ring">
+        <p class="hint" id="node-name-hint" hidden>Ad 1-80 karakter olmalı; baş ve son boşluk kırpılır.</p>
       </div>
       <div class="field">
-        <span class="field-label" id="node-kind-label" style="display:block;font-size:11px;color:var(--muted);margin-bottom:var(--space-1)">${tr("canvas.kind")}</span>
-        <p class="readonly" id="node-kind" aria-labelledby="node-kind-label">—</p>
+        <label for="node-kind">${tr("canvas.kind")}</label>
+        <select id="node-kind" class="ui-input focus-ring">
+          <option value="service">Servis</option>
+          <option value="database">Veritabanı</option>
+          <option value="queue">Kuyruk</option>
+          <option value="gateway">Ağ geçidi</option>
+          <option value="worker">İşçi</option>
+          <option value="cache">Önbellek</option>
+          <option value="client">İstemci</option>
+          <option value="other">Diğer</option>
+        </select>
       </div>
       <div class="field">
         <span class="field-label" id="node-port-label" style="display:block;font-size:11px;color:var(--muted);margin-bottom:var(--space-1)">${tr("canvas.port")}</span>
@@ -836,12 +892,25 @@ window.__GUEST__ = ${guest ? "true" : "false"};
   var ROLE_COLORS = { gateway: "var(--purple)", worker: "var(--cyan)", cache: "var(--muted)" };
   var KINDS = ["service", "database", "queue", "external", "ui"];
   var LEGACY_KINDS = { gateway: ["service", "gateway"], worker: ["service", "worker"], cache: ["database", "cache"] };
+  var EDGE_TYPES = ["call", "event", "dependency"];
+  var EDGE_TYPE_LABELS = { call: "Çağrı", event: "Olay", dependency: "Bağımlılık" };
+  var EDGE_STYLES = {
+    call: { color: "var(--accent)", width: 2, dash: "", marker: "arrow-call" },
+    event: { color: "var(--purple)", width: 2, dash: "8 6", marker: "arrow-event" },
+    dependency: { color: "var(--muted)", width: 1.25, dash: "2 5", marker: "arrow-dependency" }
+  };
+  var NODE_TYPES = ["service", "database", "queue", "gateway", "worker", "cache", "client", "other"];
+  var NODE_TYPE_LABELS = { service: "Servis", database: "Veritabanı", queue: "Kuyruk", gateway: "Ağ geçidi", worker: "İşçi", cache: "Önbellek", client: "İstemci", other: "Diğer" };
 
   var state = JSON.parse(JSON.stringify(EMPTY));
   var projectId = null;
   var projectName = "";
   var csrf = null;
   var selectedId = null;
+  var selectedEdgeId = null;
+  var animateEdgeId = null;
+  var animateNodeId = null;
+  var animatePortId = null;
   var saving = false;
   var busy = null;
   var saveState = "unsaved";
@@ -877,9 +946,13 @@ window.__GUEST__ = ${guest ? "true" : "false"};
   var inspector = byId("inspector");
   var inspectorEmpty = byId("inspector-empty");
   var nameInput = byId("node-name");
-  var kindOut = byId("node-kind");
+  var nameHint = byId("node-name-hint");
+  var kindSelect = byId("node-kind");
   var portOut = byId("node-port");
   var connections = byId("connections");
+  var edgeInspector = byId("edge-inspector");
+  var edgeSummary = byId("edge-summary");
+  var edgeTypes = byId("edge-types");
   var saveButton = byId("save");
   var saveReason = byId("save-reason");
   var chatForm = byId("chat-form");
@@ -1057,37 +1130,141 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     applyTransform();
   }
 
+  function edgeTypeOf(edge) {
+    return edge && EDGE_TYPES.indexOf(edge.type) !== -1 ? edge.type : "call";
+  }
+
+  function edgeById(id) {
+    for (var i = 0; i < state.edges.length; i += 1) if (state.edges[i].id === id) return state.edges[i];
+    return null;
+  }
+
+  function renderEdgeDefs(svgNs) {
+    var defs = document.createElementNS(svgNs, "defs");
+    EDGE_TYPES.forEach(function (type) {
+      var style = EDGE_STYLES[type];
+      var marker = document.createElementNS(svgNs, "marker");
+      marker.setAttribute("id", style.marker);
+      marker.setAttribute("viewBox", "0 0 10 10");
+      marker.setAttribute("refX", "8");
+      marker.setAttribute("refY", "5");
+      marker.setAttribute("markerWidth", type === "dependency" ? "5" : "7");
+      marker.setAttribute("markerHeight", type === "dependency" ? "5" : "7");
+      marker.setAttribute("orient", "auto-start-reverse");
+      var arrow = document.createElementNS(svgNs, "path");
+      arrow.setAttribute("d", "M0,0 L10,5 L0,10 z");
+      arrow.setAttribute("fill", type === "event" ? "var(--surface-base)" : style.color);
+      arrow.setAttribute("stroke", style.color);
+      arrow.setAttribute("stroke-width", type === "event" || type === "dependency" ? "1.5" : "0");
+      marker.appendChild(arrow);
+      defs.appendChild(marker);
+    });
+    edgeLayer.appendChild(defs);
+  }
+
+  function selectEdge(id) {
+    selectedEdgeId = id;
+    selectedId = null;
+    render();
+    var group = edgeLayer.querySelector('[data-edge-group="' + id + '"]');
+    if (group && group.focus) {
+      try { group.focus({ preventScroll: true }); } catch (error) { group.focus(); }
+    }
+  }
+
   function renderEdges() {
     edgeLayer.textContent = "";
     var svgNs = "http://www.w3.org/2000/svg";
+    renderEdgeDefs(svgNs);
     state.edges.forEach(function (edge) {
       var from = nodeById(edge.from);
       var to = nodeById(edge.to);
       if (!from || !to) return;
+      var type = edgeTypeOf(edge);
+      var style = EDGE_STYLES[type];
       var x1 = Number(from.props.x) + 200;
       var y1 = Number(from.props.y) + 48;
       var x2 = Number(to.props.x);
       var y2 = Number(to.props.y) + 48;
       var midX = (x1 + x2) / 2;
+      var midY = (y1 + y2) / 2;
+      var points = x1 + "," + y1 + " " + midX + "," + y1 + " " + midX + "," + y2 + " " + x2 + "," + y2;
+
+      var group = document.createElementNS(svgNs, "g");
+      group.setAttribute("class", "edge-group edge-" + type + (edge.id === selectedEdgeId ? " selected" : ""));
+      group.setAttribute("data-edge-group", edge.id);
+      group.setAttribute("data-edge-type", type);
+      group.setAttribute("tabindex", "0");
+      group.setAttribute("role", "button");
+      group.setAttribute("aria-label", EDGE_TYPE_LABELS[type] + ": " + from.name + " → " + to.name);
+
+      var hit = document.createElementNS(svgNs, "polyline");
+      hit.setAttribute("points", points);
+      hit.setAttribute("fill", "none");
+      hit.setAttribute("stroke", "transparent");
+      hit.setAttribute("stroke-width", "14");
+      hit.setAttribute("class", "edge-hit");
+      group.appendChild(hit);
+
       var line = document.createElementNS(svgNs, "polyline");
-      line.setAttribute("points", x1 + "," + y1 + " " + midX + "," + y1 + " " + midX + "," + y2 + " " + x2 + "," + y2);
+      line.setAttribute("points", points);
       line.setAttribute("fill", "none");
-      line.setAttribute("stroke", "var(--border)");
-      line.setAttribute("stroke-width", "1");
-      line.setAttribute("stroke", "var(--border-strong)");
+      line.setAttribute("stroke", style.color);
+      line.setAttribute("stroke-width", String(style.width));
+      if (style.dash) line.setAttribute("stroke-dasharray", style.dash);
+      line.setAttribute("marker-end", "url(#" + style.marker + ")");
       line.setAttribute("data-edge", edge.id);
-      edgeLayer.appendChild(line);
-      var flow = document.createElementNS(svgNs, "polyline");
-      flow.setAttribute("points", line.getAttribute("points"));
-      flow.setAttribute("fill", "none");
-      flow.setAttribute("stroke", "var(--accent)");
-      flow.setAttribute("stroke-width", "2");
-      flow.setAttribute("stroke-linecap", "round");
-      flow.setAttribute("stroke-dasharray", "3 15");
-      flow.setAttribute("class", "edge-flow");
-      flow.setAttribute("aria-hidden", "true");
-      edgeLayer.appendChild(flow);
+      line.setAttribute("data-edge-kind", type);
+      line.setAttribute("class", "edge-line" + (edge.id === animateEdgeId ? " edge-draw" : ""));
+      if (edge.id === animateEdgeId) line.setAttribute("pathLength", "100");
+      group.appendChild(line);
+
+      var pillText = EDGE_TYPE_LABELS[type];
+      var pillWidth = pillText.length * 6 + 14;
+      var pillBg = document.createElementNS(svgNs, "rect");
+      pillBg.setAttribute("x", String(midX - pillWidth / 2));
+      pillBg.setAttribute("y", String(midY - 9));
+      pillBg.setAttribute("width", String(pillWidth));
+      pillBg.setAttribute("height", "18");
+      pillBg.setAttribute("rx", "9");
+      pillBg.setAttribute("class", "edge-pill-bg");
+      group.appendChild(pillBg);
+      var pill = document.createElementNS(svgNs, "text");
+      pill.setAttribute("x", String(midX));
+      pill.setAttribute("y", String(midY + 3));
+      pill.setAttribute("text-anchor", "middle");
+      pill.setAttribute("class", "edge-pill-text");
+      pill.setAttribute("data-edge-label", edge.id);
+      pill.textContent = pillText;
+      group.appendChild(pill);
+
+      if (type === "event") {
+        var flow = document.createElementNS(svgNs, "polyline");
+        flow.setAttribute("points", points);
+        flow.setAttribute("fill", "none");
+        flow.setAttribute("stroke", "var(--accent-hover)");
+        flow.setAttribute("stroke-width", "3");
+        flow.setAttribute("stroke-linecap", "round");
+        flow.setAttribute("stroke-dasharray", "2 16");
+        flow.setAttribute("class", "edge-flow edge-particles");
+        flow.setAttribute("data-edge-particles", edge.id);
+        flow.setAttribute("aria-hidden", "true");
+        group.appendChild(flow);
+      }
+
+      group.addEventListener("click", function (event) {
+        if (event.stopPropagation) event.stopPropagation();
+        selectEdge(edge.id);
+      });
+      group.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectEdge(edge.id);
+        }
+      });
+      edgeLayer.appendChild(group);
     });
+    animateEdgeId = null;
   }
 
   function incomingEdgeCount(id) {
@@ -1100,9 +1277,29 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     return T("canvas.nodeLabel", { name: node.name, kind: node.kind, connections: incomingEdgeCount(node.id) });
   }
 
+  function nodeTypeOf(node) {
+    if (node.kind === "database" && node.props.role === "cache") return "cache";
+    if (node.kind === "service" && node.props.role === "gateway") return "gateway";
+    if (node.kind === "service" && node.props.role === "worker") return "worker";
+    if (node.kind === "ui") return "client";
+    if (node.kind === "external") return "other";
+    if (node.kind === "service" || node.kind === "database" || node.kind === "queue") return node.kind;
+    return "other";
+  }
+
+  function applyNodeType(node, type) {
+    if (type === "queue") node.kind = "queue";
+    else if (type === "database" || type === "cache") node.kind = "database";
+    else if (type === "client") node.kind = "ui";
+    else if (type === "other") node.kind = "external";
+    else node.kind = "service";
+    if (type === "gateway" || type === "worker" || type === "cache") node.props.role = type;
+    else delete node.props.role;
+  }
+
   function cardFor(node) {
     var card = document.createElement("div");
-    card.className = "node";
+    card.className = "node" + (node.id === animateNodeId ? " node-enter" : "");
     card.setAttribute("role", "button");
     card.setAttribute("tabindex", "0");
     card.setAttribute("aria-selected", node.id === selectedId ? "true" : "false");
@@ -1124,7 +1321,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     title.textContent = node.name;
     var kind = document.createElement("div");
     kind.className = "node-kind";
-    kind.textContent = node.kind;
+    kind.textContent = NODE_TYPE_LABELS[nodeTypeOf(node)] || node.kind;
     titles.appendChild(title);
     titles.appendChild(kind);
     head.appendChild(icon);
@@ -1137,6 +1334,10 @@ window.__GUEST__ = ${guest ? "true" : "false"};
 
     card.appendChild(head);
     card.appendChild(info);
+    var portDot = document.createElement("span");
+    portDot.className = "node-port" + (node.id === animatePortId ? " flash" : "");
+    portDot.setAttribute("aria-hidden", "true");
+    card.appendChild(portDot);
     return card;
   }
 
@@ -1164,7 +1365,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
       var button = document.createElement("button");
       button.type = "button";
       button.className = "layer";
-      button.textContent = node.name + " · " + node.kind;
+      button.textContent = node.name + " · " + (NODE_TYPE_LABELS[nodeTypeOf(node)] || node.kind);
       button.setAttribute("data-layer", node.id);
       if (node.id === selectedId) button.setAttribute("aria-current", "true");
       li.appendChild(button);
@@ -1173,22 +1374,36 @@ window.__GUEST__ = ${guest ? "true" : "false"};
   }
 
   function renderInspector() {
-    var node = selectedId ? nodeById(selectedId) : null;
+    var edge = selectedEdgeId ? edgeById(selectedEdgeId) : null;
+    if (selectedEdgeId && !edge) selectedEdgeId = null;
+    var node = edge ? null : (selectedId ? nodeById(selectedId) : null);
+    if (edge) selectedId = null;
     inspector.hidden = !node;
-    inspectorEmpty.hidden = !!node;
+    edgeInspector.hidden = !edge;
+    inspectorEmpty.hidden = !!node || !!edge;
+    if (edge) {
+      var edgeFrom = nodeById(edge.from);
+      var edgeTo = nodeById(edge.to);
+      edgeSummary.textContent = (edgeFrom ? edgeFrom.name : edge.from) + " → " + (edgeTo ? edgeTo.name : edge.to);
+      var currentType = edgeTypeOf(edge);
+      Array.prototype.forEach.call(edgeTypes.querySelectorAll("[data-edge-type-option]"), function (option) {
+        option.setAttribute("aria-checked", option.getAttribute("data-edge-type-option") === currentType ? "true" : "false");
+      });
+      return;
+    }
     if (!node) return;
-    if (nameInput.value !== node.name) nameInput.value = node.name;
-    kindOut.textContent = node.props.role ? node.kind + " · " + node.props.role : node.kind;
+    if (document.activeElement !== nameInput && nameInput.value !== node.name) nameInput.value = node.name;
+    kindSelect.value = nodeTypeOf(node);
     portOut.textContent = node.props.port ? String(node.props.port) : "—";
     connections.textContent = "";
     var found = 0;
-    state.edges.forEach(function (edge) {
-      if (edge.from !== node.id && edge.to !== node.id) return;
+    state.edges.forEach(function (edgeItem) {
+      if (edgeItem.from !== node.id && edgeItem.to !== node.id) return;
       found += 1;
-      var otherId = edge.from === node.id ? edge.to : edge.from;
+      var otherId = edgeItem.from === node.id ? edgeItem.to : edgeItem.from;
       var other = nodeById(otherId);
       var li = document.createElement("li");
-      li.textContent = (edge.from === node.id ? "→ " : "← ") + (other ? other.name : otherId) + " (" + edge.protocol + ")";
+      li.textContent = (edgeItem.from === node.id ? "→ " : "← ") + (other ? other.name : otherId) + " (" + edgeItem.protocol + " · " + EDGE_TYPE_LABELS[edgeTypeOf(edgeItem)] + ")";
       connections.appendChild(li);
     });
     if (found === 0) {
@@ -1201,6 +1416,8 @@ window.__GUEST__ = ${guest ? "true" : "false"};
   function render() {
     nodesLayer.textContent = "";
     state.nodes.forEach(function (node) { nodesLayer.appendChild(cardFor(node)); });
+    animateNodeId = null;
+    animatePortId = null;
     empty.hidden = state.nodes.length > 0 || !loading.hidden;
     renderEdges();
     renderLayers();
@@ -1241,6 +1458,8 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     if (role) props.role = role;
     state.nodes.push({ id: id, kind: kind, name: label + " " + (index + 1), props: props });
     selectedId = id;
+    selectedEdgeId = null;
+    animateNodeId = id;
     markDirty();
     persistLocal();
     render();
@@ -1269,6 +1488,10 @@ window.__GUEST__ = ${guest ? "true" : "false"};
       nodes: nodes,
       edges: (input.edges || []).filter(function (edge) {
         return edge.from !== edge.to && ids.indexOf(edge.from) !== -1 && ids.indexOf(edge.to) !== -1;
+      }).map(function (edge) {
+        var normalized = { id: edge.id, from: edge.from, to: edge.to, protocol: edge.protocol || "http", type: edgeTypeOf(edge) };
+        if (edge.contractRef) normalized.contractRef = edge.contractRef;
+        return normalized;
       }),
       decisions: input.decisions || [],
       entities: input.entities || []
@@ -1279,12 +1502,16 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     if (fromId === toId) return;
     var exists = state.edges.some(function (edge) { return edge.from === fromId && edge.to === toId; });
     if (exists) return;
-    state.edges.push({ id: "e" + Date.now().toString(36), from: fromId, to: toId, protocol: "http" });
+    var edgeId = "e" + Date.now().toString(36);
+    state.edges.push({ id: edgeId, from: fromId, to: toId, protocol: "http", type: "call" });
+    animateEdgeId = edgeId;
+    animatePortId = toId;
     markDirty();
     persistLocal();
   }
 
   function onClickNode(id) {
+    selectedEdgeId = null;
     if (selectedId && selectedId !== id) {
       connect(selectedId, id);
       selectedId = id;
@@ -1435,6 +1662,8 @@ window.__GUEST__ = ${guest ? "true" : "false"};
 
   canvas.addEventListener("mousedown", function (event) {
     if (event.target.closest && event.target.closest(".node")) return;
+    if (event.target.closest && event.target.closest(".edge-group")) return;
+    if (selectedEdgeId) { selectedEdgeId = null; render(); }
     if (panDrag) return;
     panDrag = { startX: event.clientX, startY: event.clientY, x: panX, y: panY };
   });
@@ -1493,6 +1722,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     var button = event.target.closest ? event.target.closest(".layer") : null;
     if (!button) return;
     selectedId = button.getAttribute("data-layer");
+    selectedEdgeId = null;
     render();
     var node = selectedId ? nodeById(selectedId) : null;
     if (node) {
@@ -1504,10 +1734,25 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     }
   });
 
-  nameInput.addEventListener("input", function () {
+  function commitName(raw, finalize) {
     var node = selectedId ? nodeById(selectedId) : null;
     if (!node) return;
-    node.name = nameInput.value;
+    var value = String(raw == null ? "" : raw).slice(0, 80);
+    var trimmed = value.trim();
+    if (!trimmed) {
+      nameInput.setAttribute("aria-invalid", "true");
+      nameHint.hidden = false;
+      if (finalize) {
+        nameInput.value = node.name;
+        nameInput.removeAttribute("aria-invalid");
+        nameHint.hidden = true;
+      }
+      return;
+    }
+    node.name = trimmed;
+    nameInput.removeAttribute("aria-invalid");
+    nameHint.hidden = true;
+    if (finalize && nameInput.value !== trimmed) nameInput.value = trimmed;
     markDirty();
     persistLocal();
     var card = nodesLayer.querySelector('[data-node="' + node.id + '"]');
@@ -1517,6 +1762,34 @@ window.__GUEST__ = ${guest ? "true" : "false"};
       card.setAttribute("aria-label", cardLabel(node));
     }
     renderLayers();
+  }
+
+  nameInput.addEventListener("input", function () {
+    var value = nameInput.value.slice(0, 80);
+    if (nameInput.value !== value) nameInput.value = value;
+    commitName(value, false);
+  });
+  nameInput.addEventListener("change", function () { commitName(nameInput.value, true); });
+  nameInput.addEventListener("blur", function () { commitName(nameInput.value, true); });
+
+  kindSelect.addEventListener("change", function () {
+    var node = selectedId ? nodeById(selectedId) : null;
+    if (!node) return;
+    applyNodeType(node, kindSelect.value);
+    markDirty();
+    persistLocal();
+    render();
+  });
+
+  edgeTypes.addEventListener("click", function (event) {
+    var option = event.target.closest ? event.target.closest("[data-edge-type-option]") : null;
+    if (!option) return;
+    var edge = selectedEdgeId ? edgeById(selectedEdgeId) : null;
+    if (!edge) return;
+    edge.type = option.getAttribute("data-edge-type-option") || "call";
+    markDirty();
+    persistLocal();
+    render();
   });
 
   zoomInButton.addEventListener("click", function () { setZoom(zoom * 1.2, canvas.clientWidth / 2, canvas.clientHeight / 2); });
@@ -1550,7 +1823,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
 
   window.addEventListener("keydown", function (event) {
     var typing = event.target && (event.target.tagName === "INPUT" || event.target.tagName === "SELECT" || event.target.tagName === "TEXTAREA");
-    if (event.key === "Escape" && selectedId) { selectedId = null; render(); return; }
+    if (event.key === "Escape" && (selectedId || selectedEdgeId)) { selectedId = null; selectedEdgeId = null; render(); return; }
     if (!typing && (event.key === "Delete" || event.key === "Backspace") && selectedId) {
       event.preventDefault();
       deleteSelected();
@@ -2268,7 +2541,8 @@ window.__GUEST__ = ${guest ? "true" : "false"};
           id: "e" + Date.now().toString(36) + edgeId,
           from: ids[edge.from],
           to: ids[edge.to],
-          protocol: edge.protocol || "http"
+          protocol: edge.protocol || "http",
+          type: edge.type || (edge.protocol === "event" ? "event" : "call")
         });
       });
       markDirty();

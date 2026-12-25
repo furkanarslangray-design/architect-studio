@@ -22,6 +22,7 @@ interface Chromium {
 
 interface Page {
   goto(url: string, options?: Record<string, unknown>): Promise<unknown>;
+  reload(options?: Record<string, unknown>): Promise<unknown>;
   waitForTimeout(ms: number): Promise<void>;
   evaluate<T>(fn: () => T): Promise<T>;
   evaluate<T, A>(fn: (arg: A) => T, arg: A): Promise<T>;
@@ -218,6 +219,55 @@ describe("390px screens with Playwright", () => {
       expect(guestState.text).toContain("Misafir modundasın");
       expect(guestState.href).toBe("/giris");
       await guest.close();
+
+      // The edge inspector and its three type options fit 390px and keep 44px targets.
+      const edgePage = await ctx.newPage();
+      await edgePage.goto(`${hostedUrl}/canvas`, { waitUntil: "networkidle", timeout: 60_000 });
+      await edgePage.evaluate(() => localStorage.clear());
+      await edgePage.reload({ waitUntil: "networkidle" });
+      await edgePage.waitForTimeout(500);
+      await edgePage.evaluate(() => {
+        const rows = document.querySelectorAll<HTMLButtonElement>(".palette-row");
+        rows[0]?.click();
+        rows[1]?.click();
+        const press = (el: Element) => {
+          el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, clientX: 10, clientY: 10 }));
+          window.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+        };
+        const cards = document.querySelectorAll(".node");
+        if (cards[0]) press(cards[0]);
+        if (cards[1]) press(cards[1]);
+        document.querySelector(".edge-group")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+      await edgePage.waitForTimeout(200);
+      const edgeFit = await edgePage.evaluate(() => {
+        const inspector = document.getElementById("edge-inspector");
+        const options = [...document.querySelectorAll<HTMLElement>("[data-edge-type-option]")];
+        const rects = options.map((option) => option.getBoundingClientRect());
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          hidden: inspector?.hidden ?? true,
+          inspectorScroll: inspector ? inspector.scrollWidth - inspector.clientWidth : 0,
+          inspectorRight: inspector ? inspector.getBoundingClientRect().right : 0,
+          count: options.length,
+          minHeight: rects.length ? Math.min(...rects.map((rect) => rect.height)) : 0,
+          minLeft: rects.length ? Math.min(...rects.map((rect) => rect.left)) : 0,
+          maxRight: rects.length ? Math.max(...rects.map((rect) => rect.right)) : 0,
+          roles: options.map((option) => option.getAttribute("role")),
+          checked: options.filter((option) => option.getAttribute("aria-checked") === "true").length,
+        };
+      });
+      expect(edgeFit.hidden, "edge inspector visible").toBe(false);
+      expect(edgeFit.scrollWidth, "edge page scroll width").toBeLessThanOrEqual(390);
+      expect(edgeFit.inspectorScroll, "edge inspector overflow").toBeLessThanOrEqual(1);
+      expect(edgeFit.inspectorRight, "edge inspector right").toBeLessThanOrEqual(390);
+      expect(edgeFit.count, "edge type options").toBe(3);
+      expect(edgeFit.roles).toEqual(["radio", "radio", "radio"]);
+      expect(edgeFit.checked, "checked type").toBe(1);
+      expect(edgeFit.minHeight, "edge option target height").toBeGreaterThanOrEqual(44);
+      expect(edgeFit.minLeft, "edge option left").toBeGreaterThanOrEqual(0);
+      expect(edgeFit.maxRight, "edge option right").toBeLessThanOrEqual(390);
+      await edgePage.close();
     } finally {
       await ctx.close();
       await browser.close();

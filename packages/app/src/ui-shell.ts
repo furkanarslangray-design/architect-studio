@@ -735,6 +735,7 @@ ${TOKENS_CSS}
   .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 32px 0 var(--space-3); }
   .section-title h2 { margin: 0; }
   .template-card, .library-card { display: flex; flex-direction: column; gap: var(--space-2); text-align: left; position: relative; overflow: hidden; }
+  .template-card > .badge { align-self: flex-start; width: fit-content; flex: none; }
   .template-card::before, .library-card::before {
     content: ""; position: absolute; inset: 0 0 auto 0; height: 72px;
     background: radial-gradient(220px 90px at 20% 0%, var(--accent-soft-strong), transparent 70%);

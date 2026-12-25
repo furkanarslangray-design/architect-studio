@@ -330,6 +330,6 @@ describe("/canvas pattern skeletons", () => {
     expect(errors).toEqual([]);
     expect(doc.querySelectorAll(".node")).toHaveLength(1);
     expect(doc.querySelector(".node-title")?.textContent).toBe("API Gateway");
-    expect(doc.querySelector(".node-kind")?.textContent).toBe("service");
+    expect(doc.querySelector(".node-kind")?.textContent).toBe("Ağ geçidi");
   });
 });

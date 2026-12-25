@@ -295,7 +295,10 @@ describe("canvas behaviour", () => {
 
     const name = window.document.getElementById("node-name") as HTMLInputElement;
     expect(name.value).toBe("Servis 1");
-    expect(window.document.getElementById("node-kind")?.textContent).toBe("service");
+    const kind = window.document.getElementById("node-kind") as HTMLSelectElement;
+    expect(kind.value).toBe("service");
+    expect(kind.options).toHaveLength(8);
+    expect(window.document.querySelector(".node-kind")?.textContent).toBe("Servis");
     expect(window.document.getElementById("connections")?.textContent).toContain("Bağlantı yok");
 
     name.value = "Auth Service";
