@@ -99,6 +99,7 @@ import {
 import { serveMcpHttp } from "./mcp-http";
 import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
 import { createSessionService, parseCookies, tokensEqual, type SessionService } from "./sessions";
+import { createGuestService, type GuestService } from "./guest";
 
 export const APP_VERSION = "2.8.1";
 
@@ -324,6 +325,8 @@ export function createServer(options: ServerOptions = {}) {
     rateLimit,
     numberFromEnv(process.env.RATE_LIMIT_EXPENSIVE_PER_MIN, 20),
   );
+  /** Guest page opens and guest-session requests get their own tighter window. */
+  const guestRateLimit = Math.min(rateLimit, numberFromEnv(process.env.RATE_LIMIT_GUEST_PER_MIN, 30));
   const enforceRate = async (key: string, limit: number = rateLimit): Promise<void> => {
     if (!Number.isFinite(limit) || limit <= 0) return;
     if (sharedRateLimit) {
@@ -382,9 +385,15 @@ export function createServer(options: ServerOptions = {}) {
   // `SESSION_SECRET` signs the cookie; without one the service generates a
   // per-process secret, which invalidates every session on restart. Production
   // requires the variable, so that only affects a dev or test process.
+  const sessionSecret = options.auth?.sessionSecret?.trim() || process.env.SESSION_SECRET?.trim() || undefined;
   const sessions: SessionService = createSessionService({
     store: authStore,
-    ...(options.auth?.sessionSecret ? { secret: options.auth.sessionSecret } : {}),
+    ...(sessionSecret ? { secret: sessionSecret } : {}),
+    secure: Boolean(issuerUrl) || isProduction(),
+  });
+  // Guest identity is a signed cookie only; it never grants an account or a tenant.
+  const guests: GuestService = createGuestService({
+    ...(sessionSecret ? { secret: sessionSecret } : {}),
     secure: Boolean(issuerUrl) || isProduction(),
   });
   const accounts: AccountService = createAccountService({ store: authStore, sessions });
@@ -1220,6 +1229,16 @@ export function createServer(options: ServerOptions = {}) {
         return;
       }
 
+      // Anonymous guest identity for the open canvas: a signed cookie, no account.
+      // Public on purpose, so the rate limit is the door.
+      if (request.method === "POST" && pathname === "/api/guest/session") {
+        await enforceRate(`guest:${clientKey(request)}`, guestRateLimit);
+        const ensured = guests.ensure(request);
+        const headers: Record<string, string> = ensured.cookie ? { "Set-Cookie": ensured.cookie } : {};
+        sendJson(response, 200, { guest: { active: true, expiresAt: ensured.guest.expiresAt } }, headers);
+        return;
+      }
+
       if (request.method === "GET" && request.url?.startsWith("/api/i18n")) {
         const url = new URL(request.url, "http://localhost");
         const requestedParam = url.searchParams.get("locale");
@@ -1276,8 +1295,10 @@ export function createServer(options: ServerOptions = {}) {
           pathname.startsWith("/workspace/");
         if (pagePath) {
           let savedLocale: string | undefined;
+          let signedIn = false;
           try {
             const ctx = await authenticator.resolve(request);
+            signedIn = true;
             savedLocale = (await authStore.getAccount(ctx.userId))?.locale ?? undefined;
           } catch {
             savedLocale = undefined;
@@ -1304,7 +1325,16 @@ export function createServer(options: ServerOptions = {}) {
             sendHtml(response, 200, renderSettingsPage(pageLocale));
             return;
           }
-          sendHtml(response, 200, renderCanvasPage(pageLocale));
+          // The open canvas: a visitor without an account gets a guest cookie and
+          // a browser-only canvas. Signed-in users keep the normal save flow.
+          let guest = false;
+          if (!signedIn && issuerUrl) {
+            await enforceRate(`guest:${clientKey(request)}`, guestRateLimit);
+            const ensured = guests.ensure(request);
+            if (ensured.cookie) response.setHeader("Set-Cookie", ensured.cookie);
+            guest = true;
+          }
+          sendHtml(response, 200, renderCanvasPage(pageLocale, { guest }));
           return;
         }
       }

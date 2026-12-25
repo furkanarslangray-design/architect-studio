@@ -61,6 +61,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /api/guest/session:
+    post:
+      operationId: post_api_guest_session
+      tags:
+        - Auth
+      summary: Issue or reuse a signed guest cookie for the open canvas
+      description: Public.
+      responses:
+        "200":
+          description: Success.
+        default:
+          description: Error envelope `{ error, code, details? }`; see the error table in
+            the README.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /api/i18n:
     get:
       operationId: get_api_i18n

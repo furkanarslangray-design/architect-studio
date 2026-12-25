@@ -51,6 +51,7 @@ on a loopback server and fails if the router stops serving it
 | POST | `/api/auth/register` | `201 { user, csrfToken }` + `Set-Cookie`; `409 email_taken` |
 | POST | `/api/auth/login` | `200 { user, csrfToken }` + `Set-Cookie`; `401 invalid_credentials`, `429 rate_limited` |
 | POST | `/api/auth/logout` | `200 { ok: true }`; revokes the session and clears the cookie |
+| POST | `/api/guest/session` | `200 { guest: { active, expiresAt } }` + `Set-Cookie architect_guest` (signed, `HttpOnly`, `SameSite=Lax`, 24 h); reuses a valid guest cookie; rate limited by `RATE_LIMIT_GUEST_PER_MIN` |
 | GET | `/api/settings/profile` | `{ profile: { id, name, email, plan } }` |
 | PATCH | `/api/settings/profile` | `{ name?, email? }` → `200 { profile }`; `400 invalid_profile` / `invalid_email`, `404 not_found`, `409 email_taken` |
 | GET | `/api/settings/sessions` | `{ sessions: [{ id, createdAt, expiresAt, revokedAt, current }] }` (never `tokenHash`) |
@@ -72,6 +73,13 @@ must send its `csrfToken` (from the sign-in response or `GET /api/me`) in `X-CSR
 on every write, or the request is `403 csrf_failed`. A bearer token is unchanged. A
 project owned by another account answers `403 forbidden`, and only an id nobody owns is
 `404`.
+
+A visitor without an account can open `/canvas` on a hosted server. The page gets a signed
+guest cookie (`architect_guest`, same secret and attributes as the session cookie, with its
+own signature label) and renders `window.__GUEST__ = true`: the canvas works in the browser
+(nodes, moves, edges, localStorage) with a banner and a sign-in button, but save, run, chat
+and sync stay off and no API request is made. The cookie never authenticates: `/api/me`,
+`/api/projects` and every other protected route still answer `401` for a guest.
 
 `GET /api/quota` is the single plan/quota summary: the effective plan, monthly quota per action
 with `limit`, `used` and `remaining`, the credit balance beside it, the next UTC month reset
@@ -155,6 +163,7 @@ set is enforced at boot — see
 | `REVERSE_QUEUE_TIMEOUT_MS` | `30000` | Queue budget before `429 reverse_busy` |
 | `REVERSE_TIMEOUT_MS` | `120000` | Job budget before `504 reverse_timeout` |
 | `RATE_LIMIT_PER_MIN` | `120` | Per-IP write budget |
+| `RATE_LIMIT_GUEST_PER_MIN` | `30` | Per-IP budget for guest canvas opens and `/api/guest/session` |
 | `ARCHITECT_REA_BIN` | auto-detected | Explicit `rea` launcher path |
 | `TAVILY_API_KEY`, `BRAVE_API_KEY` | unset | Web search providers |
 | `REPRODUCIBLE` | unset | `1` zeros the duration metric |

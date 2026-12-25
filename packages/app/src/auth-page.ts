@@ -42,6 +42,16 @@ const AUTH_CSS = `
     margin: 22px 0 0; padding-top: 16px; border-top: 1px solid var(--border);
     color: var(--muted); font-size: 11px;
   }
+  @media (max-width: 760px) {
+    /* Touch targets: tabs, inputs and switches are at least 44px tall on a phone. */
+    .auth-tab { height: 44px; min-height: 44px; }
+    .auth-card .input { height: 44px; min-height: 44px; }
+    .auth-submit { height: 48px; min-height: 48px; }
+    .auth-switch button {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px;
+    }
+    .auth-top .brand { min-width: 44px; min-height: 44px; }
+  }
   @media (max-width: 520px) {
     .auth-card { padding: 24px 20px; }
     .auth-layout { padding: 24px 14px; }

@@ -105,7 +105,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `http.ts` | Gövde okuma, JSON/HTML yanıtı, güvenlik başlıkları (CSP + sayfa başına nonce, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`; HSTS yalnız prod), boyut sınırı (`MAX_BODY_BYTES` 256 KB), bellek içi kayan pencere sayacı | HTTP yanıtı/başlığı değişince |
 | `limits.ts` | Yükleme sınırları S4 ile aynı dilde (5.000 giriş, 1 MB/giriş, 512 MiB, 30 sn) ve tuval kaydı doğrulaması: giriş sayısı, boyut, yol kaçışı/mutlak yol (`invalid_name`), aşımda `413`; `security.test.ts` | Tuval kaydı veya sınır değeri değişince |
 | `api-docs.ts` | API yol tablosu (`API_ROUTES`): `/api/docs` HTML sayfası ve `docs/reference/openapi.yaml` buradan üretilir; `api-docs.test.ts` sözleşme ve YAML eşleşmesini doğrular | API yolu/OpenAPI değişince |
-| `server.ts` | Tüm HTTP uçları (`/api/me`, `/api/credits`, `/api/workspaces`, `/api/docs`, tuval, ...), ekran sayfaları (`/giris`, `/workspace`, `/hesap/plan`, `/hesap/ayarlar`, `/canvas`), kök `/` → 302 `/giris` (tarayıcı girişi; API JSON'u değişmez), yönlendirme, `APP_VERSION`, hız sınırı (Postgres'te `rate_limit_hits` tablosu üzerinden paylaşımlı; pahalı uçlarda `RATE_LIMIT_EXPENSIVE_PER_MIN`), istek `requestTimeout`/`headersTimeout` | Uç, sayfa veya sunucu davranışı |
+| `server.ts` | Tüm HTTP uçları (`/api/me`, `/api/credits`, `/api/workspaces`, `/api/docs`, `/api/guest/session`, tuval, ...), ekran sayfaları (`/giris`, `/workspace`, `/hesap/plan`, `/hesap/ayarlar`, `/canvas`; hosted modda girişsiz `/canvas` misafir çereziyle açılır), kök `/` → 302 `/giris` (tarayıcı girişi; API JSON'u değişmez), yönlendirme, `APP_VERSION`, hız sınırı (Postgres'te `rate_limit_hits` tablosu üzerinden paylaşımlı; pahalı uçlarda `RATE_LIMIT_EXPENSIVE_PER_MIN`, misafir uçlarında `RATE_LIMIT_GUEST_PER_MIN`), istek `requestTimeout`/`headersTimeout` | Uç, sayfa veya sunucu davranışı |
 | `pipeline.ts` | Fikir/state/depo → önizleme → paket hattı | Üretim hattı değişince |
 | `llm.ts` | BYOK model çağrısı; anahtar yalnız istekle gelir, saklanmaz | Model/chat davranışı |
 | `logger.ts` | Pino JSON log; `LOG_LEVEL`, `requestId` child logger, `redact`, `flushLogger`; `docs/reference/logging.md` | Loglama değişince |
@@ -113,6 +113,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `billing.ts` | Billing store/gate/meter bağlantısı, kullanım sayımı, deneme (14 gün); `/api/quota` özeti | Ödeme yolu, kota özeti veya deneme |
 | `auth.ts` | İstekteki API anahtarı/OAuth kimliğini `AuthContext`e çevirir | Kimlik doğrulama |
 | `accounts.ts`, `auth-store.ts`, `sessions.ts`, `oauth.ts`, `api-keys.ts` | Kayıt/giriş, profil adı/e-postası, oturum listeleme/sonlandırma, store seçimi, imzalı oturum çerezi, OAuth 2.1, kişisel anahtarlar | Hesap/oturum/ayarlar |
+| `guest.ts` | Misafir oturumu: imzalı `architect_guest` çerezi (24 saat, hesap/tenant yetkisi yok); hosted `/canvas` girişsiz açılınca ve `POST /api/guest/session` ile verilir; `guest.test.ts` | Misafir/açık tuval işinde |
 | `web-search.ts` | Tavily/Brave anahtarlı arama, anahtarsız DuckDuckGo yedeği | Web araması değişince |
 | `jobs.ts` | Tersine mühendislik iş deposu ve SSE ilerleme akışı | `/api/reverse/jobs` işlerinde |
 | `reverse-queue.ts`, `reverse-guard.ts` | Sınırlı FIFO eşzamanlılık; `REVERSE_ROOTS` yol koruması | Tersine mühendislik sınırları |
@@ -232,6 +233,6 @@ Genel kurallar: Türkçe, sohbet f7cfd874, balanced model preset (high effort yo
 
 ### 24 Aralık 00:05 — eski sabah paketi (ayrı uyandırma)
 
-- [ ] açık demo / misafir tuval (girişsiz deneme, sınırlı ve güvenli)
+- [x] açık demo / misafir tuval (girişsiz deneme, sınırlı ve güvenli) — 2026-12-25: hosted `/canvas` girişsiz açılır; imzalı `architect_guest` çerezi (`guest.ts`, 24 saat, HttpOnly/SameSite=Lax) ve `POST /api/guest/session` (IP başına `RATE_LIMIT_GUEST_PER_MIN`, varsayılan 30). Misafir tuvali yalnız tarayıcıda: düğüm ekleme/taşıma/bağlama çalışır, kayıt/üretim/sohbet/senkron kapalı, hiç API çağrısı yapılmaz; üstte "Misafir modundasın…" bandı + `/giris` butonu. Misafir çerezi korumalı uçlarda 401 verir; RLS ve oturum akışı değişmedi. Test: `guest.test.ts` (8 test), `mobile-a11y.test.ts` (Playwright, 390px, Playwright kuruluysa koşar).
 - [ ] hata izleme (Neon + Render deploy testiyle birlikte)
 - [ ] mobil 390px + erişilebilirlik (a11y) turu

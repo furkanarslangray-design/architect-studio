@@ -58,6 +58,7 @@ export const UI_KEYS = [
   "canvas.generating",
   "canvas.backToCanvas",
   "canvas.label",
+  "canvas.keyboardHelp",
   "canvas.empty",
   "canvas.zoomIn",
   "canvas.zoomOut",
@@ -159,6 +160,10 @@ export const UI_KEYS = [
   "page.settings.sessions",
   "page.login.title",
   "page.login.register",
+  "guest.banner",
+  "guest.signIn",
+  "guest.saveDisabled",
+  "guest.workspaceName",
 ] as const;
 
 export type UiKey = (typeof UI_KEYS)[number];
@@ -218,6 +223,7 @@ const tr: UiCatalog = {
   "canvas.generating": "Üretiliyor…",
   "canvas.backToCanvas": "Tuval",
   "canvas.label": "Mimari tuvali. Ok tuşları seçili düğümü taşır, Delete siler, Escape seçimi bırakır, artı ve eksi yakınlaştırır.",
+  "canvas.keyboardHelp": "Klavye: Tab ile düğümler arasında gezin; Enter seçer ve bağlar; ok tuşları düğümü taşır (Shift ince adım); + ve − yakınlaştırır, 0 sıfırlar; Delete siler.",
   "canvas.empty": "Mimari boş. Paletten bir düğüm ekle.",
   "canvas.zoomIn": "Yakınlaştır",
   "canvas.zoomOut": "Uzaklaştır",
@@ -319,6 +325,10 @@ const tr: UiCatalog = {
   "page.settings.sessions": "Oturumlar",
   "page.login.title": "Giriş yap",
   "page.login.register": "Hesap aç",
+  "guest.banner": "Misafir modundasın. Çalışmanı kaydetmek için giriş yap.",
+  "guest.signIn": "Giriş yap",
+  "guest.saveDisabled": "Misafir modunda kayıt kapalı; çalışma yalnız bu sekmede durur.",
+  "guest.workspaceName": "Misafir çalışması",
 };
 
 const en: UiCatalog = {
@@ -374,6 +384,7 @@ const en: UiCatalog = {
   "canvas.generating": "Generating…",
   "canvas.backToCanvas": "Canvas",
   "canvas.label": "Architecture canvas. Arrow keys move the selected node, Delete removes it, Escape clears the selection, plus and minus zoom.",
+  "canvas.keyboardHelp": "Keyboard: Tab moves between nodes; Enter selects and connects; arrow keys move the node (Shift for fine steps); + and − zoom, 0 resets; Delete removes.",
   "canvas.empty": "The architecture is empty. Add a node from the palette.",
   "canvas.zoomIn": "Zoom in",
   "canvas.zoomOut": "Zoom out",
@@ -475,6 +486,10 @@ const en: UiCatalog = {
   "page.settings.sessions": "Sessions",
   "page.login.title": "Sign in",
   "page.login.register": "Create account",
+  "guest.banner": "You are in guest mode. Sign in to save your work.",
+  "guest.signIn": "Sign in",
+  "guest.saveDisabled": "Saving is off in guest mode; this work stays only in this tab.",
+  "guest.workspaceName": "Guest session",
 };
 
 const de: UiCatalog = {
@@ -530,6 +545,7 @@ const de: UiCatalog = {
   "canvas.generating": "Erzeugt…",
   "canvas.backToCanvas": "Canvas",
   "canvas.label": "Architektur-Canvas. Pfeiltasten verschieben den ausgewählten Knoten, Entf löscht ihn, Escape hebt die Auswahl auf, Plus und Minus zoomen.",
+  "canvas.keyboardHelp": "Tastatur: Tab wechselt zwischen Knoten; Enter wählt und verbindet; Pfeiltasten verschieben den Knoten (Shift für feine Schritte); + und − zoomen, 0 setzt zurück; Entf löscht.",
   "canvas.empty": "Die Architektur ist leer. Füge einen Knoten aus der Palette hinzu.",
   "canvas.zoomIn": "Vergrößern",
   "canvas.zoomOut": "Verkleinern",
@@ -631,6 +647,10 @@ const de: UiCatalog = {
   "page.settings.sessions": "Sitzungen",
   "page.login.title": "Anmelden",
   "page.login.register": "Konto erstellen",
+  "guest.banner": "Du bist im Gastmodus. Melde dich an, um deine Arbeit zu speichern.",
+  "guest.signIn": "Anmelden",
+  "guest.saveDisabled": "Im Gastmodus ist Speichern aus; diese Arbeit bleibt nur in diesem Tab.",
+  "guest.workspaceName": "Gastsitzung",
 };
 
 const es: UiCatalog = {
@@ -686,6 +706,7 @@ const es: UiCatalog = {
   "canvas.generating": "Generando…",
   "canvas.backToCanvas": "Lienzo",
   "canvas.label": "Lienzo de arquitectura. Las flechas mueven el nodo seleccionado, Supr lo borra, Escape quita la selección y más y menos hacen zoom.",
+  "canvas.keyboardHelp": "Teclado: Tab recorre los nodos; Enter selecciona y conecta; las flechas mueven el nodo (Shift para pasos finos); + y − acercan, 0 restablece; Supr borra.",
   "canvas.empty": "La arquitectura está vacía. Añade un nodo desde la paleta.",
   "canvas.zoomIn": "Acercar",
   "canvas.zoomOut": "Alejar",
@@ -787,6 +808,10 @@ const es: UiCatalog = {
   "page.settings.sessions": "Sesiones",
   "page.login.title": "Iniciar sesión",
   "page.login.register": "Crear cuenta",
+  "guest.banner": "Estás en modo invitado. Inicia sesión para guardar tu trabajo.",
+  "guest.signIn": "Iniciar sesión",
+  "guest.saveDisabled": "Guardar está desactivado en modo invitado; este trabajo solo queda en esta pestaña.",
+  "guest.workspaceName": "Sesión de invitado",
 };
 
 const fr: UiCatalog = {
@@ -842,6 +867,7 @@ const fr: UiCatalog = {
   "canvas.generating": "Génération…",
   "canvas.backToCanvas": "Canevas",
   "canvas.label": "Canevas d'architecture. Les flèches déplacent le nœud sélectionné, Suppr le supprime, Échap vide la sélection, plus et moins zoomment.",
+  "canvas.keyboardHelp": "Clavier : Tab passe d’un nœud à l’autre ; Entrée sélectionne et relie ; les flèches déplacent le nœud (Maj pour un pas fin) ; + et − zooment, 0 réinitialise ; Suppr supprime.",
   "canvas.empty": "L'architecture est vide. Ajoute un nœud depuis la palette.",
   "canvas.zoomIn": "Zoom avant",
   "canvas.zoomOut": "Zoom arrière",
@@ -943,6 +969,10 @@ const fr: UiCatalog = {
   "page.settings.sessions": "Sessions",
   "page.login.title": "Se connecter",
   "page.login.register": "Créer un compte",
+  "guest.banner": "Vous êtes en mode invité. Connectez-vous pour enregistrer votre travail.",
+  "guest.signIn": "Se connecter",
+  "guest.saveDisabled": "L'enregistrement est désactivé en mode invité ; ce travail reste dans cet onglet.",
+  "guest.workspaceName": "Session invité",
 };
 
 const pt: UiCatalog = {
@@ -998,6 +1028,7 @@ const pt: UiCatalog = {
   "canvas.generating": "Gerando…",
   "canvas.backToCanvas": "Tela",
   "canvas.label": "Tela de arquitetura. As setas movem o nó selecionado, Delete o remove, Escape limpa a seleção e mais e menos fazem zoom.",
+  "canvas.keyboardHelp": "Teclado: Tab percorre os nós; Enter seleciona e conecta; as setas movem o nó (Shift para passos finos); + e − aproximam, 0 restaura; Delete remove.",
   "canvas.empty": "A arquitetura está vazia. Adicione um nó da paleta.",
   "canvas.zoomIn": "Aproximar",
   "canvas.zoomOut": "Afastar",
@@ -1099,6 +1130,10 @@ const pt: UiCatalog = {
   "page.settings.sessions": "Sessões",
   "page.login.title": "Entrar",
   "page.login.register": "Criar conta",
+  "guest.banner": "Você está no modo visitante. Entre para salvar seu trabalho.",
+  "guest.signIn": "Entrar",
+  "guest.saveDisabled": "Salvar está desativado no modo visitante; este trabalho fica só nesta aba.",
+  "guest.workspaceName": "Sessão de visitante",
 };
 
 const ja: UiCatalog = {
@@ -1154,6 +1189,7 @@ const ja: UiCatalog = {
   "canvas.generating": "生成中…",
   "canvas.backToCanvas": "キャンバス",
   "canvas.label": "アーキテクチャキャンバス。矢印キーで選択ノードを移動、Delete で削除、Escape で選択解除、プラスとマイナスでズームします。",
+  "canvas.keyboardHelp": "キーボード: Tab でノード間を移動、Enter で選択と接続、矢印キーでノードを移動（Shift で微調整）、+ と − でズーム、0 でリセット、Delete で削除します。",
   "canvas.empty": "アーキテクチャは空です。パレットからノードを追加してください。",
   "canvas.zoomIn": "拡大",
   "canvas.zoomOut": "縮小",
@@ -1255,6 +1291,10 @@ const ja: UiCatalog = {
   "page.settings.sessions": "セッション",
   "page.login.title": "ログイン",
   "page.login.register": "アカウント作成",
+  "guest.banner": "ゲストモードです。作業を保存するにはログインしてください。",
+  "guest.signIn": "ログイン",
+  "guest.saveDisabled": "ゲストモードでは保存できません。この作業はこのタブだけに残ります。",
+  "guest.workspaceName": "ゲスト作業",
 };
 
 const zh: UiCatalog = {
@@ -1310,6 +1350,7 @@ const zh: UiCatalog = {
   "canvas.generating": "生成中…",
   "canvas.backToCanvas": "画布",
   "canvas.label": "架构画布。方向键移动选中节点，Delete 删除，Escape 取消选择，加号和减号缩放。",
+  "canvas.keyboardHelp": "键盘：Tab 在节点间移动；Enter 选择并连接；方向键移动节点（Shift 微调）；+ 和 − 缩放，0 重置；Delete 删除。",
   "canvas.empty": "架构为空。请从面板添加节点。",
   "canvas.zoomIn": "放大",
   "canvas.zoomOut": "缩小",
@@ -1411,6 +1452,10 @@ const zh: UiCatalog = {
   "page.settings.sessions": "会话",
   "page.login.title": "登录",
   "page.login.register": "创建账户",
+  "guest.banner": "你处于访客模式。登录后才能保存工作。",
+  "guest.signIn": "登录",
+  "guest.saveDisabled": "访客模式下无法保存；此工作只保留在当前标签页。",
+  "guest.workspaceName": "访客会话",
 };
 
 export type UiLocale = "tr" | "en" | "de" | "es" | "fr" | "pt" | "ja" | "zh";

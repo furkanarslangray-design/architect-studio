@@ -167,6 +167,18 @@ const CANVAS_CSS = `
   }
   .banner[hidden] { display: none; }
   .banner.danger { border-color: var(--danger); background: var(--danger-bg); }
+  .guest-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin: 12px 16px 0; padding: 8px 12px; flex-wrap: wrap;
+    border-radius: var(--radius); border: 1px solid rgb(110 168 254 / 0.45);
+    background: rgb(110 168 254 / 0.10); color: var(--fg); font-size: 12px;
+  }
+  .guest-bar[hidden] { display: none; }
+  .guest-bar a { flex: none; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
   .banner-body { min-width: 0; display: grid; gap: 2px; }
   .banner .code { color: var(--amber); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
   .banner.danger .code { color: var(--danger); }
@@ -261,6 +273,7 @@ const CANVAS_CSS = `
   }
   .chat textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .chat-key summary { cursor: pointer; font-size: 11px; color: var(--muted); }
+  .chat-key summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .chat-key input { width: 100%; margin-top: 6px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); color: var(--fg); font: inherit; font-size: 12px; }
   .chat-reply { margin: 10px 0 0; font-size: 12px; color: var(--fg); white-space: pre-wrap; }
   .chat-changes { list-style: none; margin: 0 0 10px; padding: 0; }
@@ -394,19 +407,29 @@ const CANVAS_CSS = `
     .topnav { order: 5; width: 100%; margin: 0; overflow-x: auto; padding-bottom: 2px; }
     .top-actions { margin-left: auto; }
     .workspace-name { max-width: 46vw; }
-    .btn { min-height: 40px; padding: 0 12px; }
-    .btn-sm { min-height: 34px; }
+    /* Touch targets: controls are at least 44px tall on a phone. */
+    .btn { min-height: 44px; min-width: 44px; padding: 0 12px; }
+    .btn-sm { min-height: 44px; min-width: 44px; }
+    .topbar .logo { min-width: 44px; min-height: 44px; }
+    .topnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; }
+    .field input, .field select { min-height: 44px; }
+    .chat textarea { min-height: 64px; }
+    .chat-key summary { display: flex; align-items: center; min-height: 44px; }
+    .chat-key input { min-height: 44px; }
     #canvas-view { display: flex; flex-direction: column; }
     #canvas-view .palette { border-right: 0; border-bottom: 1px solid var(--border); padding: 12px; overflow: visible; }
     #canvas-view .palette ul#palette { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 4px; }
     #canvas-view .palette ul#palette li { flex: 0 0 auto; }
-    #canvas-view .palette .palette-row { width: auto; min-height: 40px; }
+    #canvas-view .palette .palette-row { width: auto; min-height: 44px; }
     #canvas-view .palette h2#layers-title { margin-top: 14px; }
     #canvas-view .palette ul.layers { display: flex; flex-wrap: wrap; gap: 6px; }
+    #canvas-view .palette .layer { min-height: 44px; }
     .canvas-tools { margin: 8px 8px 0; }
-    .canvas-tools .btn { min-width: 40px; }
+    .canvas-tools .btn { min-width: 44px; }
+    .guest-bar .btn { min-height: 44px; }
     .canvas { margin: 8px; min-height: 58vh; }
     .banner { margin: 8px 8px 0; }
+    .guest-bar { margin: 8px 8px 0; }
     .inspector { max-height: none; padding: 12px 14px; }
     #save { margin-top: 12px; }
     .statusbar { padding: 8px 12px; min-height: 44px; flex-wrap: wrap; }
@@ -426,7 +449,7 @@ const CANVAS_CSS = `
   }
 `;
 
-function renderPage(locale: Locale): string {
+function renderPage(locale: Locale, guest = false): string {
   const tr = (key: string) => messagesFor(locale)[key as keyof ReturnType<typeof messagesFor>] ?? key;
   const messages = JSON.stringify(messagesFor(locale))
     .replace(/</g, "\\u003c")
@@ -473,6 +496,10 @@ function renderPage(locale: Locale): string {
   </aside>
 
   <section class="canvas-wrap">
+    <div class="guest-bar" id="guest-bar" role="status"${guest ? "" : " hidden"}>
+      <span>${tr("guest.banner")}</span>
+      <a class="btn btn-sm btn-primary" href="/giris">${tr("guest.signIn")}</a>
+    </div>
     <div class="banner" id="banner" role="alert" hidden>
       <div class="banner-body">
         <span id="banner-text"></span>
@@ -490,7 +517,8 @@ function renderPage(locale: Locale): string {
       <button class="btn btn-sm" id="zoom-reset" type="button" aria-label="${tr("canvas.zoomReset")}" title="${tr("canvas.zoomReset")}">1:1</button>
       <span class="spacer" aria-hidden="true"></span>
     </div>
-    <div class="canvas" id="canvas" tabindex="0" role="application" aria-label="${tr("canvas.label")}">
+    <p class="sr-only" id="canvas-help">${tr("canvas.keyboardHelp")}</p>
+    <div class="canvas" id="canvas" tabindex="0" role="application" aria-label="${tr("canvas.label")}" aria-describedby="canvas-help">
       <div class="stage" id="stage">
         <svg class="edges" id="edges" aria-hidden="true"></svg>
         <div class="nodes" id="nodes"></div>
@@ -510,7 +538,7 @@ function renderPage(locale: Locale): string {
       </div>
       <details class="chat-key">
         <summary>${tr("canvas.chatKeyLabel")}</summary>
-        <input id="chat-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="chat-key-hint">
+        <input id="chat-key" type="password" autocomplete="off" spellcheck="false" aria-label="${tr("canvas.chatKeyLabel")}" aria-describedby="chat-key-hint">
         <p class="hint" id="chat-key-hint">${tr("canvas.chatKeyHint")}</p>
       </details>
       <button class="btn" id="chat-send" type="submit">${tr("canvas.chatSend")}</button>
@@ -617,11 +645,13 @@ function renderPage(locale: Locale): string {
 <script>
 window.__LOCALE__ = ${JSON.stringify(locale)};
 window.__MESSAGES__ = ${messages};
+window.__GUEST__ = ${guest ? "true" : "false"};
 (function () {
   "use strict";
 
   var LOCALE = window.__LOCALE__ || "tr";
   var MESSAGES = window.__MESSAGES__ || {};
+  var GUEST = window.__GUEST__ === true;
   function T(key, vars) {
     var template = Object.prototype.hasOwnProperty.call(MESSAGES, key) ? MESSAGES[key] : key;
     if (!vars) return template;
@@ -669,6 +699,7 @@ window.__MESSAGES__ = ${messages};
   var empty = byId("empty");
   var loading = byId("loading");
   var banner = byId("banner");
+  var guestBar = byId("guest-bar");
   var bannerText = byId("banner-text");
   var bannerCode = byId("banner-code");
   var reloadLatest = byId("reload-latest");
@@ -778,6 +809,7 @@ window.__MESSAGES__ = ${messages};
     if (data.error) parts.push(String(data.error));
     if (data.message && data.message !== data.error) parts.push(String(data.message));
     if (data.reason) parts.push(T("run.reason", { reason: String(data.reason) }));
+    // Kept simple: guest writes never leave the browser, so there is no server error to show.
     var text = parts.join(" · ") || T("common.requestFailed");
     if (result.status === 402) text = T("run.quota") + " " + text;
     if (result.status === 503) text = T("run.endpointClosed") + " " + text;
@@ -807,6 +839,8 @@ window.__MESSAGES__ = ${messages};
 
   function blockers() {
     var list = [];
+    // A guest canvas is browser-only: nothing can be saved or run.
+    if (GUEST) list.push(T("guest.saveDisabled"));
     if (!projectId) list.push(T("canvas.blockNoProject"));
     if (state.nodes.length === 0) list.push(T("canvas.blockEmpty"));
     return list;
@@ -997,8 +1031,12 @@ window.__MESSAGES__ = ${messages};
 
   function addNode(kind, label, role) {
     var index = state.nodes.length;
-    var x = 40 + (index % 3) * 240;
-    var y = 80 + Math.floor(index / 3) * 160;
+    // Wrap cards into as many columns as the canvas can show, so a phone
+    // gets one column of fully visible cards instead of cards off the edge.
+    var canvasWidth = canvas.clientWidth || 640;
+    var cols = Math.max(1, Math.floor((canvasWidth - 24) / 212));
+    var x = 12 + (index % cols) * 212;
+    var y = 24 + Math.floor(index / cols) * 132;
     var id = "n" + Date.now().toString(36) + index;
     var props = { x: x, y: y };
     if (role) props.role = role;
@@ -1213,9 +1251,37 @@ window.__MESSAGES__ = ${messages};
   nodesLayer.addEventListener("keydown", function (event) {
     var card = event.target.closest ? event.target.closest(".node") : null;
     if (!card) return;
-    if (event.key !== "Enter" && event.key !== " ") return;
+    var id = card.getAttribute("data-node");
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onClickNode(id);
+      return;
+    }
+    var node = nodeById(id);
+    if (!node) return;
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      selectedId = id;
+      deleteSelected();
+      return;
+    }
+    var step = event.shiftKey ? 1 : 8;
+    var moved = true;
+    if (event.key === "ArrowLeft") node.props.x = Math.max(0, Number(node.props.x) - step);
+    else if (event.key === "ArrowRight") node.props.x = Number(node.props.x) + step;
+    else if (event.key === "ArrowUp") node.props.y = Math.max(0, Number(node.props.y) - step);
+    else if (event.key === "ArrowDown") node.props.y = Number(node.props.y) + step;
+    else if (event.key === "Escape") { selectedId = null; render(); return; }
+    else moved = false;
+    if (!moved) return;
     event.preventDefault();
-    onClickNode(card.getAttribute("data-node"));
+    selectedId = id;
+    card.style.left = node.props.x + "px";
+    card.style.top = node.props.y + "px";
+    card.setAttribute("aria-selected", "true");
+    renderEdges();
+    markDirty();
+    persistLocal();
   });
 
   byId("palette").addEventListener("click", function (event) {
@@ -1523,7 +1589,7 @@ window.__MESSAGES__ = ${messages};
 
   chatForm.addEventListener("submit", function (event) {
     event.preventDefault();
-    if (chatting || !projectId) return;
+    if (GUEST || chatting || !projectId) return;
     var message = chatInput.value.trim();
     if (!message) {
       chatInput.focus();
@@ -1587,7 +1653,7 @@ window.__MESSAGES__ = ${messages};
   });
 
   window.addEventListener("beforeunload", function (event) {
-    if (!dirty) return;
+    if (!dirty || GUEST) return;
     event.preventDefault();
     event.returnValue = "";
     return "";
@@ -1628,7 +1694,7 @@ window.__MESSAGES__ = ${messages};
   });
 
   document.addEventListener("click", function (event) {
-    if (!dirty) return;
+    if (!dirty || GUEST) return;
     var link = event.target.closest ? event.target.closest("a[href]") : null;
     if (!link) return;
     var href = link.getAttribute("href") || "";
@@ -1958,6 +2024,23 @@ window.__MESSAGES__ = ${messages};
   }
 
   function boot() {
+    if (GUEST) {
+      // Browser-only canvas: no API call, no project, no save.
+      guestBar.hidden = false;
+      workspaceName.textContent = T("guest.workspaceName");
+      projectId = "guest";
+      loading.hidden = true;
+      chatInput.disabled = true;
+      chatKey.disabled = true;
+      chatSend.disabled = true;
+      syncPath.disabled = true;
+      syncScan.disabled = true;
+      var cachedGuest = normalizeState(loadLocal());
+      state = cachedGuest || JSON.parse(JSON.stringify(EMPTY));
+      if (cachedGuest) dirty = true;
+      render();
+      return;
+    }
     loading.hidden = false;
     empty.hidden = true;
     updateSaveButton();
@@ -2027,6 +2110,12 @@ window.__MESSAGES__ = ${messages};
 
 export const CANVAS_PAGE = renderPage("tr");
 
-export function renderCanvasPage(locale: Locale): string {
-  return locale === "tr" ? CANVAS_PAGE : renderPage(locale);
+export interface CanvasPageOptions {
+  /** Render the open, browser-only canvas for a visitor without an account. */
+  guest?: boolean;
+}
+
+export function renderCanvasPage(locale: Locale, options: CanvasPageOptions = {}): string {
+  const guest = options.guest === true;
+  return locale === "tr" && !guest ? CANVAS_PAGE : renderPage(locale, guest);
 }

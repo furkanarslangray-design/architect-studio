@@ -356,6 +356,7 @@ ajan yöneticileri karıştırmaz.
 | POST | `/api/generate` | ZIP (`application/zip`, `Content-Length` akıştan ölçülür) |
 | GET | `/api/rea` | `rea` / `rea-agents` algılama sonucu |
 | POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Hesap ve oturum (`Set-Cookie`, yazmalarda CSRF belirteci) |
+| POST | `/api/guest/session` | Misafir tuvali için imzalı çerez (`/canvas` girişsiz açılır; misafir çalışması tarayıcıda kalır, kaydedilmez) |
 | GET | `/api/me` | Hesap, plan, deneme ve kotalar (`{user, trial, quotas}`) |
 | POST | `/api/trial` | Denemeyi başlatır (`201`, `409 device_used`) |
 | POST | `/api/billing/checkout` | `{checkoutUrl}`; ödeme kapalıyken `503 billing_disabled` |

@@ -14,6 +14,7 @@ export const ENDPOINTS = [
   { method: "GET", path: "/api/health" },
   { method: "GET", path: "/api/version" },
   { method: "GET", path: "/api/docs" },
+  { method: "POST", path: "/api/guest/session" },
   { method: "GET", path: "/api/i18n" },
   { method: "GET", path: "/api/sandboxes" },
   { method: "GET", path: "/api/rea" },

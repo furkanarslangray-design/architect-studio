@@ -400,6 +400,7 @@ target so a downstream agent does not mix managers.
 | POST | `/api/generate` | ZIP (`application/zip`, `Content-Length` measured while streaming) |
 | GET | `/api/rea` | `rea` / `rea-agents` detection (version, mode) |
 | POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Account and session (`Set-Cookie`, CSRF token on writes) |
+| POST | `/api/guest/session` | Signed guest cookie for the open canvas (`/canvas` works without an account; guest work stays in the browser and is never saved) |
 | GET | `/api/me` | Account, plan, trial and quotas (`{user, trial, quotas}`) |
 | GET | `/api/quota` | Plan, monthly quota with remaining, credits, reset date and daily/weekly usage |
 | GET | `/api/settings/profile`, `PATCH /api/settings/profile` | Read or update the account name and email |

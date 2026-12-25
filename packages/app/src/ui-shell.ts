@@ -465,6 +465,16 @@ export const UI_CSS = `
     .quota-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
     .quota-row .progress { grid-column: 1 / -1; order: 3; }
   }
+  @media (max-width: 760px) {
+    /* Touch targets: every control on a phone is at least 44px tall. */
+    .btn, .btn-sm, .btn-lg { min-height: 44px; min-width: 44px; }
+    .input { height: 44px; }
+    .field label { font-size: 12px; }
+    .header-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+    .app-header .brand { min-width: 44px; min-height: 44px; justify-content: center; }
+    .nav-link { min-height: 44px; }
+    .sidebar-foot .btn { min-height: 44px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;

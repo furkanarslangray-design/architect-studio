@@ -26,6 +26,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { method: "GET", path: "/api/health", tag: "System", summary: "Liveness probe with the server version", auth: "none" },
   { method: "GET", path: "/api/version", tag: "System", summary: "Version, tokenizer and locales", auth: "none" },
   { method: "GET", path: "/api/docs", tag: "System", summary: "This API reference page (HTML)", auth: "none" },
+  { method: "POST", path: "/api/guest/session", tag: "Auth", summary: "Issue or reuse a signed guest cookie for the open canvas", auth: "none" },
   { method: "GET", path: "/api/i18n", tag: "System", summary: "Message catalog for a locale", auth: "none" },
   { method: "GET", path: "/api/sandboxes", tag: "System", summary: "Detected sandbox drivers and versions", auth: "none" },
   { method: "GET", path: "/api/rea", tag: "System", summary: "`rea` / `rea-agents` detection result", auth: "none" },
