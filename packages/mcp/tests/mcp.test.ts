@@ -24,7 +24,7 @@ describe("MCP tools", () => {
   it("creates a stdio server with the four documented tools", () => {
     const server = createMcpServer();
     expect(server).toBeTruthy();
-    expect(MCP_SERVER_VERSION).toBe("2.8.1");
+    expect(MCP_SERVER_VERSION).toBe("2.8.2");
     expect(Object.keys(TOOL_SUMMARIES)).toEqual([
       "architect_generate",
       "architect_preview",

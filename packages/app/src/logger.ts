@@ -14,7 +14,7 @@
 
 import pino, { type DestinationStream, type Logger } from "pino";
 
-export const SERVICE_VERSION = "2.8.1";
+export const SERVICE_VERSION = "2.8.2";
 
 const CENSOR = "[Redacted]";
 

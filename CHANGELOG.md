@@ -15,6 +15,59 @@ the release workflow publishes for that tag, so it must stay self-contained.
   `oxlint` 1.97.0, `tsx` 4.23.16. The lockfile is deduped, so the AWS SDK types
   resolve to one copy of `@smithy/core`.
 
+## [2.8.2] - 2026-12-25
+
+Interface revolution, the 26-card library, the guest canvas, the mobile/accessibility pass and
+typed canvas connections. HTTP and MCP contracts only gain an optional edge `type`.
+
+### Added
+
+- **Interface revolution (design D01–D30)**: `/giris`, `/workspace`, `/canvas`,
+  `/hesap/plan`, `/hesap/ayarlar` and `/api/docs` use the dark emerald glass shell with
+  the mint accent, floating canvas controls, a minimap, a tour, a design registry
+  (`design/registry.json`, 92 bindings) and refreshed screenshots.
+- **Technology and architecture library (26 cards)**: `packages/app/src/library.ts` is the
+  single data source (11 patterns, 12 technologies, 2 data cards, 1 client card) with
+  `slug`, `kind`, `name`, one-sentence `summary`, 2–3 `tags`, `pattern` and three
+  `details`. `/workspace` builds its cards from it with search (name/tags/summary),
+  `Tümü / Desenler / Teknoloji / Veri` pill filters, a real card count and an empty
+  state; the detail dialog links patterns to `/canvas?pattern=<slug>` and other cards to
+  `/canvas?add=<target>&name=<name>`. `/canvas?pattern=` seeds nodes and edges for 11
+  patterns while keeping the legacy `queue`, `cache` and `worker` skeletons; an unknown
+  pattern opens an empty canvas without an error.
+- **Guest canvas**: hosted `/canvas` opens without sign-in through the signed 24-hour
+  `architect_guest` cookie and `POST /api/guest/session`. Guest editing stays in the
+  browser; save, generate, chat and drift are off and no API calls are made.
+- **Canvas edge types**: connections carry `type` — `call` (solid mint, filled arrow),
+  `event` (dashed purple, hollow arrow, flowing particles) and `dependency` (dotted grey,
+  thin) — each with a pill label at the midpoint. Selecting an edge opens type options in
+  the inspector; changes mark the canvas dirty and save with the state. New edges default
+  to `call`; old edges without a type count as `call` without migration.
+  `ArchEdgeSchema` gains optional `type`.
+- **Node naming and type list**: the name field edits the card immediately, trims spaces,
+  rejects empty names, caps at 80 characters and saves. The type field is an 8-option list
+  (`service, database, queue, gateway, worker, cache, client, other`) and the card badge
+  shows the Turkish label; values map onto the core node kinds and roles the server
+  accepts.
+- **Canvas animations**: new connections draw in (`stroke-dashoffset`), the target port
+  flashes on arrival, event edges show flowing particles and new nodes fade/scale in. All
+  stop under `prefers-reduced-motion`.
+
+### Changed
+
+- Template gallery badges on `/workspace` are small pills instead of stretching across the
+  card; the `/giris` top-left logo is a simple dot plus wordmark, without a framed box.
+- Canvas inspector edge type options stack at 390 px with 44 px touch targets, ARIA radio
+  labels and focus rings; mobile navigation, auth, plan and canvas targets pass the 390 px
+  Playwright pass.
+
+### Fixed
+
+- 390 px layouts no longer scroll horizontally on the plan, workspace, sign-in and canvas
+  screens; canvas tabs and dock buttons meet the 44 px touch target.
+- Legacy canvas caches with `gateway`, `worker` or `cache` node kinds still map to the
+  allowed core kinds and roles on save.
+
 ## [2.8.1] - 2026-12-24
 
 Canvas ↔ code sync, API docs and contribution docs. The HTTP and MCP contracts keep

@@ -14,7 +14,7 @@ import {
   type ToolResult,
 } from "./tools";
 
-export const MCP_SERVER_VERSION = "2.8.1";
+export const MCP_SERVER_VERSION = "2.8.2";
 export type { ToolBilling, ToolResult } from "./tools";
 
 /**

@@ -5,7 +5,7 @@ are deliberately omitted. The commercial checklist in
 [`release-checklist.md`](release-checklist.md) has
 the per-task prompts; the shipped history is in [`CHANGELOG.md`](../../CHANGELOG.md).
 
-## Current (2.8.1, hobby release)
+## Current (2.8.2, hobby release)
 
 Shipped: MCP server and HTTP API, CLI, configurable reverse engineering with content-hash
 cache, content-addressed package downloads, accounts/OAuth/API keys, monthly quotas, credit

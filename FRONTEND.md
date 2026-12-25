@@ -5,7 +5,7 @@ Bu dosya arayüzün tek kaynağıdır. Ekranlar, token'lar, metinler ve istekler
 ve `packages/billing/src/switch.ts` dosyalarındaki gerçek davranışla eşleşir. Kodda karşılığı
 olmayan bir şey burada "uç yok" diye yazılır, uydurulmaz.
 
-**Durum (2.8.1).** Arayüz ekranları geldi. `packages/web` yok: `/giris`, `/workspace`,
+**Durum (2.8.2).** Arayüz ekranları geldi. `packages/web` yok: `/giris`, `/workspace`,
 `/hesap/plan` ve `/hesap/ayarlar` ekranlarını `packages/app/src/ui-shell.ts` ile
 `auth-page.ts`, `workspaces-page.ts`, `plan-page.ts`, `settings-page.ts` sunar (`appPage`);
 `/canvas`, `/workspace/{id}` ve `/workspace/{id}/uret` yolları `canvas-page.ts` içindeki tuval
@@ -43,7 +43,7 @@ Sekiz ekran vardır. Düğüm paleti ve inspector, masaüstünde tuvalin panelid
 Ekranlar arası akış: giriş → workspace listesi → tuval → üretim akışı → plan. Plan ekranındaki
 `402` yanıtı kullanıcıyı yükseltmeye götürür; yükseltme kapalıysa "destek ile iletişim" gösterilir.
 
-**Bugün çalışan yollar** (2.8.1):
+**Bugün çalışan yollar** (2.8.2):
 
 | Yol | Ne sunar | Durum |
 | --- | --- | --- |
