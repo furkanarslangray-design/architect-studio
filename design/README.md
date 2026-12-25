@@ -4,9 +4,20 @@
 
 | Dosya | Ne tutar |
 |---|---|
-| `tokens.json` | Koyu zümrüt zemin, mint vurgu, iki soluk metin tonu, 8px boşluk ölçeği, yarıçap, gölge, hareket süreleri ve eski → yeni renk eşlemesi (`mapping.colors`). `scripts/modernize.mjs` eşlemeyi buradan okur. |
+| `tokens.json` | Tek kaynak: koyu zümrüt zemin, mint vurgu, soluk metin tonları, yüzey/kenarlık/cam katmanları, vurgu hover/aktif, odak halkası, 8px boşluk ölçeği, yarıçap, gölge ölçeği, hareket süreleri, açık tema (`themes.light`) ve eski → yeni renk eşlemesi (`mapping.colors`). `scripts/modernize.mjs` eşlemeyi buradan okur. |
 | `registry.json` | Numaralı defter: her kayıt `id` (D01, D02, …), `title`, `kind` (`token`, `bilesen`, `sayfa-ozelligi`), `settings`, `test` ve `implemented` alanlarını taşır. |
 | `pages.json` | Sayfa → bağlı numaralar (`/giris`, `/workspace`, `/canvas`, `/hesap/plan`, `/hesap/ayarlar`). |
+
+## Token → CSS
+
+CSS değişkenleri `tokens.json`'dan üretilir; elle düzenlenmez:
+
+```bash
+node scripts/render-tokens.mjs --write   # packages/app/src/tokens.ts dosyasını yeniler
+node scripts/render-tokens.mjs --check   # dosya güncel mi diye bakar
+```
+
+Eski değişken adları (`--bg`, `--panel`, `--accent`, …) yeni `--color-*` token'larına takma ad olarak bağlıdır; eski sayfalar çalışmaya devam eder.
 
 ## Komutlar
 
@@ -18,7 +29,8 @@ node scripts/design.mjs apply /canvas            # sayfanın numaralarını tek 
 ```
 
 `check` her bağlı numara için üç soruya bakar: numara defterde var mı, `implemented`
-`true` mu, sayfanın kaynak dosyası numarayı gerçekten taşıyor mu (`data-design="Dxx"`).
+`true` mu, sayfanın kaynak dosyası numarayı gerçekten taşıyor mu (`data-design="Dxx"`
+ya da kökte boşlukla ayrılmış liste: `data-design="D01 D02 D07"`).
 Bağ yoksa `check` uyumlu sayılır ve 0 ile çıkar; eksik varsa 1 ile çıkar.
 
 `apply` şimdilik bir iskelettir: bağlı numaraları sırayla yazar ve her biri için test

@@ -48,7 +48,7 @@ describe("canvas page route", () => {
   });
 
   it("carries the layout, tokens and node kinds from FRONTEND.md", () => {
-    for (const token of ["#0B0F14", "#11161D", "#151B23", "#1A222C", "#232B36", "#E6EDF5", "#8A97A8", "#6EA8FE"]) {
+    for (const token of ["#06120F", "#10231D", "#132B24", "#1E3D34", "#E6F4EF", "#93B4AA", "#5EEAD4"]) {
       expect(CANVAS_PAGE).toContain(token);
     }
     expect(CANVAS_PAGE).toContain("240px");
@@ -278,7 +278,7 @@ describe("canvas behaviour", () => {
     clickCard(window, 0);
     clickCard(window, 1);
 
-    const lines = window.document.querySelectorAll("polyline");
+    const lines = window.document.querySelectorAll("polyline[data-edge]");
     expect(lines).toHaveLength(1);
     expect((lines[0].getAttribute("points") ?? "").split(" ")).toHaveLength(4);
     expect(window.document.getElementById("counts")?.textContent).toBe("2 düğüm · 1 bağlantı");
@@ -482,7 +482,7 @@ describe("canvas behaviour", () => {
     await wait();
 
     expect(window.document.querySelectorAll(".node")).toHaveLength(2);
-    expect(window.document.querySelectorAll("polyline")).toHaveLength(1);
+    expect(window.document.querySelectorAll("polyline[data-edge]")).toHaveLength(1);
     expect(window.document.getElementById("save-state")?.textContent).toBe("kaydedildi");
     expect(window.document.getElementById("workspace-name")?.textContent).toContain("Shop");
 
@@ -828,7 +828,7 @@ describe("run flow", () => {
 
     expect(window.document.querySelectorAll(".node")).toHaveLength(4);
     // The edge to a node that does not exist is dropped.
-    expect(window.document.querySelectorAll("polyline")).toHaveLength(1);
+    expect(window.document.querySelectorAll("polyline[data-edge]")).toHaveLength(1);
 
     (window.document.getElementById("generate") as HTMLButtonElement).click();
     await wait(120);

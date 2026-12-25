@@ -3,59 +3,80 @@ import { t, type Locale } from "@architect-studio/core";
 import { UI_CSS } from "./ui-shell";
 
 const AUTH_CSS = `
-  body { display: grid; grid-template-rows: 56px 1fr; }
+  /* /giris: zümrüt zemin, cam kart, hap sekmeler ve parıldayan birincil buton. */
+  body { display: grid; grid-template-rows: 60px 1fr; }
   .auth-top {
-    display: flex; align-items: center; gap: 12px; padding: 0 20px;
-    border-bottom: 1px solid var(--border); background: rgb(17 22 29 / 0.75);
+    display: flex; align-items: center; gap: 12px; padding: 0 24px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--glass-background);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
   }
   .auth-top .badge { margin-left: auto; }
-  .auth-layout { display: grid; place-items: center; padding: 40px 20px; }
+  .auth-layout { display: grid; place-items: center; padding: 48px var(--space-4); }
   .auth-card {
-    width: min(430px, 100%); padding: 32px;
-    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    position: relative;
+    width: min(460px, 100%); padding: var(--space-6);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: 24px;
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
+    box-shadow: var(--shadow-lg), var(--shadow-glow), inset 0 1px 0 var(--glass-highlight);
+    animation: page-enter var(--page-motion) var(--ease) both;
   }
-  .auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; font-weight: 600; }
+  .auth-card::before {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(140deg, var(--border-glass), transparent 38%, transparent 70%, var(--accent-soft-strong));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude; padding: var(--space-0);
+  }
+  .auth-brand { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-5); font-weight: 650; letter-spacing: -0.02em; }
   .auth-tabs {
     display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
-    padding: 4px; margin-bottom: 22px; border-radius: var(--radius);
-    border: 1px solid var(--border); background: var(--bg);
+    padding: 4px; margin-bottom: 24px; border-radius: 999px;
+    border: 1px solid var(--border-subtle); background: var(--surface-sunken);
   }
   .auth-tab {
-    height: 32px; border: 0; border-radius: 6px; background: transparent;
-    color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer;
-    transition: background var(--micro) var(--ease), color var(--micro) var(--ease);
+    height: 34px; border: 1px solid transparent; border-radius: 999px; background: transparent;
+    color: var(--text-secondary); font-size: 12px; font-weight: 550; cursor: pointer;
+    transition: background var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
   }
-  .auth-tab:hover { color: var(--fg); }
-  .auth-tab[aria-selected="true"] { background: var(--card-hover); color: var(--fg); font-weight: 600; }
-  .auth-card h1 { font-size: 24px; margin-bottom: 6px; }
-  .auth-card .subtitle { color: var(--muted); margin-bottom: 22px; font-size: 12px; }
+  .auth-tab:hover { color: var(--text-primary); }
+  .auth-tab[aria-selected="true"] {
+    background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+    color: var(--ink); font-weight: 650; box-shadow: 0 4px 14px rgb(94 234 212 / 0.24);
+  }
+  .auth-card h1 { font-size: 28px; margin-bottom: 8px; }
+  .auth-card .subtitle { color: var(--text-secondary); margin-bottom: 24px; font-size: 13px; }
   .auth-card .field { margin-bottom: 16px; }
-  .auth-card .input { height: 40px; }
-  .auth-submit { width: 100%; height: 42px; margin-top: 6px; font-size: 13px; }
-  .auth-switch { margin: 18px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+  .auth-card .input { height: 44px; }
+  .auth-submit { width: 100%; height: 46px; margin-top: 8px; font-size: 14px; border-radius: 999px; }
+  .auth-switch { margin: var(--space-4) 0 0; color: var(--text-secondary); font-size: 12px; text-align: center; }
   .auth-switch button {
-    border: 0; background: none; color: var(--accent); font-weight: 600;
-    cursor: pointer; padding: 2px 4px; border-radius: 4px;
+    border: 0; background: none; color: var(--accent-hover); font-weight: 650;
+    cursor: pointer; padding: var(--space-0) 4px; border-radius: 999px;
   }
   .auth-switch button:hover { text-decoration: underline; }
   .auth-note {
-    margin: 22px 0 0; padding-top: 16px; border-top: 1px solid var(--border);
-    color: var(--muted); font-size: 11px;
+    margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--border-subtle);
+    color: var(--text-tertiary); font-size: 11px;
   }
   @media (max-width: 760px) {
     /* Touch targets: tabs, inputs and switches are at least 44px tall on a phone. */
     .auth-tab { height: 44px; min-height: 44px; }
     .auth-card .input { height: 44px; min-height: 44px; }
     .auth-submit { height: 48px; min-height: 48px; }
-    .auth-switch button {
-      display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px;
-    }
+    .auth-switch button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-2); }
     .auth-top .brand { min-width: 44px; min-height: 44px; }
+    .auth-top { padding: 0 var(--space-3); height: 56px; }
   }
   @media (max-width: 520px) {
-    .auth-card { padding: 24px 20px; }
-    .auth-layout { padding: 24px 14px; }
+    .auth-card { padding: var(--space-5) var(--space-4); border-radius: 20px; }
+    .auth-layout { padding: 24px var(--space-3); }
+    .auth-card h1 { font-size: 24px; }
   }
+
 `;
 
 const AUTH_SCRIPT = `
@@ -220,22 +241,26 @@ function renderAuth(locale: Locale): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Architect Studio sign in and registration.">
 <title>${loginTitle} — architect-studio</title>
-<style>${UI_CSS}${AUTH_CSS}</style>
+<style>${UI_CSS}${AUTH_CSS}@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
 </head>
-<body>
-<header class="auth-top">
-  <a class="brand" href="/giris" aria-label="Architect Studio">
+<body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D12 D23 D29 D30">
+<div class="bg-fx" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="spark"></span><span class="spark"></span><span class="spark"></span><span class="spark"></span></div>
+<header class="auth-top" data-design="D07">
+  <a class="brand focus-ring" href="/giris" aria-label="Architect Studio">
     <span class="logo" aria-hidden="true">A</span>
     <span>architect-studio</span>
   </a>
   <span class="badge">${locale.toUpperCase()}</span>
 </header>
 <main class="auth-layout">
-  <section class="auth-card" aria-labelledby="auth-title">
+  <section class="auth-card" aria-labelledby="auth-title" data-design="D08 D03">
     <div class="auth-brand"><span class="logo" aria-hidden="true">A</span><span>architect-studio</span></div>
-    <div class="auth-tabs" role="tablist" aria-label="Giriş veya kayıt">
-      <button class="auth-tab" id="auth-mode-login" role="tab" type="button" aria-selected="true">${loginTitle}</button>
-      <button class="auth-tab" id="auth-mode-register" role="tab" type="button" aria-selected="false">${t(locale, "page.login.register")}</button>
+    <div class="auth-tabs" role="tablist" aria-label="Giriş veya kayıt" data-design="D09">
+      <button class="auth-tab ui-btn focus-ring" id="auth-mode-login" role="tab" type="button" aria-selected="true">${loginTitle}</button>
+      <button class="auth-tab ui-btn focus-ring" id="auth-mode-register" role="tab" type="button" aria-selected="false">${t(locale, "page.login.register")}</button>
     </div>
     <h1 id="auth-title">${loginTitle}</h1>
     <p class="subtitle" id="auth-subtitle">Mimariyi kur, paketi üret. Oturumun çerezle açılır.</p>
@@ -243,20 +268,20 @@ function renderAuth(locale: Locale): string {
     <form id="auth-form" novalidate>
       <div class="field">
         <label for="auth-email">E-posta</label>
-        <input class="input" id="auth-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="ornek@site.com" aria-describedby="auth-error auth-email-hint" required>
+        <input class="input ui-input focus-ring" id="auth-email" data-design="D09" name="email" type="email" autocomplete="email" inputmode="email" placeholder="ornek@site.com" aria-describedby="auth-error auth-email-hint" required>
         <p class="hint" id="auth-email-hint">Hesabına bağlı e-posta adresi.</p>
       </div>
       <div class="field">
         <label for="auth-password">Parola</label>
-        <input class="input" id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" aria-describedby="auth-error auth-password-hint" required>
+        <input class="input ui-input focus-ring" id="auth-password" data-design="D09" name="password" type="password" autocomplete="current-password" minlength="8" aria-describedby="auth-error auth-password-hint" required>
         <p class="hint" id="auth-password-hint">Kayıtta en az 8 karakter kullan.</p>
       </div>
       <div class="form-error" id="auth-error-detail" hidden>
         <span class="sr-only">Hata kodu: </span><span class="mono" id="auth-error-code"></span>
       </div>
-      <button class="btn btn-primary auth-submit" id="auth-submit" type="submit">${loginTitle}</button>
+      <button class="btn btn-primary btn-shine auth-submit ui-btn focus-ring" id="auth-submit" type="submit" data-design="D07">${loginTitle}</button>
     </form>
-    <p class="auth-switch"><span id="auth-switch-text">Hesabın yok mu?</span> <button id="auth-switch-button" type="button">Kayıt ol</button></p>
+    <p class="auth-switch"><span id="auth-switch-text">Hesabın yok mu?</span> <button id="auth-switch-button" type="button" class="ui-btn focus-ring">Kayıt ol</button></p>
     <p class="auth-note">Yerel modda giriş yoktur; bu ekran atlanır ve doğrudan workspace listesi açılır. Oturum çerezi HttpOnly ve SameSite=Lax ile ayarlanır.</p>
   </section>
 </main>

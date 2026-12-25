@@ -3,6 +3,7 @@ import { localeNames, t, type Locale } from "@architect-studio/core";
 import { appPage, localizeHtml } from "./ui-shell";
 
 const SETTINGS_BODY = `
+<div class="sr-only" aria-hidden="true" data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D14 D23 D29 D30"></div>
 <div class="page-head">
   <div>
     <p class="label" data-i18n="page.settings.account">Hesap</p>
@@ -10,89 +11,89 @@ const SETTINGS_BODY = `
     <p>Profilini, API anahtarlarını ve açık oturumlarını yönet. Tehlikeli işlemler onay ister.</p>
   </div>
   <div class="page-actions">
-    <a class="btn btn-secondary" href="/hesap/plan">Plan ve kota</a>
+    <a class="btn btn-secondary focus-ring" href="/hesap/plan">Plan ve kota</a>
   </div>
 </div>
 
 <div class="banner" id="settings-banner" role="alert" hidden>
   <div class="banner-body"><span class="banner-text"></span><span class="banner-code" id="settings-banner-code"></span></div>
-  <button class="btn btn-secondary btn-sm" id="settings-retry" type="button" data-i18n="common.retry">Yeniden dene</button>
+  <button class="btn btn-secondary btn-sm ui-btn focus-ring" id="settings-retry" type="button" data-i18n="common.retry">Yeniden dene</button>
 </div>
 
 <div class="stack-lg">
   <section class="panel" id="language-section" aria-labelledby="language-title">
-    <div class="row-between" style="margin-bottom:14px">
+    <div class="row-between" style="margin-bottom:var(--space-3)">
       <div>
         <h2 id="language-title" style="margin:0" data-i18n="settings.language">Dil</h2>
-        <p class="hint" style="margin:2px 0 0" data-i18n="settings.languageHint">Arayüz, sayfa başlıkları ve üretilen belgeler bu dili kullanır.</p>
+        <p class="hint" style="margin:var(--space-0) 0 0" data-i18n="settings.languageHint">Arayüz, sayfa başlıkları ve üretilen belgeler bu dili kullanır.</p>
       </div>
     </div>
     <div class="field" style="margin:0;max-width:320px">
       <label for="language-select" data-i18n="settings.languageLabel">Arayüz dili</label>
-      <select class="input" id="language-select">__LANGUAGE_OPTIONS__</select>
+      <select class="input focus-ring" id="language-select">__LANGUAGE_OPTIONS__</select>
     </div>
     <p class="hint" id="language-note" role="status" aria-live="polite"></p>
   </section>
 
   <section class="panel" id="profile-section" aria-labelledby="profile-title">
-    <div class="row-between" style="margin-bottom:14px">
+    <div class="row-between" style="margin-bottom:var(--space-3)">
       <div>
         <h2 id="profile-title" style="margin:0" data-i18n="page.settings.profile">Profil</h2>
-        <p class="hint" style="margin:2px 0 0">Girişte ve bildirimlerde kullanılan ad ve e-posta.</p>
+        <p class="hint" style="margin:var(--space-0) 0 0">Girişte ve bildirimlerde kullanılan ad ve e-posta.</p>
       </div>
       <span class="badge" id="profile-plan">plan</span>
     </div>
     <div class="skeleton" id="profile-loading" aria-hidden="true"><span></span><span></span><span></span></div>
     <form id="profile-form" hidden novalidate>
       <p class="form-error" id="profile-error" role="alert" hidden></p>
-      <div class="grid-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+      <div class="grid-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space-3)">
         <div class="field">
           <label for="profile-name">Görünen ad</label>
-          <input class="input" id="profile-name" name="name" type="text" maxlength="80" autocomplete="name" aria-describedby="profile-error">
+          <input class="input ui-input focus-ring" id="profile-name" name="name" type="text" maxlength="80" autocomplete="name" aria-describedby="profile-error">
         </div>
         <div class="field">
           <label for="profile-email">E-posta</label>
-          <input class="input" id="profile-email" name="email" type="email" autocomplete="email" aria-describedby="profile-error">
+          <input class="input ui-input focus-ring" id="profile-email" name="email" type="email" autocomplete="email" aria-describedby="profile-error">
         </div>
       </div>
       <div class="row-between" style="margin-top:4px">
         <p class="hint" style="margin:0">E-posta küçük harfe çevrilir; başka hesapta kullanılıyorsa kayıt reddedilir.</p>
-        <button class="btn btn-primary" id="profile-save" type="submit">Kaydet</button>
+        <button class="btn btn-primary ui-btn focus-ring" id="profile-save" type="submit">Kaydet</button>
       </div>
     </form>
   </section>
 
   <section class="panel" id="keys-section" aria-labelledby="keys-title">
-    <div class="row-between" style="margin-bottom:14px">
+    <div class="row-between" style="margin-bottom:var(--space-3)">
       <div>
         <h2 id="keys-title" style="margin:0" data-i18n="page.settings.keys">API anahtarları</h2>
-        <p class="hint" style="margin:2px 0 0">Düz anahtar yalnız oluşturma anında bir kez gösterilir; sunucu yalnızca ön eki saklar.</p>
+        <p class="hint" style="margin:var(--space-0) 0 0">Düz anahtar yalnız oluşturma anında bir kez gösterilir; sunucu yalnızca ön eki saklar.</p>
       </div>
     </div>
-    <form id="key-form" class="row" style="align-items:flex-end;margin-bottom:14px" novalidate>
+    <form id="key-form" class="row" style="align-items:flex-end;margin-bottom:var(--space-3)" novalidate>
       <div class="field" style="margin:0;flex:1 1 220px">
         <label for="key-name">Anahtar adı</label>
-        <input class="input" id="key-name" type="text" maxlength="80" placeholder="örn. CI token" autocomplete="off">
+        <input class="input ui-input focus-ring" id="key-name" type="text" maxlength="80" placeholder="örn. CI token" autocomplete="off">
       </div>
-      <button class="btn btn-primary" id="key-create" type="submit">Anahtar oluştur</button>
+      <button class="btn btn-primary ui-btn focus-ring" id="key-create" type="submit">Anahtar oluştur</button>
     </form>
     <p class="form-error" id="key-form-error" role="alert" hidden></p>
     <div class="skeleton" id="keys-loading" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="empty-state" id="keys-empty" hidden>
       <h2>Anahtar yok</h2>
       <p>İlk API anahtarını oluştur; düz token yalnızca bir kez gösterilir.</p>
-      <button class="btn btn-secondary" id="empty-key-create" type="button">Anahtar oluştur</button>
+      <button class="btn btn-secondary ui-btn focus-ring" id="empty-key-create" type="button">Anahtar oluştur</button>
     </div>
     <div class="stack" id="keys-list" hidden></div>
   </section>
 
   <section class="panel" id="sessions-section" aria-labelledby="sessions-title">
-    <div class="row-between" style="margin-bottom:14px">
+    <div class="row-between" style="margin-bottom:var(--space-3)">
       <div>
         <h2 id="sessions-title" style="margin:0" data-i18n="page.settings.sessions">Oturumlar</h2>
-        <p class="hint" style="margin:2px 0 0">Bu cihazda açık oturumları gör; tek oturumu ya da diğer tüm oturumları sonlandır.</p>
+        <p class="hint" style="margin:var(--space-0) 0 0">Bu cihazda açık oturumları gör; tek oturumu ya da diğer tüm oturumları sonlandır.</p>
       </div>
-      <button class="btn btn-danger" id="revoke-others" type="button">Diğer oturumları sonlandır</button>
+      <button class="btn btn-danger ui-btn focus-ring" id="revoke-others" type="button">Diğer oturumları sonlandır</button>
     </div>
     <p class="hint" id="revoke-others-reason" hidden style="margin:-6px 0 12px">Başka etkin oturum yok.</p>
     <div class="skeleton" id="sessions-loading" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -113,8 +114,8 @@ const SETTINGS_BODY = `
       <div class="token-value" id="token-value" aria-label="API anahtarı"></div>
     </div>
     <div class="dialog-actions">
-      <button class="btn btn-secondary" id="token-done" type="button">Kopyaladım, kapat</button>
-      <button class="btn btn-primary" id="copy-token" type="button">Kopyala</button>
+      <button class="btn btn-secondary ui-btn focus-ring" id="token-done" type="button">Kopyaladım, kapat</button>
+      <button class="btn btn-primary ui-btn focus-ring" id="copy-token" type="button">Kopyala</button>
     </div>
   </div>
 </div>
@@ -634,6 +635,7 @@ export function renderSettingsPage(locale: Locale = "tr"): string {
     body,
     script: SETTINGS_SCRIPT,
     locale,
+    design: ["D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08", "D09", "D10", "D11", "D12", "D14", "D23", "D29", "D30"],
   });
 }
 

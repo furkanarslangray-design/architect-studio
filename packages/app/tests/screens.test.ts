@@ -106,7 +106,7 @@ describe("screen routes", () => {
       const html = await res.text();
       expect(html, path).toContain('name="viewport"');
       expect(html, path).toContain('lang="tr"');
-      for (const token of ["#0B0F14", "#11161D", "#151B23", "#1A222C", "#232B36", "#E6EDF5", "#8A97A8", "#6EA8FE"]) {
+      for (const token of ["#06120F", "#10231D", "#132B24", "#1E3D34", "#E6F4EF", "#93B4AA", "#5EEAD4"]) {
         expect(html, `${path} ${token}`).toContain(token);
       }
       for (const marker of markers) expect(html, `${path} ${marker}`).toContain(marker);

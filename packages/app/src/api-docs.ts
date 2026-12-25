@@ -1,3 +1,5 @@
+import { TOKENS_CSS } from "./tokens";
+
 /**
  * Machine-readable API contract: one route table drives both the OpenAPI 3.1
  * document (committed at `docs/reference/openapi.yaml`) and the `/api/docs`
@@ -196,29 +198,50 @@ ${rows}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Architect Studio API docs ${escapeHtml(version)}</title>
 <style>
-:root { color-scheme: dark; }
-body { margin: 0; padding: 32px 20px 64px; background: #0b0f14; color: #d5dde5; font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-main { max-width: 980px; margin: 0 auto; }
-h1 { margin: 0 0 4px; font-size: 26px; color: #eef3f8; }
-h2 { margin: 32px 0 10px; font-size: 17px; color: #8fb8e8; }
-p { margin: 0 0 12px; color: #9aa7b4; }
-a { color: #6cb6ff; }
-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: #e6edf3; }
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; background: #11161d; border: 1px solid #232c36; border-radius: 8px; }
-th, td { padding: 9px 12px; border-bottom: 1px solid #232c36; text-align: left; vertical-align: top; }
-th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #8b98a5; }
+${TOKENS_CSS}
+html { color-scheme: dark; }
+@keyframes page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 40px 20px 72px; min-height: 100vh;
+  background:
+    radial-gradient(1000px 520px at 82% -12%, rgb(94 234 212 / 0.13), transparent 62%),
+    var(--bg);
+  color: var(--text-primary);
+  font-family: "Inter", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 15px/1.6 "Inter", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+}
+main { max-width: 1020px; margin: 0 auto; animation: page-enter var(--duration-slow) var(--ease) both; }
+h1 { margin: 0 0 8px; font-size: clamp(28px, 4vw, 38px); font-weight: 650; letter-spacing: -0.03em; line-height: 1.08; }
+h2 { margin: 36px 0 12px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+p { margin: 0 0 14px; color: var(--text-secondary); max-width: 78ch; }
+a { color: var(--accent-hover); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: var(--text-primary); }
+.table-wrap { overflow-x: auto; border-radius: 20px; border: 1px solid var(--border-subtle); background: var(--surface-panel); -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur)); box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); text-align: left; vertical-align: top; }
+th { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-tertiary); font-weight: 600; }
 tr:last-child td { border-bottom: 0; }
-.auth { color: #9aa7b4; font-size: 13px; }
-.m { display: inline-block; min-width: 54px; text-align: center; padding: 2px 6px; border-radius: 4px; font: 600 12px/1.4 ui-monospace, Menlo, Consolas, monospace; }
-.m-get { background: #163a2a; color: #56d364; }
-.m-post { background: #1a3350; color: #6cb6ff; }
-.m-put, .m-patch { background: #3a2f15; color: #e3b341; }
-.m-delete { background: #3d1d21; color: #ff7b72; }
-footer { margin-top: 28px; color: #7d8b99; font-size: 13px; }
+tbody tr:hover td { background: var(--accent-soft); }
+.auth { color: var(--text-secondary); font-size: 13px; }
+.m { display: inline-block; min-width: 58px; text-align: center; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-glass); font: 600 11px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+.m-get { background: rgb(52 211 153 / 0.14); color: var(--success); }
+.m-post { background: var(--accent-soft); color: var(--accent-hover); }
+.m-put, .m-patch { background: rgb(251 191 36 / 0.14); color: var(--warning); }
+.m-delete { background: var(--danger-bg); color: var(--danger); }
+footer { margin-top: 28px; color: var(--text-tertiary); font-size: 13px; }
+@media (max-width: 640px) {
+  body { padding: 24px 14px 56px; }
+  th, td { padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main { animation: none !important; }
+}
 </style>
 </head>
-<body>
+<body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D10 D23 D29 D30">
 <main>
 <h1>Architect Studio HTTP API</h1>
 <p>Version ${escapeHtml(version)} · ${API_ROUTES.length} operations · generated from the route table in <code>packages/app/src/api-docs.ts</code>.</p>

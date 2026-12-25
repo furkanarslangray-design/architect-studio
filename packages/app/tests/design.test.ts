@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -23,8 +23,11 @@ const script = resolve(repo, "scripts/design.mjs");
 
 function tempDesign(): string {
   const dir = mkdtempSync(join(tmpdir(), "architect-design-"));
-  cpSync(resolve(repo, "design/registry.json"), join(dir, "registry.json"));
-  cpSync(resolve(repo, "design/pages.json"), join(dir, "pages.json"));
+  const registry = JSON.parse(readFileSync(resolve(repo, "design/registry.json"), "utf8"));
+  registry.entries = registry.entries.map((entry: { implemented: boolean }) => ({ ...entry, implemented: false }));
+  writeFileSync(join(dir, "registry.json"), `${JSON.stringify(registry, null, 2)}\n`);
+  const pages = Object.fromEntries(PAGES.map((page) => [page, []]));
+  writeFileSync(join(dir, "pages.json"), `${JSON.stringify(pages, null, 2)}\n`);
   return dir;
 }
 
@@ -113,7 +116,7 @@ describe("design bind, check and apply", () => {
   });
 
   it("check passes with no bindings and flags every missing step once bound", () => {
-    expect(checkDesign(resolve(repo, "design"), repo).ok).toBe(true);
+    expect(checkDesign(resolve(repo, "design"), repo)).toMatchObject({ ok: true, problems: [], bound: 92 });
 
     const dir = tempDesign();
     bindPage(dir, "/canvas", ["D21"]);

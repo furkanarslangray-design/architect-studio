@@ -82,6 +82,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `dev-services.sh` | Entegrasyon testleri için PostgreSQL 17 ve VersityGW başlatır/durdurur | Gerçek DB/S3 testleri |
 | `render-terminal-svg.mjs` | Gerçek CLI çıktısını terminal SVG'sine çevirir | README görseli üretirken |
 | `modernize.mjs` (`modernize.d.mts`) | Mekanik arayüz modernizasyonu: `--check` (yazmaz, eksik varsa 1) / `--write` / `--only=<kural>`; 6 kural (color-token, spacing-scale, component-markup, icon-a11y, focus-visible, reduced-motion), eşleme `design/tokens.json`'dan; idempotent; `packages/app/tests/modernize.test.ts` | Renk/boşluk/işaretleme modernizasyonu veya kural eklerken |
+| `render-tokens.mjs` (`render-tokens.d.mts`) | `design/tokens.json` → `packages/app/src/tokens.ts` tek kaynak üretimi (`--write` / `--check`); testi `modernize.test.ts` içinde | Token eklerken veya değiştirirken |
 | `design.mjs` (`design.d.mts`) | Tasarım defteri CLI: `list`, `bind <sayfa> <D..>`, `check`, `apply <sayfa>` (şimdilik iskelet); `--dir=` ile dizin; `PAGE_FILES` sayfa→kaynak eşlemesi; `design.test.ts` | Deftere numara bağlarken/denetlerken |
 | `text.mjs` | Docs scriptleri için `escapeHtml`, `stripTags`, `headingSlug` | Docs renderer/başlık çapası |
 ### `packages/` (14 paket)

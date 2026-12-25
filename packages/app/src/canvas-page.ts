@@ -16,31 +16,11 @@
 
 import { messagesFor, type Locale } from "@architect-studio/core";
 
-const CANVAS_CSS = `
-  :root {
-    --bg: #0B0F14;
-    --panel: #11161D;
-    --card: #151B23;
-    --card-hover: #1A222C;
-    --border: #232B36;
-    --fg: #E6EDF5;
-    --muted: #8A97A8;
-    --accent: #6EA8FE;
-    --green: #4ADE80;
-    --amber: #FBBF24;
-    --purple: #A78BFA;
-    --cyan: #22D3EE;
-    --danger: #F87171;
-    --danger-bg: #2A1416;
-    --ink: #08111C;
-    --grid: #121821;
-    --radius: 8px;
-    --radius-card: 12px;
-    --ease: cubic-bezier(0.2, 0, 0, 1);
-    --micro: 120ms;
-    --panel-motion: 180ms;
-    --page-motion: 240ms;
-  }
+import { TOKENS_CSS } from "./tokens";
+
+const CANVAS_CSS = `${TOKENS_CSS}
+
+  
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; }
@@ -71,7 +51,7 @@ const CANVAS_CSS = `
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 0 20px;
+    padding: 0 var(--space-4);
     background: rgb(17 22 29 / 0.94);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
@@ -92,7 +72,7 @@ const CANVAS_CSS = `
   }
   .topnav { display: flex; align-items: center; gap: 4px; margin-left: 8px; }
   .topnav a {
-    color: var(--muted); text-decoration: none; font-size: 12px; padding: 6px 9px;
+    color: var(--muted); text-decoration: none; font-size: 12px; padding: var(--space-1) var(--space-2);
     border-radius: 6px; transition: color var(--micro) var(--ease), background var(--micro) var(--ease);
     white-space: nowrap;
   }
@@ -100,7 +80,7 @@ const CANVAS_CSS = `
   .top-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex: none; }
 
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
     font-family: inherit; font-size: 12px; font-weight: 500;
     border-radius: var(--radius);
     border: 1px solid var(--border);
@@ -110,12 +90,12 @@ const CANVAS_CSS = `
     cursor: pointer; text-decoration: none; white-space: nowrap;
     transition: border-color var(--micro) var(--ease), background var(--micro) var(--ease), transform var(--micro) var(--ease);
   }
-  .btn:hover:not(:disabled) { border-color: var(--accent); background: #1D2734; }
+  .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--card-active); }
   .btn:active:not(:disabled) { transform: translateY(1px); }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn-sm { height: 28px; padding: 0 10px; font-size: 11px; }
+  .btn-sm { height: 28px; padding: 0 var(--space-2); font-size: 11px; }
   .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--ink); font-weight: 600; }
-  .btn-primary:hover:not(:disabled) { background: #86B8FF; border-color: #86B8FF; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); }
 
   .view { display: grid; min-height: 0; min-width: 0; }
   .view[hidden] { display: none; }
@@ -148,7 +128,7 @@ const CANVAS_CSS = `
   .layer {
     width: 100%; text-align: left; font: inherit; font-size: 12px;
     background: none; border: 0; color: var(--muted);
-    min-height: 32px; padding: 4px 6px; border-radius: 6px; cursor: pointer;
+    min-height: 32px; padding: 4px var(--space-1); border-radius: 6px; cursor: pointer;
   }
   .layer:hover { background: var(--card-hover); color: var(--fg); }
   .layer[aria-current="true"] { color: var(--fg); background: var(--card-hover); }
@@ -157,10 +137,10 @@ const CANVAS_CSS = `
   .canvas-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .banner {
     margin: 12px 16px 0;
-    padding: 10px 12px;
+    padding: var(--space-2) 12px;
     border-radius: var(--radius);
     border: 1px solid var(--amber);
-    background: #241E12;
+    background: var(--warning-bg);
     color: var(--fg);
     font-size: 12px;
     display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
@@ -168,7 +148,7 @@ const CANVAS_CSS = `
   .banner[hidden] { display: none; }
   .banner.danger { border-color: var(--danger); background: var(--danger-bg); }
   .guest-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
     margin: 12px 16px 0; padding: 8px 12px; flex-wrap: wrap;
     border-radius: var(--radius); border: 1px solid rgb(110 168 254 / 0.45);
     background: rgb(110 168 254 / 0.10); color: var(--fg); font-size: 12px;
@@ -179,14 +159,14 @@ const CANVAS_CSS = `
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
-  .banner-body { min-width: 0; display: grid; gap: 2px; }
+  .banner-body { min-width: 0; display: grid; gap: var(--space-0); }
   .banner .code { color: var(--amber); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
   .banner.danger .code { color: var(--danger); }
   .banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  .banner-body { display: grid; gap: 2px; }
+  .banner-body { display: grid; gap: var(--space-0); }
 
   .canvas-tools {
-    display: flex; align-items: center; gap: 6px;
+    display: flex; align-items: center; gap: var(--space-1);
     margin: 12px 16px 0;
   }
   .canvas-tools .zoom-label {
@@ -230,11 +210,11 @@ const CANVAS_CSS = `
   .node[aria-selected="true"] { border-color: var(--accent); }
   .node:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .node.dragging { cursor: grabbing; border-color: var(--accent); }
-  .node-head { display: flex; align-items: center; gap: 10px; }
+  .node-head { display: flex; align-items: center; gap: var(--space-2); }
   .node-icon { width: 28px; height: 28px; border-radius: var(--radius); flex: none; }
   .node-title { font-size: 13px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .node-kind { font-size: 10px; color: var(--muted); }
-  .node-meta { margin-top: 10px; font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .node-meta { margin-top: var(--space-2); font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .empty {
     position: absolute; inset: 0;
     display: grid; place-items: center; text-align: center; padding: 16px;
@@ -263,27 +243,27 @@ const CANVAS_CSS = `
     min-width: 0;
   }
   .inspector-empty { color: var(--muted); font-size: 12px; margin: 0; }
-  .chat { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
-  .chat h2 { margin-bottom: 10px; }
+  .chat { padding-bottom: var(--space-3); margin-bottom: var(--space-3); border-bottom: 1px solid var(--border); }
+  .chat h2 { margin-bottom: var(--space-2); }
   .chat form { display: grid; gap: 8px; }
   .chat textarea {
-    width: 100%; min-height: 52px; resize: vertical; padding: 8px 10px;
+    width: 100%; min-height: 52px; resize: vertical; padding: 8px var(--space-2);
     background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
     color: var(--fg); font: inherit; font-size: 13px;
   }
   .chat textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .chat-key summary { cursor: pointer; font-size: 11px; color: var(--muted); }
   .chat-key summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .chat-key input { width: 100%; margin-top: 6px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); color: var(--fg); font: inherit; font-size: 12px; }
-  .chat-reply { margin: 10px 0 0; font-size: 12px; color: var(--fg); white-space: pre-wrap; }
-  .chat-changes { list-style: none; margin: 0 0 10px; padding: 0; }
-  .chat-changes li { font-size: 12px; padding: 5px 0; border-top: 1px dashed var(--border); color: var(--muted); }
+  .chat-key input { width: 100%; margin-top: var(--space-1); padding: var(--space-1) 8px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); color: var(--fg); font: inherit; font-size: 12px; }
+  .chat-reply { margin: var(--space-2) 0 0; font-size: 12px; color: var(--fg); white-space: pre-wrap; }
+  .chat-changes { list-style: none; margin: 0 0 var(--space-2); padding: 0; }
+  .chat-changes li { font-size: 12px; padding: var(--space-1) 0; border-top: 1px dashed var(--border); color: var(--muted); }
   .chat-changes li:first-child { border-top: 0; }
   .chat-changes strong { color: var(--fg); font-weight: 600; }
   .field { margin-bottom: 12px; }
-  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: var(--space-1); }
   .field input, .field select {
-    width: 100%; min-height: 32px; padding: 0 10px;
+    width: 100%; min-height: 32px; padding: 0 var(--space-2);
     border-radius: 6px; border: 1px solid var(--border);
     background: var(--card); color: var(--fg); font: inherit; font-size: 12px;
   }
@@ -295,7 +275,7 @@ const CANVAS_CSS = `
 
   .statusbar {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 20px;
+    padding: 0 var(--space-4);
     background: var(--panel);
     border-top: 1px solid var(--border);
     font-size: 11px; color: var(--muted);
@@ -310,14 +290,14 @@ const CANVAS_CSS = `
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 50;
     background: rgb(0 0 0 / 0.65);
-    display: grid; place-items: center; padding: 20px;
+    display: grid; place-items: center; padding: var(--space-4);
   }
   .dialog {
     width: min(440px, 100%);
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
-    padding: 22px;
+    padding: var(--space-5);
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
   }
   .dialog h2 { font-size: 16px; letter-spacing: 0; text-transform: none; color: var(--fg); margin: 0 0 8px; }
@@ -332,7 +312,7 @@ const CANVAS_CSS = `
     overflow-y: auto;
     min-width: 0;
   }
-  .step { display: flex; gap: 12px; padding: 10px 0; }
+  .step { display: flex; gap: 12px; padding: var(--space-2) 0; }
   .step-mark {
     width: 20px; height: 20px; border-radius: 10px; flex: none;
     display: grid; place-items: center;
@@ -343,7 +323,7 @@ const CANVAS_CSS = `
   .step.active .step-mark { background: var(--accent); border-color: var(--accent); color: var(--ink); }
   .step.failed .step-mark { background: var(--danger); border-color: var(--danger); color: var(--ink); }
   .step-title { font-size: 13px; font-weight: 500; }
-  .step-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .step-note { font-size: 11px; color: var(--muted); margin-top: var(--space-0); }
 
   .run-body { display: flex; flex-direction: column; min-width: 0; padding: 16px; gap: 12px; overflow: hidden; }
   .run-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -380,14 +360,14 @@ const CANVAS_CSS = `
   .stat-label { font-size: 11px; color: var(--muted); }
   .stat-value { font-size: 20px; font-weight: 600; margin-top: 4px; }
   .badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    height: 22px; padding: 0 9px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    height: 22px; padding: 0 var(--space-2); border-radius: 999px;
     background: rgb(110 168 254 / 0.12); color: var(--accent);
     font-size: 10px; font-weight: 600;
   }
   .badge.bad { background: var(--danger-bg); color: var(--danger); }
   .badge.good { background: rgb(74 222 128 / 0.12); color: var(--green); }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--muted); }
+  .tags { display: flex; flex-wrap: wrap; gap: var(--space-1); font-size: 11px; color: var(--muted); }
 
   @media (max-width: 1023px) {
     #canvas-view { grid-template-columns: 200px minmax(0, 1fr); }
@@ -404,14 +384,14 @@ const CANVAS_CSS = `
     body { grid-template-rows: auto 1fr auto; overflow: auto; }
     .topbar { flex-wrap: wrap; padding: 8px 12px; gap: 8px; min-height: 56px; }
     .brand { display: none; }
-    .topnav { order: 5; width: 100%; margin: 0; overflow-x: auto; padding-bottom: 2px; }
+    .topnav { order: 5; width: 100%; margin: 0; overflow-x: auto; padding-bottom: var(--space-0); }
     .top-actions { margin-left: auto; }
     .workspace-name { max-width: 46vw; }
     /* Touch targets: controls are at least 44px tall on a phone. */
     .btn { min-height: 44px; min-width: 44px; padding: 0 12px; }
     .btn-sm { min-height: 44px; min-width: 44px; }
     .topbar .logo { min-width: 44px; min-height: 44px; }
-    .topnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; }
+    .topnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-2); }
     .field input, .field select { min-height: 44px; }
     .chat textarea { min-height: 64px; }
     .chat-key summary { display: flex; align-items: center; min-height: 44px; }
@@ -421,8 +401,8 @@ const CANVAS_CSS = `
     #canvas-view .palette ul#palette { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 4px; }
     #canvas-view .palette ul#palette li { flex: 0 0 auto; }
     #canvas-view .palette .palette-row { width: auto; min-height: 44px; }
-    #canvas-view .palette h2#layers-title { margin-top: 14px; }
-    #canvas-view .palette ul.layers { display: flex; flex-wrap: wrap; gap: 6px; }
+    #canvas-view .palette h2#layers-title { margin-top: var(--space-3); }
+    #canvas-view .palette ul.layers { display: flex; flex-wrap: wrap; gap: var(--space-1); }
     #canvas-view .palette .layer { min-height: 44px; }
     .canvas-tools { margin: 8px 8px 0; }
     .canvas-tools .btn { min-width: 44px; }
@@ -430,7 +410,7 @@ const CANVAS_CSS = `
     .canvas { margin: 8px; min-height: 58vh; }
     .banner { margin: 8px 8px 0; }
     .guest-bar { margin: 8px 8px 0; }
-    .inspector { max-height: none; padding: 12px 14px; }
+    .inspector { max-height: none; padding: 12px var(--space-3); }
     #save { margin-top: 12px; }
     .statusbar { padding: 8px 12px; min-height: 44px; flex-wrap: wrap; }
     .run-body { padding: 12px; overflow: visible; }
@@ -447,6 +427,166 @@ const CANVAS_CSS = `
     .node.dragging { transform: none !important; }
     .stage { transform: none !important; }
   }
+  /* ===== v3 canvas layer (design/tokens.json): zümrüt cam, mint vurgu, yüzen kontroller ===== */
+  @keyframes edge-dash { to { stroke-dashoffset: -72; } }
+  @keyframes page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .topbar {
+    background: var(--glass-background);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+    border-bottom: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-xs);
+    padding: 0 var(--space-4);
+  }
+  .logo {
+    width: 28px; height: 28px; border-radius: 9px;
+    background: linear-gradient(145deg, var(--accent-hover), var(--accent-strong));
+    color: var(--ink);
+    box-shadow: 0 0 22px rgb(94 234 212 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+  .brand { font-weight: 650; letter-spacing: -0.025em; }
+  .topnav a { border-radius: 999px; padding: 8px var(--space-3); }
+  .topnav a:hover { color: var(--accent-hover); background: var(--accent-soft); }
+  .btn {
+    height: 34px; padding: 0 var(--space-3); border-radius: 999px;
+    border: 1px solid var(--border-strong); background: var(--glass-background);
+    color: var(--text-primary); font-weight: 550;
+    box-shadow: var(--shadow-xs), inset 0 1px 0 var(--glass-highlight);
+    transition: border-color var(--duration-fast) var(--ease), background var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
+  }
+  .btn:hover:not(:disabled) { border-color: var(--border-glass); background: var(--color-card-hover); transform: translateY(-1px); }
+  .btn-sm { height: 30px; padding: 0 12px; font-size: 12px; }
+  .btn-primary { background: linear-gradient(180deg, var(--accent-hover), var(--accent)); border-color: transparent; color: var(--ink); font-weight: 650; box-shadow: 0 8px 24px rgb(94 234 212 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.4); }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: transparent; filter: brightness(1.04); }
+  .canvas-tabs { margin-left: 12px; }
+  .canvas-tabs .tab { height: 30px; padding: 0 var(--space-3); }
+  .tab[aria-selected="true"] { background: linear-gradient(180deg, var(--accent-hover), var(--accent)); color: var(--ink); font-weight: 650; box-shadow: 0 4px 14px rgb(94 234 212 / 0.2); }
+  .palette {
+    background: linear-gradient(180deg, rgb(11 29 24 / 0.62), rgb(4 17 13 / 0.42));
+    border-right: 1px solid var(--border-subtle);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    padding: var(--space-4) 16px;
+  }
+  .palette-row {
+    min-height: 40px; padding: 0 12px; border-radius: 14px;
+    border: 1px solid var(--border-subtle); background: var(--surface-panel);
+    box-shadow: inset 0 1px 0 var(--glass-highlight);
+    transition: background var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
+  }
+  .palette-row:hover { background: var(--color-card-hover); border-color: var(--border-glass); transform: translateX(2px); }
+  .palette-row .dot { width: 10px; height: 10px; border-radius: 999px; box-shadow: 0 0 10px currentColor; }
+  .layer { border-radius: 999px; padding: var(--space-1) 12px; min-height: 34px; }
+  .layer[aria-current="true"] { background: var(--accent-soft); color: var(--accent-hover); }
+  .inspector {
+    background: linear-gradient(180deg, rgb(11 29 24 / 0.6), rgb(4 17 13 / 0.4));
+    border-left: 1px solid var(--border-subtle);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+  .canvas-wrap { position: relative; }
+  .canvas {
+    border: 1px solid var(--border-subtle); border-radius: 20px;
+    background-color: var(--surface-base);
+    background-image:
+      radial-gradient(700px 320px at 78% -10%, rgb(94 234 212 / 0.08), transparent 70%),
+      linear-gradient(to right, var(--color-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--color-grid) 1px, transparent 1px);
+    background-size: auto, 40px 40px, 40px 40px;
+    box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-sm);
+  }
+  .node {
+    border-radius: 16px; border: 1px solid var(--border-subtle);
+    background: linear-gradient(180deg, var(--surface-raised), var(--surface-panel));
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight);
+    transition: border-color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
+  }
+  .node:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  .node[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-soft-strong), var(--shadow-md), var(--shadow-glow); }
+  .node-icon { border-radius: 10px; box-shadow: 0 0 14px rgb(94 234 212 / 0.28); }
+  .node-title { font-weight: 620; letter-spacing: -0.01em; }
+  .node-kind {
+    display: inline-flex; align-items: center; margin-top: 4px;
+    padding: var(--space-0) var(--space-2); border-radius: 999px; font-size: 10px; font-weight: 600;
+    background: var(--accent-soft); border: 1px solid var(--border-glass); color: var(--accent-hover);
+  }
+  .edge-flow { animation: edge-dash 1.6s linear infinite; pointer-events: none; }
+  .guest-bar {
+    border-radius: 999px; border: 1px solid var(--border-glass);
+    background: linear-gradient(100deg, var(--accent-soft), transparent 70%), var(--surface-panel);
+    padding: var(--space-2) 16px;
+  }
+  .banner { border-radius: 16px; border-color: rgb(251 191 36 / 0.4); background: var(--color-warning-bg); padding: 12px 16px; }
+  .banner.danger { border-color: rgb(248 113 113 / 0.45); background: var(--danger-bg); }
+  .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--surface-sunken); align-items: center; }
+  .tab {
+    display: inline-flex; align-items: center; gap: var(--space-1); border: 1px solid transparent;
+    border-radius: 999px; background: transparent; color: var(--text-secondary);
+    font: inherit; font-size: 12px; font-weight: 550; cursor: pointer;
+    transition: background var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+  }
+  .tab:hover { color: var(--text-primary); }
+  .canvas-tools {
+    position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%);
+    z-index: 6; margin: 0; padding: var(--space-1); border-radius: 999px;
+    background: var(--glass-background);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
+    border: 1px solid var(--border-glass);
+    box-shadow: var(--shadow-md), var(--shadow-glow);
+    gap: 4px;
+  }
+  .canvas-tools .btn { border-radius: 999px; border-color: transparent; background: transparent; box-shadow: none; min-width: 34px; height: 34px; padding: 0 var(--space-2); }
+  .canvas-tools .btn:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent-hover); border-color: transparent; transform: none; }
+  .canvas-tools .zoom-label { min-width: 54px; font-weight: 600; color: var(--text-primary); }
+  .minimap {
+    position: absolute; right: 32px; bottom: 32px; z-index: 5;
+    width: 156px; height: 96px; border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--border-glass); background: var(--glass-background);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-sm);
+  }
+  .minimap-label { position: absolute; left: 10px; top: 8px; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-tertiary); }
+  .minimap-node { position: absolute; border-radius: 4px; background: var(--accent-soft-strong); border: 1px solid var(--border-glass); }
+  .dialog {
+    background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: 20px;
+    box-shadow: var(--shadow-lg), inset 0 1px 0 var(--glass-highlight);
+  }
+  .shortcut-list { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 8px; }
+  .shortcut-list li { display: flex; justify-content: space-between; gap: 16px; align-items: center; color: var(--text-secondary); font-size: 13px; }
+  .shortcut-list kbd { font-family: ui-monospace, Menlo, monospace; font-size: 11px; padding: var(--space-0) 8px; border-radius: 999px; border: 1px solid var(--border-glass); background: var(--surface-sunken); color: var(--text-primary); }
+  .field input, .field textarea, .field select { border-radius: 12px; border-color: var(--border-subtle); background: var(--surface-sunken); color: var(--text-primary); }
+  .btn:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible, .node:focus-visible, .palette-row:focus-visible, .layer:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+  @media (max-width: 1100px) {
+    .canvas-tabs { margin-left: 0; }
+    .minimap { width: 120px; height: 78px; right: 20px; bottom: 28px; }
+  }
+  @media (max-width: 900px) {
+    .topnav { display: none; }
+    .minimap { display: none; }
+  }
+  @media (max-width: 760px) {
+    .btn, .btn-sm { min-height: 44px; min-width: 44px; }
+    .tab { min-height: 40px; }
+    .topbar { gap: 8px; padding: 0 12px; }
+    .topbar .brand, .topbar .workspace-name { display: none; }
+    .canvas-tabs { position: static; margin-left: 0; }
+    .top-actions { gap: var(--space-1); }
+  }
+  @media (max-width: 640px) {
+    /* Yüzen sahnе kontrol çubuğu telefonda alta yapışır. */
+    .canvas-tools {
+      position: fixed; left: 8px; right: 8px; bottom: 52px; transform: none;
+      justify-content: center; margin: 0; border-radius: 999px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .edge-flow { animation: none !important; opacity: 0; }
+    .node, .palette-row, .btn { transition: none !important; transform: none !important; }
+  }
+
 `;
 
 function renderPage(locale: Locale, guest = false): string {
@@ -463,20 +603,24 @@ function renderPage(locale: Locale, guest = false): string {
 <title>${tr("canvas.pageTitle")}</title>
 <style>${CANVAS_CSS}</style>
 </head>
-<body>
-<header class="topbar">
-  <a class="logo" href="/workspace" aria-label="${tr("app.homeLabel")}">A</a>
+<body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D18 D19 D20 D21 D22 D23 D24 D27 D28 D29 D30">
+<header class="topbar" data-design="D07">
+  <a class="logo focus-ring" href="/workspace" aria-label="${tr("app.homeLabel")}">A</a>
   <span class="brand">architect-studio</span>
   <span class="workspace-name" id="workspace-name">${tr("common.loading")}</span>
+  <div class="tabs canvas-tabs" role="tablist" aria-label="Görünüm" data-design="D19">
+    <button class="tab ui-btn focus-ring" id="tab-canvas" role="tab" type="button" aria-selected="true">Tuval</button>
+    <button class="tab ui-btn focus-ring" id="tab-run" role="tab" type="button" aria-selected="false">Üretim</button>
+  </div>
   <nav class="topnav" aria-label="${tr("nav.account")}">
-    <a href="/workspace">${tr("nav.workspaces")}</a>
-    <a href="/hesap/plan">${tr("nav.plan")}</a>
-    <a href="/hesap/ayarlar">${tr("nav.settings")}</a>
+    <a href="/workspace" class="focus-ring">${tr("nav.workspaces")}</a>
+    <a href="/hesap/plan" class="focus-ring">${tr("nav.plan")}</a>
+    <a href="/hesap/ayarlar" class="focus-ring">${tr("nav.settings")}</a>
   </nav>
   <div class="top-actions">
-    <button class="btn" id="back" type="button" hidden>${tr("canvas.backToCanvas")}</button>
-    <button class="btn" id="preview" type="button" disabled>${tr("canvas.preview")}</button>
-    <button class="btn btn-primary" id="generate" type="button" disabled>${tr("canvas.generate")}</button>
+    <button class="btn ui-btn focus-ring" id="back" type="button" hidden>${tr("canvas.backToCanvas")}</button>
+    <button class="btn ui-btn focus-ring" id="preview" type="button" disabled>${tr("canvas.preview")}</button>
+    <button class="btn btn-primary ui-btn focus-ring" id="generate" type="button" disabled>${tr("canvas.generate")}</button>
   </div>
 </header>
 
@@ -484,12 +628,12 @@ function renderPage(locale: Locale, guest = false): string {
   <aside class="palette" aria-label="${tr("canvas.palette")}">
     <h2 id="palette-title">${tr("canvas.nodes")}</h2>
     <ul id="palette" aria-labelledby="palette-title">
-      <li><button class="palette-row" type="button" data-kind="service" data-label="${tr("palette.service")}"><span class="dot" style="background:#6EA8FE" aria-hidden="true"></span>${tr("palette.service")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row" type="button" data-kind="database" data-label="${tr("palette.database")}"><span class="dot" style="background:#4ADE80" aria-hidden="true"></span>${tr("palette.database")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row" type="button" data-kind="queue" data-label="${tr("palette.queue")}"><span class="dot" style="background:#FBBF24" aria-hidden="true"></span>${tr("palette.queue")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row" type="button" data-kind="service" data-role="gateway" data-label="${tr("palette.gateway")}"><span class="dot" style="background:#A78BFA" aria-hidden="true"></span>${tr("palette.gateway")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row" type="button" data-kind="service" data-role="worker" data-label="${tr("palette.worker")}"><span class="dot" style="background:#22D3EE" aria-hidden="true"></span>${tr("palette.worker")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row" type="button" data-kind="database" data-role="cache" data-label="${tr("palette.cache")}"><span class="dot" style="background:#8A97A8" aria-hidden="true"></span>${tr("palette.cache")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-label="${tr("palette.service")}"><span class="dot" style="background:var(--accent)" aria-hidden="true"></span>${tr("palette.service")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="database" data-label="${tr("palette.database")}"><span class="dot" style="background:var(--success)" aria-hidden="true"></span>${tr("palette.database")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="queue" data-label="${tr("palette.queue")}"><span class="dot" style="background:var(--warning)" aria-hidden="true"></span>${tr("palette.queue")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-role="gateway" data-label="${tr("palette.gateway")}"><span class="dot" style="background:var(--purple)" aria-hidden="true"></span>${tr("palette.gateway")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-role="worker" data-label="${tr("palette.worker")}"><span class="dot" style="background:var(--cyan)" aria-hidden="true"></span>${tr("palette.worker")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="database" data-role="cache" data-label="${tr("palette.cache")}"><span class="dot" style="background:var(--muted)" aria-hidden="true"></span>${tr("palette.cache")}<span class="plus" aria-hidden="true">+</span></button></li>
     </ul>
     <h2 id="layers-title" style="margin-top:24px">${tr("canvas.layers")}</h2>
     <ul class="layers" id="layers" aria-labelledby="layers-title"></ul>
@@ -498,7 +642,7 @@ function renderPage(locale: Locale, guest = false): string {
   <section class="canvas-wrap">
     <div class="guest-bar" id="guest-bar" role="status"${guest ? "" : " hidden"}>
       <span>${tr("guest.banner")}</span>
-      <a class="btn btn-sm btn-primary" href="/giris">${tr("guest.signIn")}</a>
+      <a class="btn btn-sm btn-primary focus-ring" href="/giris">${tr("guest.signIn")}</a>
     </div>
     <div class="banner" id="banner" role="alert" hidden>
       <div class="banner-body">
@@ -506,16 +650,17 @@ function renderPage(locale: Locale, guest = false): string {
         <span class="code" id="banner-code"></span>
       </div>
       <div class="banner-actions">
-        <button class="btn btn-sm btn-primary" id="reload-latest" type="button" hidden>${tr("canvas.reloadLatest")}</button>
-        <button class="btn btn-sm" id="retry-load" type="button" hidden>${tr("common.retry")}</button>
+        <button class="btn btn-sm btn-primary ui-btn focus-ring" id="reload-latest" type="button" hidden>${tr("canvas.reloadLatest")}</button>
+        <button class="btn btn-sm ui-btn focus-ring" id="retry-load" type="button" hidden>${tr("common.retry")}</button>
       </div>
     </div>
-    <div class="canvas-tools" role="toolbar" aria-label="${tr("canvas.zoomLabel").replace("{percent}", "100")}">
-      <button class="btn btn-sm" id="zoom-out" type="button" aria-label="${tr("canvas.zoomOut")}" title="${tr("canvas.zoomOut")}">−</button>
+    <div class="canvas-tools" role="toolbar" aria-label="${tr("canvas.zoomLabel").replace("{percent}", "100")}" data-design="D21 D24">
+      <button class="btn btn-sm ui-btn focus-ring" id="zoom-out" type="button" aria-label="${tr("canvas.zoomOut")}" title="${tr("canvas.zoomOut")}">−</button>
       <span class="zoom-label" id="zoom-level" aria-live="polite">100%</span>
-      <button class="btn btn-sm" id="zoom-in" type="button" aria-label="${tr("canvas.zoomIn")}" title="${tr("canvas.zoomIn")}">+</button>
-      <button class="btn btn-sm" id="zoom-reset" type="button" aria-label="${tr("canvas.zoomReset")}" title="${tr("canvas.zoomReset")}">1:1</button>
+      <button class="btn btn-sm ui-btn focus-ring" id="zoom-in" type="button" aria-label="${tr("canvas.zoomIn")}" title="${tr("canvas.zoomIn")}">+</button>
+      <button class="btn btn-sm ui-btn focus-ring" id="zoom-reset" type="button" aria-label="${tr("canvas.zoomReset")}" title="${tr("canvas.zoomReset")}">1:1</button>
       <span class="spacer" aria-hidden="true"></span>
+      <button class="btn btn-sm ui-btn focus-ring" id="shortcuts-open" type="button" aria-label="Klavye kısayolları" title="Klavye kısayolları" data-design="D18">?</button>
     </div>
     <p class="sr-only" id="canvas-help">${tr("canvas.keyboardHelp")}</p>
     <div class="canvas" id="canvas" tabindex="0" role="application" aria-label="${tr("canvas.label")}" aria-describedby="canvas-help">
@@ -526,6 +671,10 @@ function renderPage(locale: Locale, guest = false): string {
       <p class="empty" id="empty">${tr("canvas.empty")}</p>
       <div class="skeleton" id="loading"><span></span><span></span><span></span></div>
     </div>
+    <div class="minimap" id="minimap" role="img" aria-label="Tuval mini haritası" data-design="D24">
+      <span class="minimap-label" aria-hidden="true">Mini harita</span>
+      <div id="minimap-nodes" aria-hidden="true"></div>
+    </div>
   </section>
 
   <aside class="inspector" aria-label="${tr("canvas.inspector")}">
@@ -534,22 +683,22 @@ function renderPage(locale: Locale, guest = false): string {
     <form id="chat-form" autocomplete="off">
       <div class="field">
         <label for="chat-input">${tr("canvas.chatLabel")}</label>
-        <textarea id="chat-input" rows="2" maxlength="500" placeholder="${tr("canvas.chatPlaceholder")}"></textarea>
+        <textarea id="chat-input" rows="2" maxlength="500" placeholder="${tr("canvas.chatPlaceholder")}" class="focus-ring"></textarea>
       </div>
       <details class="chat-key">
         <summary>${tr("canvas.chatKeyLabel")}</summary>
-        <input id="chat-key" type="password" autocomplete="off" spellcheck="false" aria-label="${tr("canvas.chatKeyLabel")}" aria-describedby="chat-key-hint">
+        <input id="chat-key" type="password" autocomplete="off" spellcheck="false" aria-label="${tr("canvas.chatKeyLabel")}" aria-describedby="chat-key-hint" class="ui-input focus-ring">
         <p class="hint" id="chat-key-hint">${tr("canvas.chatKeyHint")}</p>
       </details>
-      <button class="btn" id="chat-send" type="submit">${tr("canvas.chatSend")}</button>
+      <button class="btn ui-btn focus-ring" id="chat-send" type="submit">${tr("canvas.chatSend")}</button>
     </form>
     <p class="chat-reply" id="chat-reply" role="status" hidden></p>
     <div id="chat-proposal" hidden>
       <h3>${tr("canvas.chatProposal")}</h3>
       <ul class="chat-changes" id="chat-changes"></ul>
       <div class="row">
-        <button class="btn btn-primary" id="chat-apply" type="button">${tr("canvas.chatApply")}</button>
-        <button class="btn" id="chat-discard" type="button">${tr("canvas.chatDiscard")}</button>
+        <button class="btn btn-primary ui-btn focus-ring" id="chat-apply" type="button">${tr("canvas.chatApply")}</button>
+        <button class="btn ui-btn focus-ring" id="chat-discard" type="button">${tr("canvas.chatDiscard")}</button>
       </div>
     </div>
   </section>
@@ -559,16 +708,16 @@ function renderPage(locale: Locale, guest = false): string {
     <form id="sync-form" autocomplete="off">
       <div class="field">
         <label for="sync-path">${tr("canvas.syncPath")}</label>
-        <input id="sync-path" type="text" maxlength="500" placeholder="${tr("canvas.syncPlaceholder")}">
+        <input id="sync-path" type="text" maxlength="500" placeholder="${tr("canvas.syncPlaceholder")}" class="ui-input focus-ring">
       </div>
-      <button class="btn" id="sync-scan" type="submit">${tr("canvas.syncScan")}</button>
+      <button class="btn ui-btn focus-ring" id="sync-scan" type="submit">${tr("canvas.syncScan")}</button>
     </form>
     <p class="chat-reply" id="sync-status" role="status" hidden></p>
     <div id="sync-report" hidden>
       <p class="hint" id="sync-counts"></p>
       <ul class="chat-changes" id="sync-list"></ul>
       <div class="row">
-        <button class="btn btn-primary" id="sync-apply" type="button">${tr("canvas.syncApply")}</button>
+        <button class="btn btn-primary ui-btn focus-ring" id="sync-apply" type="button">${tr("canvas.syncApply")}</button>
       </div>
     </div>
   </section>
@@ -578,19 +727,19 @@ function renderPage(locale: Locale, guest = false): string {
     <form id="inspector" hidden>
       <div class="field">
         <label for="node-name">${tr("canvas.name")}</label>
-        <input id="node-name" type="text" autocomplete="off" spellcheck="false">
+        <input id="node-name" type="text" autocomplete="off" spellcheck="false" class="ui-input focus-ring">
       </div>
       <div class="field">
-        <span class="field-label" id="node-kind-label" style="display:block;font-size:11px;color:var(--muted);margin-bottom:6px">${tr("canvas.kind")}</span>
+        <span class="field-label" id="node-kind-label" style="display:block;font-size:11px;color:var(--muted);margin-bottom:var(--space-1)">${tr("canvas.kind")}</span>
         <p class="readonly" id="node-kind" aria-labelledby="node-kind-label">—</p>
       </div>
       <div class="field">
-        <span class="field-label" id="node-port-label" style="display:block;font-size:11px;color:var(--muted);margin-bottom:6px">${tr("canvas.port")}</span>
+        <span class="field-label" id="node-port-label" style="display:block;font-size:11px;color:var(--muted);margin-bottom:var(--space-1)">${tr("canvas.port")}</span>
         <p class="readonly" id="node-port" aria-labelledby="node-port-label">—</p>
       </div>
       <h3>${tr("canvas.connections")}</h3>
       <ul class="connections" id="connections"></ul>
-      <button class="btn btn-primary" id="save" type="button">${tr("canvas.save")}</button>
+      <button class="btn btn-primary ui-btn focus-ring" id="save" type="button">${tr("canvas.save")}</button>
       <p class="hint" id="save-reason" hidden></p>
     </form>
   </aside>
@@ -606,8 +755,8 @@ function renderPage(locale: Locale, guest = false): string {
       <span class="run-title" id="run-title">${tr("run.title")}</span>
       <span class="badge" id="run-state">${tr("run.ready")}</span>
       <div class="run-actions">
-        <button class="btn" id="download" type="button" hidden>${tr("run.download")}</button>
-        <button class="btn" id="run-again" type="button">${tr("run.retry")}</button>
+        <button class="btn ui-btn focus-ring" id="download" type="button" hidden>${tr("run.download")}</button>
+        <button class="btn ui-btn focus-ring" id="run-again" type="button">${tr("run.retry")}</button>
       </div>
     </div>
     <div class="banner" id="run-banner" role="alert" hidden>
@@ -631,13 +780,30 @@ function renderPage(locale: Locale, guest = false): string {
   <span class="status-right"><span class="status-dot" id="status-dot" aria-hidden="true"></span><span id="save-state">${tr("canvas.unsaved")}</span></span>
 </footer>
 
+<div class="modal-backdrop" id="shortcuts-dialog" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" data-design="D18">
+    <h2 id="shortcuts-title">Klavye kısayolları</h2>
+    <ul class="shortcut-list">
+      <li><span>Düğüm seç ve taşı</span><kbd>Tab / oklar</kbd></li>
+      <li><span>Yakınlaştır</span><kbd>+ / -</kbd></li>
+      <li><span>Görünümü sıfırla</span><kbd>0</kbd></li>
+      <li><span>Komut paleti</span><kbd>Ctrl + K</kbd></li>
+      <li><span>Bu yardım</span><kbd>?</kbd></li>
+      <li><span>Kapat</span><kbd>Esc</kbd></li>
+    </ul>
+    <div class="dialog-actions">
+      <button class="btn btn-primary ui-btn focus-ring" id="shortcuts-close" type="button">Kapat</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="leave-dialog" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-body">
     <h2 id="leave-title">${tr("canvas.confirmLeaveTitle")}</h2>
     <p id="leave-body">${tr("canvas.confirmLeaveBody")}</p>
     <div class="dialog-actions">
-      <button class="btn" id="leave-cancel" type="button">${tr("canvas.confirmStay")}</button>
-      <button class="btn btn-primary" id="leave-confirm" type="button">${tr("canvas.confirmLeave")}</button>
+      <button class="btn ui-btn focus-ring" id="leave-cancel" type="button">${tr("canvas.confirmStay")}</button>
+      <button class="btn btn-primary ui-btn focus-ring" id="leave-confirm" type="button">${tr("canvas.confirmLeave")}</button>
     </div>
   </div>
 </div>
@@ -662,8 +828,8 @@ window.__GUEST__ = ${guest ? "true" : "false"};
 
   var EMPTY = { version: 1, nodes: [], edges: [], decisions: [], entities: [] };
   var STORE = "architect-studio:canvas:";
-  var COLORS = { service: "#6EA8FE", database: "#4ADE80", queue: "#FBBF24", external: "#A78BFA", ui: "#22D3EE" };
-  var ROLE_COLORS = { gateway: "#A78BFA", worker: "#22D3EE", cache: "#8A97A8" };
+  var COLORS = { service: "var(--accent)", database: "var(--success)", queue: "var(--warning)", external: "var(--purple)", ui: "var(--cyan)" };
+  var ROLE_COLORS = { gateway: "var(--purple)", worker: "var(--cyan)", cache: "var(--muted)" };
   var KINDS = ["service", "database", "queue", "external", "ui"];
   var LEGACY_KINDS = { gateway: ["service", "gateway"], worker: ["service", "worker"], cache: ["database", "cache"] };
 
@@ -902,10 +1068,21 @@ window.__GUEST__ = ${guest ? "true" : "false"};
       var line = document.createElementNS(svgNs, "polyline");
       line.setAttribute("points", x1 + "," + y1 + " " + midX + "," + y1 + " " + midX + "," + y2 + " " + x2 + "," + y2);
       line.setAttribute("fill", "none");
-      line.setAttribute("stroke", "#232B36");
+      line.setAttribute("stroke", "var(--border)");
       line.setAttribute("stroke-width", "1");
+      line.setAttribute("stroke", "var(--border-strong)");
       line.setAttribute("data-edge", edge.id);
       edgeLayer.appendChild(line);
+      var flow = document.createElementNS(svgNs, "polyline");
+      flow.setAttribute("points", line.getAttribute("points"));
+      flow.setAttribute("fill", "none");
+      flow.setAttribute("stroke", "var(--accent)");
+      flow.setAttribute("stroke-width", "2");
+      flow.setAttribute("stroke-linecap", "round");
+      flow.setAttribute("stroke-dasharray", "3 15");
+      flow.setAttribute("class", "edge-flow");
+      flow.setAttribute("aria-hidden", "true");
+      edgeLayer.appendChild(flow);
     });
   }
 
@@ -959,6 +1136,23 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     return card;
   }
 
+  function renderMinimap() {
+    var host = byId("minimap-nodes");
+    if (!host) return;
+    host.textContent = "";
+    state.nodes.forEach(function (node) {
+      var x = Number(node.props.x) || 0;
+      var y = Number(node.props.y) || 0;
+      var rect = document.createElement("span");
+      rect.className = "minimap-node";
+      rect.style.left = Math.max(2, Math.min(136, 4 + x / 14)) + "px";
+      rect.style.top = Math.max(16, Math.min(84, 18 + y / 14)) + "px";
+      rect.style.width = "16px";
+      rect.style.height = "8px";
+      host.appendChild(rect);
+    });
+  }
+
   function renderLayers() {
     layers.textContent = "";
     state.nodes.forEach(function (node) {
@@ -1008,6 +1202,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     renderLayers();
     renderInspector();
     applyTransform();
+    renderMinimap();
     renderStatus();
     updateSaveButton();
   }
@@ -1026,7 +1221,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
   }
 
   function colorFor(node) {
-    return ROLE_COLORS[node.props.role] || COLORS[node.kind] || "#8A97A8";
+    return ROLE_COLORS[node.props.role] || COLORS[node.kind] || "var(--muted)";
   }
 
   function addNode(kind, label, role) {
@@ -1711,7 +1906,30 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     canvasView.hidden = name !== "canvas";
     runView.hidden = name !== "run";
     backButton.hidden = name === "canvas";
+    var tabCanvas = byId("tab-canvas");
+    var tabRun = byId("tab-run");
+    if (tabCanvas) tabCanvas.setAttribute("aria-selected", name === "canvas" ? "true" : "false");
+    if (tabRun) tabRun.setAttribute("aria-selected", name === "run" ? "true" : "false");
     renderStatus();
+  }
+
+  function setupTabs() {
+    var tabCanvas = byId("tab-canvas");
+    var tabRun = byId("tab-run");
+    if (tabCanvas) tabCanvas.addEventListener("click", function () { showView("canvas"); });
+    if (tabRun) tabRun.addEventListener("click", function () { showView("run"); });
+  }
+
+  function setupShortcuts() {
+    var dialog = byId("shortcuts-dialog");
+    var openBtn = byId("shortcuts-open");
+    var closeBtn = byId("shortcuts-close");
+    if (!dialog || !openBtn) return;
+    function close() { dialog.hidden = true; }
+    openBtn.addEventListener("click", function () { dialog.hidden = false; if (closeBtn) closeBtn.focus(); });
+    if (closeBtn) closeBtn.addEventListener("click", close);
+    dialog.addEventListener("click", function (event) { if (event.target === dialog) close(); });
+    dialog.addEventListener("keydown", function (event) { if (event.key === "Escape") close(); });
   }
 
   function setSteps(rows) {
@@ -2013,6 +2231,70 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     goRun("generate");
   });
 
+  function urlParam(name) {
+    var match = new RegExp("[?&]" + name + "=([^&]*)").exec(window.location.search || "");
+    return match ? decodeURIComponent(match[1].replace(/\\+/g, " ")) : "";
+  }
+
+  function seedNode(kind, role, name, x, y) {
+    var id = "n" + Date.now().toString(36) + state.nodes.length + Math.random().toString(36).slice(2, 5);
+    var props = { x: x, y: y };
+    if (role) props.role = role;
+    state.nodes.push({ id: id, kind: kind, name: name, props: props });
+    return id;
+  }
+
+  function applyUrlSeed() {
+    if (state.nodes.length > 0) return false;
+    var pattern = urlParam("pattern");
+    var add = urlParam("add");
+    var addName = urlParam("name");
+    if (pattern) {
+      var ids = [];
+      var edgeId = 0;
+      function link(from, to, protocol) {
+        edgeId += 1;
+        state.edges.push({ id: "e" + Date.now().toString(36) + edgeId, from: from, to: to, protocol: protocol });
+      }
+      if (pattern === "queue") {
+        ids.push(seedNode("service", "gateway", "Gateway", 24, 40));
+        ids.push(seedNode("service", null, "Sipariş servisi", 280, 40));
+        ids.push(seedNode("queue", null, "Kuyruk", 536, 40));
+        ids.push(seedNode("service", "worker", "Bildirim çalışanı", 280, 188));
+        link(ids[0], ids[1], "http");
+        link(ids[1], ids[2], "amqp");
+        link(ids[2], ids[3], "amqp");
+      } else if (pattern === "cache") {
+        ids.push(seedNode("service", null, "Okuma servisi", 24, 40));
+        ids.push(seedNode("database", "cache", "Önbellek", 280, 40));
+        ids.push(seedNode("database", null, "Veritabanı", 280, 188));
+        link(ids[0], ids[1], "tcp");
+        link(ids[0], ids[2], "sql");
+      } else if (pattern === "worker") {
+        ids.push(seedNode("service", null, "Yayıncı", 24, 40));
+        ids.push(seedNode("queue", null, "Kuyruk", 280, 40));
+        ids.push(seedNode("service", "worker", "Çalışan A", 536, 40));
+        ids.push(seedNode("service", "worker", "Çalışan B", 536, 188));
+        link(ids[0], ids[1], "amqp");
+        link(ids[1], ids[2], "amqp");
+        link(ids[1], ids[3], "amqp");
+      } else {
+        return false;
+      }
+      markDirty();
+      return true;
+    }
+    if (add) {
+      var role = add === "gateway" || add === "worker" || add === "cache" ? add : "";
+      var kind = add === "gateway" || add === "worker" ? "service" : add === "cache" ? "database" : add;
+      if (KINDS.indexOf(kind) === -1) kind = "service";
+      seedNode(kind, role || null, addName || add, 40, 48);
+      markDirty();
+      return true;
+    }
+    return false;
+  }
+
   function projectIdFromPath() {
     var match = /^\\/workspace\\/([^\\/]+)/.exec(window.location.pathname || "");
     return match && match[1] !== "workspace" ? decodeURIComponent(match[1]) : null;
@@ -2024,6 +2306,8 @@ window.__GUEST__ = ${guest ? "true" : "false"};
   }
 
   function boot() {
+    setupTabs();
+    setupShortcuts();
     if (GUEST) {
       // Browser-only canvas: no API call, no project, no save.
       guestBar.hidden = false;
@@ -2038,6 +2322,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
       var cachedGuest = normalizeState(loadLocal());
       state = cachedGuest || JSON.parse(JSON.stringify(EMPTY));
       if (cachedGuest) dirty = true;
+      applyUrlSeed();
       render();
       return;
     }
@@ -2095,6 +2380,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
       retryLoad.hidden = false;
     }).then(function () {
       loading.hidden = true;
+      applyUrlSeed();
       render();
       var mode = runModeFromUrl();
       if (mode) goRun(mode);

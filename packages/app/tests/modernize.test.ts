@@ -5,6 +5,8 @@ import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { renderTokensModule, loadTokens as loadSourceTokens } from "../../../scripts/render-tokens.mjs";
+import { TOKENS_CSS } from "../src/tokens";
 import {
   DEFAULT_TARGETS,
   RULES,
@@ -42,6 +44,34 @@ const FIXTURE = `/* legacy palette + off-grid spacing */
 <input id="email" type="email">
 <a href="/x">x</a>
 `;
+
+describe("token layer", () => {
+  it("has surfaces, borders, glass, accent states, text, focus, transitions and shadow scale", () => {
+    const source = loadSourceTokens(resolve(repo, "design/tokens.json"));
+    expect(Object.keys(source.surfaces ?? {})).toEqual(expect.arrayContaining(["base", "panel", "raised"]));
+    expect(source.borders?.subtle).toBeTruthy();
+    expect(source.glass?.background).toBeTruthy();
+    expect(source.accentStates?.hover).toBeTruthy();
+    expect(source.text?.primary).toBeTruthy();
+    expect(source.text?.secondary).toBeTruthy();
+    expect(source.text?.tertiary).toBeTruthy();
+    expect(source.focus?.ring).toBeTruthy();
+    expect(source.transitions?.fast).toBeTruthy();
+    expect(source.shadowScale?.lg).toBeTruthy();
+    expect(source.themes?.light?.bg).toBeTruthy();
+    expect(source.mapping?.colors?.["#0B0F14"]).toBe("var(--bg)");
+  });
+
+  it("generates packages/app/src/tokens.ts from design/tokens.json", () => {
+    const expected = renderTokensModule(loadSourceTokens(resolve(repo, "design/tokens.json")));
+    expect(readFileSync(resolve(repo, "packages/app/src/tokens.ts"), "utf8")).toBe(expected);
+    expect(TOKENS_CSS).toContain("--color-bg: #06120F;");
+    expect(TOKENS_CSS).toContain("--bg: var(--color-bg);");
+    expect(TOKENS_CSS).toContain("--space-8: 64px;");
+    expect(TOKENS_CSS).toContain("--focus-ring: #5EEAD4;");
+    expect(TOKENS_CSS).toContain('[data-theme="light"]');
+  });
+});
 
 describe("modernize rules", () => {
   it("defines all six rules with stable ids", () => {
@@ -132,13 +162,12 @@ describe("modernize rules", () => {
     expect(result.issues.map((issue) => issue.rule)).toEqual(["color-token"]);
   });
 
-  it("reports issues on the current repo without writing anything", () => {
+  it("keeps the current repo clean without writing anything", () => {
     const before = DEFAULT_TARGETS.map((file) => readFileSync(resolve(repo, file), "utf8"));
     const results = checkFiles(DEFAULT_TARGETS, { tokens });
     const after = DEFAULT_TARGETS.map((file) => readFileSync(resolve(repo, file), "utf8"));
     expect(after).toEqual(before);
-    expect(results.length).toBeGreaterThan(0);
-    expect(results.every((item) => item.issues.length > 0)).toBe(true);
+    expect(results).toEqual([]);
   });
 });
 

@@ -11,6 +11,7 @@
     "test": "nx run-many -t test",
     "coverage": "vitest run --coverage",
     "lint": "oxlint packages scripts",
+    "tokens:build": "node scripts/render-tokens.mjs --write",
     "test:watch": "vitest",
     "typecheck": "nx run-many -t typecheck",
     "build": "nx run-many -t typecheck test",

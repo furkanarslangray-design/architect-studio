@@ -6,6 +6,15 @@ export interface DesignTokens {
   radius?: Record<string, string>;
   shadow?: Record<string, string>;
   motion?: Record<string, string>;
+  surfaces?: Record<string, string>;
+  borders?: Record<string, string>;
+  glass?: Record<string, string>;
+  accentStates?: Record<string, string>;
+  text?: Record<string, string>;
+  focus?: Record<string, string>;
+  transitions?: Record<string, string>;
+  shadowScale?: Record<string, string>;
+  themes?: { light?: Record<string, string> };
   mapping?: { colors?: Record<string, string>; spacingNote?: string };
 }
 

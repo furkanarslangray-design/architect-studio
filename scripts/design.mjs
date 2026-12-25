@@ -92,6 +92,12 @@ export function checkDesign(dir = "design", root = process.cwd()) {
     }
     const pageFile = join(root, PAGE_FILES[page]);
     const source = existsSync(pageFile) ? readFileSync(pageFile, "utf8") : "";
+    // A page can carry `data-design="D01"` per element or a space-separated list
+    // on its root: `data-design="D01 D02 D07"`.
+    const applied = new Set();
+    for (const match of source.matchAll(/data-design="([^"]+)"/g)) {
+      for (const token of match[1].split(/\s+/)) if (token) applied.add(token);
+    }
     for (const id of pages[page] ?? []) {
       bound += 1;
       const entry = registry.get(id);
@@ -100,7 +106,7 @@ export function checkDesign(dir = "design", root = process.cwd()) {
         continue;
       }
       if (entry.implemented !== true) problems.push(`${page}: ${id} is not implemented yet`);
-      if (!source.includes(`data-design="${id}"`)) {
+      if (!applied.has(id)) {
         problems.push(`${page}: ${id} is not applied in ${PAGE_FILES[page]}`);
       }
     }

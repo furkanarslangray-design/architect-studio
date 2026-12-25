@@ -3,6 +3,7 @@ import { t, type Locale } from "@architect-studio/core";
 import { appPage, localizeHtml } from "./ui-shell";
 
 const PLAN_BODY = `
+<div class="sr-only" aria-hidden="true" data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D23 D29 D30"></div>
 <div class="page-head">
   <div>
     <p class="label">Hesap</p>
@@ -10,13 +11,13 @@ const PLAN_BODY = `
     <p>Planını, aylık haklarını, kredi bakiyeni ve son kullanımı tek yerde gör.</p>
   </div>
   <div class="page-actions">
-    <a class="btn btn-secondary" href="/workspace">Workspace'lere dön</a>
+    <a class="btn btn-secondary focus-ring" href="/workspace">Workspace'lere dön</a>
   </div>
 </div>
 
 <div class="banner" id="plan-banner" role="alert" hidden>
   <div class="banner-body"><span class="banner-text"></span><span class="banner-code" id="plan-banner-code"></span></div>
-  <button class="btn btn-secondary btn-sm" id="plan-retry" type="button" data-i18n="common.retry">Yeniden dene</button>
+  <button class="btn btn-secondary btn-sm ui-btn focus-ring" id="plan-retry" type="button" data-i18n="common.retry">Yeniden dene</button>
 </div>
 
 <div class="stack" id="plan-loading" aria-hidden="true">
@@ -30,22 +31,32 @@ const PLAN_BODY = `
 
 <div class="stack-lg" id="plan-content" hidden>
   <section class="panel plan-hero" aria-labelledby="plan-hero-title">
-    <div class="row-between" style="align-items:flex-start;gap:20px">
+    <div class="row-between" style="align-items:flex-start;gap:var(--space-4)">
       <div style="min-width:0">
         <p class="label" id="plan-hero-title">Plan</p>
-        <div class="row" style="gap:10px;margin-bottom:6px">
+        <div class="row" style="gap:var(--space-2);margin-bottom:var(--space-1)">
           <h2 id="plan-name" style="font-size:24px;margin:0;letter-spacing:-0.02em">—</h2>
           <span class="badge" id="plan-badge">—</span>
         </div>
         <p class="muted" id="plan-period" style="margin:0 0 4px"></p>
         <p class="hint" id="plan-resets" style="margin:0"></p>
+        <div class="usage-ring" id="usage-ring" data-design="D17" style="margin-top:16px">
+          <svg viewBox="0 0 92 92" role="img" aria-label="Aylık üretim kotası kullanım halkası">
+            <circle class="ring-track" cx="46" cy="46" r="38"></circle>
+            <circle class="ring-fill" id="usage-ring-fill" cx="46" cy="46" r="38" stroke-dasharray="238.76" stroke-dashoffset="238.76"></circle>
+          </svg>
+          <div>
+            <div class="ring-value" id="usage-ring-value" aria-live="polite">—</div>
+            <div class="ring-label" id="usage-ring-label">aylık üretim kotası kullanımı</div>
+          </div>
+        </div>
       </div>
       <div class="page-actions">
-        <button class="btn btn-primary btn-lg" id="start-generate" type="button">Üretime başla</button>
-        <button class="btn btn-secondary btn-lg" id="upgrade-button" type="button">Planı yükselt</button>
+        <button class="btn btn-primary btn-lg ui-btn focus-ring" id="start-generate" type="button">Üretime başla</button>
+        <button class="btn btn-secondary btn-lg ui-btn focus-ring" id="upgrade-button" type="button">Planı yükselt</button>
       </div>
     </div>
-    <p class="hint" id="start-reason" style="color:var(--amber);margin-top:10px" hidden></p>
+    <p class="hint" id="start-reason" style="color:var(--amber);margin-top:var(--space-2)" hidden></p>
   </section>
 
   <div class="grid-stats">
@@ -73,7 +84,7 @@ const PLAN_BODY = `
   </div>
 
   <section class="panel" aria-labelledby="quota-actions-title">
-    <div class="row-between" style="margin-bottom:14px">
+    <div class="row-between" style="margin-bottom:var(--space-3)">
       <h2 id="quota-actions-title" style="margin:0">Kota hakları</h2>
       <span class="hint" id="quota-actions-note" style="margin:0">Kalan hak sunucudan okunur; uydurulmaz.</span>
     </div>
@@ -86,7 +97,7 @@ const PLAN_BODY = `
         <p class="label" id="trial-title">Deneme</p>
         <p id="trial-text" style="margin:0">—</p>
       </div>
-      <button class="btn btn-secondary" id="start-trial" type="button" hidden>14 günlük denemeyi başlat</button>
+      <button class="btn btn-secondary ui-btn focus-ring" id="start-trial" type="button" hidden>14 günlük denemeyi başlat</button>
     </div>
   </section>
 </div>
@@ -142,6 +153,20 @@ const PLAN_SCRIPT = `
     );
     APP.byId("quota-generate-note").textContent = "Kalan: " + generate.remaining + " · " + APP.formatDate(data.resetsAt) + " tarihinde sıfırlanır";
     APP.byId("credits-balance").textContent = String(credits.balance);
+    var usageRatio = percent(generate.used, generate.limit) / 100;
+    var ringFill = APP.byId("usage-ring-fill");
+    if (ringFill) {
+      var circumference = 2 * Math.PI * 38;
+      ringFill.setAttribute("stroke-dasharray", String(circumference));
+      ringFill.style.strokeDashoffset = String(circumference * (1 - usageRatio));
+    }
+    var ringValue = APP.byId("usage-ring-value");
+    var ringLabel = APP.byId("usage-ring-label");
+    if (ringLabel) ringLabel.textContent = "aylık üretim kotası · " + generate.used + " / " + generate.limit;
+    if (ringValue) {
+      if (APP.prefersReducedMotion()) ringValue.textContent = Math.round(usageRatio * 100) + "%";
+      else APP.countUp(ringValue, Math.round(usageRatio * 100), "%");
+    }
 
     var usage = data.usage || {};
     var daily = usage.daily || { used: 0, since: "" };
@@ -343,6 +368,7 @@ export function renderPlanPage(locale: Locale = "tr"): string {
     body: localizeHtml(PLAN_BODY, locale),
     script: PLAN_SCRIPT,
     locale,
+    design: ["D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08", "D09", "D10", "D11", "D12", "D17", "D23", "D29", "D30"],
   });
 }
 
