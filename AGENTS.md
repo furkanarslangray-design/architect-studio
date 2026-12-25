@@ -81,6 +81,8 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `entrypoint.sh` | Konteynerde `predeploy.mjs` sonra sunucuyu başlatır | Docker imajı girişinde |
 | `dev-services.sh` | Entegrasyon testleri için PostgreSQL 17 ve VersityGW başlatır/durdurur | Gerçek DB/S3 testleri |
 | `render-terminal-svg.mjs` | Gerçek CLI çıktısını terminal SVG'sine çevirir | README görseli üretirken |
+| `modernize.mjs` (`modernize.d.mts`) | Mekanik arayüz modernizasyonu: `--check` (yazmaz, eksik varsa 1) / `--write` / `--only=<kural>`; 6 kural (color-token, spacing-scale, component-markup, icon-a11y, focus-visible, reduced-motion), eşleme `design/tokens.json`'dan; idempotent; `packages/app/tests/modernize.test.ts` | Renk/boşluk/işaretleme modernizasyonu veya kural eklerken |
+| `design.mjs` (`design.d.mts`) | Tasarım defteri CLI: `list`, `bind <sayfa> <D..>`, `check`, `apply <sayfa>` (şimdilik iskelet); `--dir=` ile dizin; `PAGE_FILES` sayfa→kaynak eşlemesi; `design.test.ts` | Deftere numara bağlarken/denetlerken |
 | `text.mjs` | Docs scriptleri için `escapeHtml`, `stripTags`, `headingSlug` | Docs renderer/başlık çapası |
 ### `packages/` (14 paket)
 | Paket | Ne yapar (ana giriş) | Ne zaman bakılır |
@@ -159,7 +161,6 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | Yol | Ne anlatır | Ne zaman bakılır |
 |---|---|---|
 | `docs/README.md` | Docs ağacının indeksi ve yayın adresi | Belge ararken ilk durak |
-| `docs/assets/demo.svg`, `docs/assets/demo.webp` | Canlı `/giris` ekran görüntüsü (1440x900) ve onu gömülü taşıyan hareketli SVG (ışık geçişi + kart parlaması); README/README.tr girişinde | README demo görseli güncellenirken |
 | `docs/getting-started/` | Kurulum, ilk üretim, ilk MCP bağlantısı, local–hosted farkı | Kurulum/dağıtım şekli |
 | `docs/guides/` | Uçtan uca kullanım rehberleri (fikir→paket, repo→state, sohbet, sandbox); projenin neyi çözdüğü `what-it-solves.md` | Kullanım akışı |
 | `docs/reference/` | Uçlar, OpenAPI 3.1 (`openapi.yaml`, `packages/app/src/api-docs.ts`'ten üretilir), MCP araçları, `ArchState`, ortam değişkenleri, kotalar, krediler (`credits.md`), loglama (`logging.md`), hata izleme (`observability.md`), mail, clone, SonarCloud (`sonarcloud.md`) | API/env/şema/kredi/log/gözlemlenebilirlik/kalite başvurusu |
@@ -172,6 +173,8 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `docs/reports/` | `consistency-check` ve `quality-check` tam tarama raporları | Denetim sonucunu okurken |
 | `docs/adr/` | Mimari karar kayıtları (`0001`–`0005`) ve indeks | Karar gerekçesi ararken |
 | `design/figma-canvas-plugin/` | Figma eklentisi ve ekran çizimleri README'si | Tasarım eklentisi işinde |
+| `design/tokens.json` | Koyu zümrüt palet, mint vurgu, soluk metin tonları, 8px boşluk ölçeği, yarıçap/gölge/hareket ve eski hex → token eşlemesi; `modernize.mjs` bunu okur | Tema/renk/ölçü veya modernizasyon işinde |
+| `design/registry.json`, `design/pages.json`, `design/README.md` | Numaralı tasarım defteri (D01…, kind, settings, test, implemented) ve sayfa→numara bağları; kullanım/kural `design/README.md`'de | Yeni arayüz numarası eklerken veya sayfaya bağlarken |
 
 ## 4. Sık işler
 
@@ -225,7 +228,7 @@ Genel kurallar: Türkçe, sohbet f7cfd874, balanced model preset (high effort yo
    - [x] README/README.tr: logger ve npx kullanımı, Morluto'nun neyi çözdüğünün detaylı anlatımı, "Deliberate limits", roadmap/known issues, derin dokümanlar docs sitesine bağlantılı, ADR'ler güncel — 2026-12-24: iki README'de `npx archstudio` hızlı başlangıcı, `### Structured logs` / `### Yapılandırılmış loglar` (pino, `LOG_LEVEL`, istek kimliği, sır maskeleme, Sentry), "Why Architect Studio" / "Neden Architect Studio", "Deliberate limits" / "Bilinçli sınırlar", docs sitesi ve `docs/plan/` (roadmap, known issues) bağlantıları, ADR 0001–0005 indeksi ve canlı demo satırı var.
    - [x] main'de tüm check'ler yeşil — 2026-12-24: `fd1ae2ae` üzerinde verify, docker, quality, consistency, CodeQL, Semgrep, secrets, Sonar hepsi yeşil.
 6. **F: doküman + v2.8.1 release**
-   - [x] en güzel ekran(lar)ın canlı screenshot'ından `docs/assets/demo.svg` tarzı hareketli SVG hazırlandı — 2026-12-24: canlı ekran görüntüsü yok; tuval ekranının temsili, hareketli çizimi (`docs/assets/demo.svg`: palet, hareketli kenarlar, inspector, kaydedildi bildirimi; açıklamada "illustration, not a screenshot" yazılı, sahte link/rozet yok). 2026-12-25: gerçek ekran görüntüsüyle değiştirildi — canlı `/giris` sayfası 1440x900 (`docs/assets/demo.webp`, 19 KB); `docs/assets/demo.svg` bu WebP'yi base64 gömer, üstünde ışık geçişi + giriş kartı çevresinde nabız gibi parlama var (29 KB, `prefers-reduced-motion` desteği).
+   - [x] en güzel ekran(lar)ın canlı screenshot'ından `docs/assets/demo.svg` tarzı hareketli SVG hazırlandı — 2026-12-24: canlı ekran görüntüsü yok; tuval ekranının temsili, hareketli çizimi (`docs/assets/demo.svg`: palet, hareketli kenarlar, inspector, kaydedildi bildirimi; açıklamada "illustration, not a screenshot" yazılı, sahte link/rozet yok).
    - [x] SVG README ve README.tr girişinde açıklama paragrafının hemen üstüne kondu, altına canlı demo bağlantısı eklendi — 2026-12-24: `docs/assets/demo.svg` iki README'de intro paragrafının hemen üstünde; altında https://architect-studio.onrender.com bağlantısı; üst blokta `Live demo` / `Canlı demo` satırı, eski üretim demo satırı kaldırıldı.
    - [x] API sözleşmesi sayfası: OpenAPI dosyası + `/api/docs` sayfası — 2026-12-24: `packages/app/src/api-docs.ts` (`API_ROUTES`, 48 işlem) `/api/docs` HTML sayfasını ve `docs/reference/openapi.yaml` (OpenAPI 3.1) dosyasını üretir; `GET /api/docs` `contract.ts` `ENDPOINTS` ve `contract-drift` kapsamında; `api-docs.test.ts` sözleşme + YAML eşleşmesini doğrular; README API tablosundan linkli.
    - [x] katkı dosyaları: `CONTRIBUTING.md`, issue şablonları, good first issue listesi/label'ı — 2026-12-24: `CONTRIBUTING.md` gerçek komutlarla (13 typecheck projesi, `pnpm lint`, testler, `check:links`, consistency/quality, API dokümanı üretimi, good first issue bölümü; `good first issue` etiketi repoda mevcut), `SECURITY.md` 2.8.x, bug/feature şablonları ve PR şablonu güncellendi.

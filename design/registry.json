@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "description": "Architect Studio tasarım defteri. Her kayıt bir token, bileşen ya da sayfa özelliğidir; `implemented` yalnız kod ve testi tamamlanınca true olur.",
+  "entries": [
+    {
+      "id": "D01",
+      "title": "Zümrüt koyu zemin token'ları",
+      "kind": "token",
+      "settings": { "tokens": ["bg", "surface", "panel", "card", "border"], "source": "design/tokens.json" },
+      "test": "tokens.json'daki renk değerleri geçerli hex; sayfalar bu değişkenleri kullanır",
+      "implemented": false
+    },
+    {
+      "id": "D02",
+      "title": "Mint vurgu token'ları",
+      "kind": "token",
+      "settings": { "tokens": ["accent", "accent-strong", "ink"], "contrast": "fg üzerinde en az 4.5:1" },
+      "test": "vurgu butonu metin kontrastı ölçülür; token bağlanmış sayfada accent kullanılır",
+      "implemented": false
+    },
+    {
+      "id": "D03",
+      "title": "Soluk metin tonları",
+      "kind": "token",
+      "settings": { "tokens": ["muted", "subtle"], "usage": "yardımcı metin ve ipuçları" },
+      "test": "muted/subtle token'ları zemin üzerinde okunur; iki ton ayrı rollerde kullanılır",
+      "implemented": false
+    },
+    {
+      "id": "D04",
+      "title": "8px boşluk ölçeği",
+      "kind": "token",
+      "settings": { "source": "spacing", "values": ["0", "4", "8", "12", "16", "24", "32", "48", "64"] },
+      "test": "padding/margin/gap değerleri ölçekteki token'lar veya ölçek px'leridir",
+      "implemented": false
+    },
+    {
+      "id": "D05",
+      "title": "Yarıçap ve gölge token'ları",
+      "kind": "token",
+      "settings": { "radius": ["sm", "md", "lg", "pill"], "shadow": ["sm", "md", "glow"] },
+      "test": "kart, panel ve hap butonlar radius/shadow değişkenlerini kullanır",
+      "implemented": false
+    },
+    {
+      "id": "D06",
+      "title": "Hareket süreleri ve reduced-motion",
+      "kind": "token",
+      "settings": { "motion": ["micro", "panel", "page"], "reduced": "0.01ms" },
+      "test": "animasyonlu öğeler prefers-reduced-motion altında hareketi kapatır",
+      "implemented": false
+    },
+    {
+      "id": "D07",
+      "title": "Hap (pill) butonlar",
+      "kind": "bilesen",
+      "settings": { "radius": "pill", "sizes": ["sm", "md", "lg"], "variants": ["primary", "secondary", "ghost", "danger"] },
+      "test": "butonlar tam yuvarlak köşeli; 44px dokunma hedefi korunur",
+      "implemented": false
+    },
+    {
+      "id": "D08",
+      "title": "Cam paneller",
+      "kind": "bilesen",
+      "settings": { "backdropFilter": "blur(14px)", "background": "surface % 72", "border": "border % 60" },
+      "test": "panel arka planı yarı saydam ve backdrop-filter desteklenmeyende düz renge düşer",
+      "implemented": false
+    },
+    {
+      "id": "D09",
+      "title": "Ortak form alanları",
+      "kind": "bilesen",
+      "settings": { "class": "ui-input", "minHeight": "44px", "radius": "md" },
+      "test": "input/select/textarea aynı sınıfı kullanır, etiketi ve odak halkası vardır",
+      "implemented": false
+    },
+    {
+      "id": "D10",
+      "title": "Odak halkası standardı",
+      "kind": "bilesen",
+      "settings": { "class": "focus-ring", "width": "2px", "offset": "2px", "color": "accent" },
+      "test": "klavye ile odaklanan her etkileşimli öğede görünür outline çıkar",
+      "implemented": false
+    },
+    {
+      "id": "D11",
+      "title": "Bildirim ve durum rozetleri",
+      "kind": "bilesen",
+      "settings": { "radius": "pill", "tones": ["neutral", "good", "warn", "bad"], "live": "role=status" },
+      "test": "toast ve rozetler durum rengini token'dan alır, ekran okuyucuya duyurulur",
+      "implemented": false
+    },
+    {
+      "id": "D12",
+      "title": "İskelet yükleme ve boş durumlar",
+      "kind": "bilesen",
+      "settings": { "skeleton": "skeleton-pulse", "empty": "empty-state", "aria": "aria-hidden / aria-live" },
+      "test": "yükleme sırasında iskelet, boş veride açıklayıcı boş durum görünür",
+      "implemented": false
+    },
+    {
+      "id": "D13",
+      "title": "Komut paleti",
+      "kind": "bilesen",
+      "settings": { "shortcut": "Ctrl/Cmd+K", "role": "dialog", "filters": ["sayfalar", "komutlar", "şablonlar"] },
+      "test": "kısayol paleti açar; ok tuşları gezinir, Escape kapatır, odak tuzağı çalışır",
+      "implemented": false
+    },
+    {
+      "id": "D14",
+      "title": "Tema anahtarı",
+      "kind": "bilesen",
+      "settings": { "themes": ["koyu-zumrut", "acik-mint"], "storage": "localStorage", "initial": "system" },
+      "test": "tema değişimi tüm sayfada anında uygulanır ve yenilemede korunur",
+      "implemented": false
+    },
+    {
+      "id": "D15",
+      "title": "İlk giriş turu",
+      "kind": "bilesen",
+      "settings": { "steps": 4, "dismiss": "localStorage", "role": "dialog" },
+      "test": "ilk ziyarette tur bir kez açılır; atlanınca bir daha açılmaz",
+      "implemented": false
+    },
+    {
+      "id": "D16",
+      "title": "Şablon galerisi",
+      "kind": "bilesen",
+      "settings": { "layout": "grid", "card": "cam panel", "source": "/api/projects" },
+      "test": "galeri kartları şablon adı ve özetini gösterir; seçim yeni workspace açar",
+      "implemented": false
+    },
+    {
+      "id": "D17",
+      "title": "Kullanım halkası",
+      "kind": "bilesen",
+      "settings": { "stroke": "accent", "track": "border", "source": "GET /api/quota" },
+      "test": "halka kalan kotayı yüzdeyle gösterir; role=progressbar değeri güncel",
+      "implemented": false
+    },
+    {
+      "id": "D18",
+      "title": "Klavye kısayolları yardım katmanı",
+      "kind": "bilesen",
+      "settings": { "shortcut": "?", "role": "dialog", "list": ["tuval", "palet", "zoom"] },
+      "test": "? tuşu yardımı açar; listedeki kısayollar tuvalde gerçekten çalışır",
+      "implemented": false
+    },
+    {
+      "id": "D19",
+      "title": "Hazır görünüm sekmeleri",
+      "kind": "bilesen",
+      "settings": { "role": "tablist", "views": ["tuval", "üretim", "kod"], "state": "URL ?view=" },
+      "test": "sekmeler aria-selected günceller; ok tuşlarıyla sekme değişir",
+      "implemented": false
+    },
+    {
+      "id": "D20",
+      "title": "Düğüm etiket hapları",
+      "kind": "bilesen",
+      "settings": { "radius": "pill", "tones": ["service", "database", "queue", "role"], "labels": "i18n" },
+      "test": "düğüm türü ve portu hap etikette görünür; etiketler dile göre çevrilir",
+      "implemented": false
+    },
+    {
+      "id": "D21",
+      "title": "Yüzen tuval kontrolleri",
+      "kind": "sayfa-ozelligi",
+      "settings": { "position": "canvas üstü sağ", "items": ["zoom", "fit", "mini-harita"], "surface": "cam panel" },
+      "test": "/canvas'ta kontroller tuval üzerinde yüzer; 390px'te taşmaz",
+      "implemented": false
+    },
+    {
+      "id": "D22",
+      "title": "Veri akışı parçacıkları",
+      "kind": "sayfa-ozelligi",
+      "settings": { "edge": "SVG path", "motion": "dash / dot", "reducedMotion": "statik çizgi" },
+      "test": "kenarlar boyunca hareketli nokta akar; reduced-motion'da durur",
+      "implemented": false
+    },
+    {
+      "id": "D23",
+      "title": "Yumuşak sayfa geçişleri",
+      "kind": "sayfa-ozelligi",
+      "settings": { "duration": "page", "easing": "cubic-bezier(0.2,0,0,1)", "property": "opacity + translateY" },
+      "test": "sayfa açılışı yumuşak geçer; reduced-motion'da geçiş yapılmaz",
+      "implemented": false
+    },
+    {
+      "id": "D24",
+      "title": "Tuval mini haritası ve zoom",
+      "kind": "sayfa-ozelligi",
+      "settings": { "minZoom": 0.4, "maxZoom": 2, "minimap": "sağ alt", "keyboard": ["+", "-", "0"] },
+      "test": "mini harita düğümleri ölçekli gösterir ve tıklayınca kaydırır; zoom sınırları tutar",
+      "implemented": false
+    },
+    {
+      "id": "D25",
+      "title": "Teknoloji ve mimari kütüphanesi",
+      "kind": "sayfa-ozelligi",
+      "settings": { "groups": ["desenler", "teknolojiler", "bileşenler"], "search": true },
+      "test": "kütüphane araması ilgili kartları süzer; boş sonuç mesajı görünür",
+      "implemented": false
+    },
+    {
+      "id": "D26",
+      "title": "Kart detay sayfası",
+      "kind": "sayfa-ozelligi",
+      "settings": { "route": "/kutuphane/{id}", "sections": ["özet", "ayarlar", "örnek"], "action": "tuvale ekle" },
+      "test": "detay sayfası kart bilgisini ve tek birincil eylemi gösterir; geri bağlantısı çalışır",
+      "implemented": false
+    },
+    {
+      "id": "D27",
+      "title": "Karttan tuvale ekleme",
+      "kind": "sayfa-ozelligi",
+      "settings": { "source": "kütüphane kartı", "target": "tuval", "placement": "boş alan" },
+      "test": "karttaki ekle eylemi tuvalde seçili düğümü oluşturur ve kaydedilmemiş durumu işaretler",
+      "implemented": false
+    },
+    {
+      "id": "D28",
+      "title": "Desen seçince tuval iskeleti",
+      "kind": "sayfa-ozelligi",
+      "settings": { "patterns": ["katmanlı servis", "olay kuyruğu", "önbellekli okuma"], "confirm": "mevcut tuvali koru / değiştir" },
+      "test": "desen seçimi onaydan sonra düğüm ve kenarları tek işlemde ekler",
+      "implemented": false
+    },
+    {
+      "id": "D29",
+      "title": "Mobil 390px düzeni",
+      "kind": "sayfa-ozelligi",
+      "settings": { "breakpoint": "390px", "overflowX": "yok", "touchTarget": "44px" },
+      "test": "beş ekran 390px'te yatay kaydırma yapmaz; tüm dokunma hedefleri en az 44px",
+      "implemented": false
+    },
+    {
+      "id": "D30",
+      "title": "Erişilebilirlik kontrolleri",
+      "kind": "sayfa-ozelligi",
+      "settings": { "keyboard": "tüm kontroller", "labels": "etiket/aria-label", "contrast": "4.5:1", "reducedMotion": true },
+      "test": "klavye ile gezinme, odak halkası, alan adları ve kontrast otomatik testle doğrulanır",
+      "implemented": false
+    }
+  ]
+}

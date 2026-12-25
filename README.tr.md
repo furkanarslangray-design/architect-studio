@@ -24,7 +24,7 @@
 
 </div>
 
-![Hareketli demo: Architect Studio giriş ekranının (/giris) 1440x900 canlı ekran görüntüsü — giriş kartının çevresinde yumuşak bir parlama ve görüntü üzerinde hafif bir ışık geçişi](docs/assets/demo.svg)
+![Hareketli demo: Architect Studio tuval ekranı — palet, hareketli kenarlı düğümler, inspector ve kaydedildi bildirimi](docs/assets/demo.svg)
 
 [**Canlı demo:** architect-studio.onrender.com](https://architect-studio.onrender.com) — ücretsiz Render örneği; boşta kaldıktan sonraki ilk istek 30–60 sn sürer.
 
