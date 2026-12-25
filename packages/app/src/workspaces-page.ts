@@ -1,8 +1,61 @@
 import { t, type Locale } from "@architect-studio/core";
 
+import { KIND_LABELS, LIBRARY_CARDS, LIBRARY_FILTERS, NODE_TARGETS } from "./library";
 import { appPage, localizeHtml } from "./ui-shell";
 
+function escapeLibraryHtml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+const LIBRARY_GLYPHS: Record<string, string> = { pattern: "◈", technology: "⬡", data: "▤", client: "◍" };
+
+/** Builds the /workspace library from LIBRARY_CARDS (design D25). */
+function renderLibrarySection(): string {
+  const cards = LIBRARY_CARDS.map((card) => {
+    const pattern = card.pattern ? ` data-pattern="${escapeLibraryHtml(card.pattern)}"` : "";
+    const add = card.pattern ? "" : ` data-add="${escapeLibraryHtml(NODE_TARGETS[card.slug] ?? "service")}"`;
+    const tags = card.tags.map((tag) => `<span class="badge neutral">${escapeLibraryHtml(tag)}</span>`).join("");
+    return `<article class="card library-card" data-slug="${escapeLibraryHtml(card.slug)}" data-kind="${card.kind}"${pattern}${add}>
+      <div class="row-between">
+        <span class="card-glyph" aria-hidden="true">${LIBRARY_GLYPHS[card.kind] ?? "◈"}</span>
+        <span class="badge neutral">${KIND_LABELS[card.kind]}</span>
+      </div>
+      <h3 class="card-title">${escapeLibraryHtml(card.name)}</h3>
+      <p>${escapeLibraryHtml(card.summary)}</p>
+      <div class="card-tags">${tags}</div>
+      <button class="btn btn-secondary btn-sm library-open ui-btn focus-ring" type="button" data-slug="${escapeLibraryHtml(card.slug)}" aria-label="${escapeLibraryHtml(card.name)} detayını aç" data-design="D26">Detayı aç</button>
+    </article>`;
+  }).join("\n    ");
+  const tabs = LIBRARY_FILTERS.map(
+    (item, index) =>
+      `<button class="tab ui-btn focus-ring" type="button" data-library-filter="${item.id}" aria-pressed="${index === 0 ? "true" : "false"}">${item.label}</button>`,
+  ).join("");
+  return `<section class="library" id="library" aria-labelledby="library-title" data-design="D25">
+  <div class="section-title">
+    <h2 id="library-title">Teknoloji ve mimari kütüphanesi</h2>
+    <span class="hint">Kartı incele, tek tuşla tuvale ekle.</span>
+  </div>
+  <div class="library-filter">
+    <div class="tabs library-tabs" id="library-tabs" role="group" aria-label="Kütüphane türü">${tabs}</div>
+    <label class="sr-only" for="library-filter">Kütüphanede ara</label>
+    <input class="input ui-input focus-ring" id="library-filter" type="search" placeholder="Ad, etiket veya özet ara…" autocomplete="off">
+    <span class="badge neutral" id="library-count" aria-live="polite">${LIBRARY_CARDS.length} kart</span>
+  </div>
+  <div class="library-grid" id="library-grid">
+    ${cards}
+  </div>
+  <div class="empty-state" id="library-empty" hidden>
+    <span class="badge neutral">Sonuç yok</span>
+    <h2>Eşleşen kart yok</h2>
+    <p>Arama sözcüğünü değiştir ya da filtreyi Tümü'ne al.</p>
+    <button class="btn btn-secondary ui-btn focus-ring" id="library-clear" type="button">Aramayı temizle</button>
+  </div>
+</section>`;
+}
+
+
 const WORKSPACES_BODY = `
+<div class="sr-only" aria-hidden="true" data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D13 D14 D23 D29 D30"></div>
 <div class="sr-only" aria-hidden="true" data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D13 D14 D23 D29 D30"></div>
 <div class="page-head">
   <div>
@@ -100,72 +153,14 @@ const WORKSPACES_BODY = `
   </div>
 </section>
 
-<section class="library" id="library" aria-labelledby="library-title" data-design="D25">
-  <div class="section-title">
-    <h2 id="library-title">Teknoloji ve mimari kütüphanesi</h2>
-    <span class="hint">Kartı incele, tek tuşla tuvale ekle.</span>
-  </div>
-  <div class="library-filter">
-    <label class="sr-only" for="library-filter">Kütüphanede ara</label>
-    <input class="input ui-input focus-ring" id="library-filter" type="search" placeholder="Kütüphanede ara…" autocomplete="off">
-    <span class="badge neutral">6 kart</span>
-  </div>
-  <div class="library-grid" id="library-grid">
-    <article class="card library-card">
-      <span class="card-glyph" aria-hidden="true">⬡</span>
-      <h3 class="card-title">API Gateway</h3>
-      <p>Kimlik doğrulama, hız sınırı ve yönlendirme katmanı.</p>
-      <div class="card-tags"><span class="badge neutral">servis</span><span class="badge neutral">giriş</span></div>
-      <button class="btn btn-secondary btn-sm library-open ui-btn focus-ring" type="button" data-slug="gateway" data-design="D26">Detayı aç</button>
-    </article>
-    <article class="card library-card">
-      <span class="card-glyph" aria-hidden="true">▤</span>
-      <h3 class="card-title">PostgreSQL</h3>
-      <p>İlişkisel birincil veri deposu; yedek ve şema geçişleri.</p>
-      <div class="card-tags"><span class="badge neutral">veritabanı</span><span class="badge neutral">kalıcı</span></div>
-      <button class="btn btn-secondary btn-sm library-open ui-btn focus-ring" type="button" data-slug="database" data-design="D26">Detayı aç</button>
-    </article>
-    <article class="card library-card">
-      <span class="card-glyph" aria-hidden="true">▥</span>
-      <h3 class="card-title">Redis önbellek</h3>
-      <p>Okuma yükünü azaltan bellek içi önbellek katmanı.</p>
-      <div class="card-tags"><span class="badge neutral">önbellek</span><span class="badge neutral">hızlı</span></div>
-      <button class="btn btn-secondary btn-sm library-open ui-btn focus-ring" type="button" data-slug="cache" data-design="D26">Detayı aç</button>
-    </article>
-    <article class="card library-card">
-      <span class="card-glyph" aria-hidden="true">≡</span>
-      <h3 class="card-title">Mesaj kuyruğu</h3>
-      <p>Servisler arası eşzamansız iş dağıtımı ve yeniden deneme.</p>
-      <div class="card-tags"><span class="badge neutral">kuyruk</span><span class="badge neutral">olay</span></div>
-      <button class="btn btn-secondary btn-sm library-open ui-btn focus-ring" type="button" data-slug="queue" data-design="D26">Detayı aç</button>
-    </article>
-    <article class="card library-card">
-      <span class="card-glyph" aria-hidden="true">⚙</span>
-      <h3 class="card-title">Arka plan çalışanı</h3>
-      <p>Kuyruktan iş çeken, rapor ve bildirim üreten çalışan.</p>
-      <div class="card-tags"><span class="badge neutral">servis</span><span class="badge neutral">iş</span></div>
-      <button class="btn btn-secondary btn-sm library-open ui-btn focus-ring" type="button" data-slug="worker" data-design="D26">Detayı aç</button>
-    </article>
-    <article class="card library-card">
-      <span class="card-glyph" aria-hidden="true">◍</span>
-      <h3 class="card-title">Web önyüzü</h3>
-      <p>Kullanıcıya açılan istemci; API şemasına bağlanır.</p>
-      <div class="card-tags"><span class="badge neutral">istemci</span><span class="badge neutral">arayüz</span></div>
-      <button class="btn btn-secondary btn-sm library-open ui-btn focus-ring" type="button" data-slug="ui" data-design="D26">Detayı aç</button>
-    </article>
-  </div>
-</section>
+__LIBRARY_SECTION__
 
 <div class="modal-backdrop" id="library-dialog" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="library-dialog-title" data-design="D26">
     <span class="badge" id="library-dialog-kind">kütüphane</span>
     <h2 id="library-dialog-title" style="margin-top:var(--space-2)">Kart</h2>
     <p id="library-dialog-text"></p>
-    <ul class="detail-steps">
-      <li>Kart, tuvalde hazır bir düğüm ve bağlantı noktasıyla eklenir.</li>
-      <li>Yapılandırmayı sağdaki denetçiden düzenle.</li>
-      <li>Akışı önizle veya üretim paketini oluştur.</li>
-    </ul>
+    <ul class="detail-steps" id="library-dialog-details"></ul>
     <div class="dialog-actions">
       <button class="btn btn-secondary ui-btn focus-ring" id="library-close" type="button">Kapat</button>
       <a class="btn btn-primary btn-shine focus-ring" id="library-add" href="/canvas?add=service" data-design="D27">Tuvale ekle</a>
@@ -482,17 +477,67 @@ const WORKSPACES_SCRIPT = `
     });
   });
 
-  // Teknoloji kütüphanesi (D25) ve kart detayı (D26).
+  // Teknoloji ve mimari kütüphanesi (D25), kart detayı (D26), tuvale ekleme (D27).
+  var LIBRARY = __LIBRARY_DATA__;
   var libraryDialog = APP.byId("library-dialog");
-  function closeLibrary() { if (libraryDialog) libraryDialog.hidden = true; }
-  var libraryFilter = APP.byId("library-filter");
-  if (libraryFilter) {
-    libraryFilter.addEventListener("input", function () {
-      var q = libraryFilter.value.toLocaleLowerCase("tr-TR");
-      Array.prototype.forEach.call(document.querySelectorAll(".library-card"), function (card) {
-        card.hidden = q !== "" && card.textContent.toLocaleLowerCase("tr-TR").indexOf(q) < 0;
-      });
+  var libraryGrid = APP.byId("library-grid");
+  var libraryEmpty = APP.byId("library-empty");
+  var libraryCount = APP.byId("library-count");
+  var librarySearch = APP.byId("library-filter");
+  var libraryTabs = APP.byId("library-tabs");
+  var libraryFilter = "all";
+
+  function libraryMatchesFilter(kind, filter) {
+    return filter === "all" || kind === filter || (filter === "data" && kind === "client");
+  }
+
+  function applyLibraryView() {
+    if (!libraryGrid) return;
+    var query = librarySearch ? librarySearch.value.trim().toLocaleLowerCase("tr-TR") : "";
+    var shown = 0;
+    Array.prototype.forEach.call(libraryGrid.querySelectorAll(".library-card"), function (card) {
+      var kind = card.getAttribute("data-kind") || "";
+      var haystack = (card.textContent || "").toLocaleLowerCase("tr-TR");
+      var visible = libraryMatchesFilter(kind, libraryFilter) && (query === "" || haystack.indexOf(query) !== -1);
+      card.hidden = !visible;
+      if (visible) shown += 1;
     });
+    if (libraryCount) libraryCount.textContent = shown + " kart";
+    if (libraryEmpty) libraryEmpty.hidden = shown !== 0;
+    libraryGrid.hidden = shown === 0;
+  }
+
+  if (libraryTabs) {
+    libraryTabs.addEventListener("click", function (event) {
+      var button = event.target.closest ? event.target.closest("[data-library-filter]") : null;
+      if (!button) return;
+      libraryFilter = button.getAttribute("data-library-filter") || "all";
+      Array.prototype.forEach.call(libraryTabs.querySelectorAll("[data-library-filter]"), function (item) {
+        item.setAttribute("aria-pressed", item === button ? "true" : "false");
+      });
+      applyLibraryView();
+    });
+  }
+  if (librarySearch) librarySearch.addEventListener("input", applyLibraryView);
+  var libraryClear = APP.byId("library-clear");
+  if (libraryClear) {
+    libraryClear.addEventListener("click", function () {
+      if (librarySearch) librarySearch.value = "";
+      libraryFilter = "all";
+      if (libraryTabs) {
+        Array.prototype.forEach.call(libraryTabs.querySelectorAll("[data-library-filter]"), function (item) {
+          item.setAttribute("aria-pressed", item.getAttribute("data-library-filter") === "all" ? "true" : "false");
+        });
+      }
+      applyLibraryView();
+      if (librarySearch) librarySearch.focus();
+    });
+  }
+
+  function closeLibrary() { if (libraryDialog) libraryDialog.hidden = true; }
+  function libraryCardData(slug) {
+    for (var i = 0; i < LIBRARY.length; i += 1) if (LIBRARY[i].slug === slug) return LIBRARY[i];
+    return null;
   }
   if (libraryDialog) {
     libraryDialog.addEventListener("click", function (event) { if (event.target === libraryDialog) closeLibrary(); });
@@ -501,20 +546,36 @@ const WORKSPACES_SCRIPT = `
     if (libraryClose) libraryClose.addEventListener("click", closeLibrary);
     Array.prototype.forEach.call(document.querySelectorAll(".library-open"), function (button) {
       button.addEventListener("click", function () {
-        var card = button.closest ? button.closest(".library-card") : null;
-        if (!card) return;
-        var title = card.querySelector(".card-title");
-        var text = card.querySelector("p");
-        var titleText = title ? title.textContent : "";
-        APP.byId("library-dialog-title").textContent = titleText;
-        APP.byId("library-dialog-text").textContent = text ? text.textContent : "";
+        var slug = button.getAttribute("data-slug") || "";
+        var card = libraryCardData(slug);
+        var cardEl = button.closest ? button.closest(".library-card") : null;
+        if (!card || !cardEl) return;
+        var kindLabels = { pattern: "desen", technology: "teknoloji", data: "veri", client: "istemci" };
+        var kindBadge = APP.byId("library-dialog-kind");
+        if (kindBadge) kindBadge.textContent = kindLabels[card.kind] || "kütüphane";
+        APP.byId("library-dialog-title").textContent = card.name;
+        APP.byId("library-dialog-text").textContent = card.summary;
+        var details = APP.byId("library-dialog-details");
+        if (details) {
+          details.textContent = "";
+          (card.details || []).forEach(function (line) {
+            var li = document.createElement("li");
+            li.textContent = line;
+            details.appendChild(li);
+          });
+        }
         var add = APP.byId("library-add");
-        if (add) add.setAttribute("href", "/canvas?add=" + encodeURIComponent(button.getAttribute("data-slug") || "service") + "&name=" + encodeURIComponent(titleText));
+        if (add) {
+          var pattern = cardEl.getAttribute("data-pattern");
+          if (pattern) add.setAttribute("href", "/canvas?pattern=" + encodeURIComponent(pattern));
+          else add.setAttribute("href", "/canvas?add=" + encodeURIComponent(cardEl.getAttribute("data-add") || "service") + "&name=" + encodeURIComponent(card.name));
+        }
         libraryDialog.hidden = false;
         if (libraryClose) libraryClose.focus();
       });
     });
   }
+  applyLibraryView();
 
   load();
 `;
@@ -524,8 +585,8 @@ export function renderWorkspacesPage(locale: Locale = "tr"): string {
     title: t(locale, "page.workspaces.title"),
     active: "workspaces",
     description: "Architect Studio workspace list.",
-    body: localizeHtml(WORKSPACES_BODY, locale),
-    script: WORKSPACES_SCRIPT,
+    body: localizeHtml(WORKSPACES_BODY.replace("__LIBRARY_SECTION__", renderLibrarySection()), locale),
+    script: WORKSPACES_SCRIPT.replace("__LIBRARY_DATA__", JSON.stringify(LIBRARY_CARDS).replace(/</g, "\\u003c")),
     locale,
     design: [
       "D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08", "D09", "D10", "D11", "D12",

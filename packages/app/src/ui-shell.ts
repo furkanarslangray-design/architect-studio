@@ -747,6 +747,8 @@ ${TOKENS_CSS}
   .library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-3); }
   .library-filter { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: var(--space-3); }
   .library-filter .input { max-width: 280px; height: 36px; }
+  .library-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .library-tabs::-webkit-scrollbar { display: none; }
   .detail-steps { margin: 12px 0 0; padding-left: var(--space-4); color: var(--text-secondary); font-size: 12px; display: grid; gap: 4px; }
 
   /* Kullanım halkası (D17). */
@@ -767,7 +769,8 @@ ${TOKENS_CSS}
   @media (max-width: 760px) {
     .btn, .btn-sm, .btn-lg { min-height: 44px; min-width: 44px; }
     .tab { min-height: 44px; }
-    .input { height: 44px; }
+    .input, .library-filter .input { height: 44px; }
+    .library-filter { gap: var(--space-2); }
     .icon-btn { width: 44px; height: 44px; }
     .app-header { gap: var(--space-1); }
     .header-nav { gap: 0; margin-left: 0; overflow-x: auto; scrollbar-width: none; }

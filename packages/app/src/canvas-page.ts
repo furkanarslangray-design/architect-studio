@@ -16,6 +16,8 @@
 
 import { messagesFor, type Locale } from "@architect-studio/core";
 
+import { PATTERN_SEEDS } from "./library";
+
 import { TOKENS_CSS } from "./tokens";
 
 const CANVAS_CSS = `${TOKENS_CSS}
@@ -569,7 +571,7 @@ const CANVAS_CSS = `${TOKENS_CSS}
   }
   @media (max-width: 760px) {
     .btn, .btn-sm { min-height: 44px; min-width: 44px; }
-    .tab { min-height: 40px; }
+    .tab { min-height: 44px; min-width: 44px; }
     .topbar { gap: 8px; padding: 0 12px; }
     .topbar .brand, .topbar .workspace-name { display: none; }
     .canvas-tabs { position: static; margin-left: 0; }
@@ -581,6 +583,7 @@ const CANVAS_CSS = `${TOKENS_CSS}
       position: fixed; left: 8px; right: 8px; bottom: 52px; transform: none;
       justify-content: center; margin: 0; border-radius: 999px;
     }
+    .canvas-tools .btn { min-width: 44px; min-height: 44px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .edge-flow { animation: none !important; opacity: 0; }
@@ -827,6 +830,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
   }
 
   var EMPTY = { version: 1, nodes: [], edges: [], decisions: [], entities: [] };
+  var PATTERN_SEEDS = ${JSON.stringify(PATTERN_SEEDS).replace(/</g, "\\u003c")};
   var STORE = "architect-studio:canvas:";
   var COLORS = { service: "var(--accent)", database: "var(--success)", queue: "var(--warning)", external: "var(--purple)", ui: "var(--cyan)" };
   var ROLE_COLORS = { gateway: "var(--purple)", worker: "var(--cyan)", cache: "var(--muted)" };
@@ -2250,37 +2254,23 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     var add = urlParam("add");
     var addName = urlParam("name");
     if (pattern) {
+      var seed = PATTERN_SEEDS[pattern];
+      if (!seed || !Array.isArray(seed.nodes) || seed.nodes.length === 0) return false;
       var ids = [];
       var edgeId = 0;
-      function link(from, to, protocol) {
+      seed.nodes.forEach(function (item) {
+        ids.push(seedNode(item.kind, item.role || null, item.name, item.x, item.y));
+      });
+      (seed.edges || []).forEach(function (edge) {
+        if (ids[edge.from] === undefined || ids[edge.to] === undefined) return;
         edgeId += 1;
-        state.edges.push({ id: "e" + Date.now().toString(36) + edgeId, from: from, to: to, protocol: protocol });
-      }
-      if (pattern === "queue") {
-        ids.push(seedNode("service", "gateway", "Gateway", 24, 40));
-        ids.push(seedNode("service", null, "Sipariş servisi", 280, 40));
-        ids.push(seedNode("queue", null, "Kuyruk", 536, 40));
-        ids.push(seedNode("service", "worker", "Bildirim çalışanı", 280, 188));
-        link(ids[0], ids[1], "http");
-        link(ids[1], ids[2], "amqp");
-        link(ids[2], ids[3], "amqp");
-      } else if (pattern === "cache") {
-        ids.push(seedNode("service", null, "Okuma servisi", 24, 40));
-        ids.push(seedNode("database", "cache", "Önbellek", 280, 40));
-        ids.push(seedNode("database", null, "Veritabanı", 280, 188));
-        link(ids[0], ids[1], "tcp");
-        link(ids[0], ids[2], "sql");
-      } else if (pattern === "worker") {
-        ids.push(seedNode("service", null, "Yayıncı", 24, 40));
-        ids.push(seedNode("queue", null, "Kuyruk", 280, 40));
-        ids.push(seedNode("service", "worker", "Çalışan A", 536, 40));
-        ids.push(seedNode("service", "worker", "Çalışan B", 536, 188));
-        link(ids[0], ids[1], "amqp");
-        link(ids[1], ids[2], "amqp");
-        link(ids[1], ids[3], "amqp");
-      } else {
-        return false;
-      }
+        state.edges.push({
+          id: "e" + Date.now().toString(36) + edgeId,
+          from: ids[edge.from],
+          to: ids[edge.to],
+          protocol: edge.protocol || "http"
+        });
+      });
       markDirty();
       return true;
     }

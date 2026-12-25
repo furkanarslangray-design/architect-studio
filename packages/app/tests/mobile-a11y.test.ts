@@ -24,6 +24,7 @@ interface Page {
   goto(url: string, options?: Record<string, unknown>): Promise<unknown>;
   waitForTimeout(ms: number): Promise<void>;
   evaluate<T>(fn: () => T): Promise<T>;
+  evaluate<T, A>(fn: (arg: A) => T, arg: A): Promise<T>;
   keyboard: { press(key: string): Promise<void> };
   close(): Promise<void>;
 }
@@ -175,6 +176,34 @@ describe("390px screens with Playwright", () => {
         expect(await checkFocusRing(page), `${screen.path} focus ring`).toBe(true);
         await page.close();
       }
+
+      // The workspace library and its filter pills fit 390px in every filter state.
+      const libraryPage = await ctx.newPage();
+      await libraryPage.goto(`${localUrl}/workspace`, { waitUntil: "networkidle", timeout: 60_000 });
+      await libraryPage.waitForTimeout(800);
+      for (const filter of ["all", "pattern", "technology", "data"]) {
+        const fit = await libraryPage.evaluate((active: string) => {
+          const button = document.querySelector<HTMLButtonElement>(`[data-library-filter="${active}"]`);
+          button?.click();
+          const tabs = document.getElementById("library-tabs");
+          const library = document.getElementById("library");
+          const cards = [...document.querySelectorAll<HTMLElement>(".library-card")].filter((card) => !card.hidden);
+          const rights = cards.map((card) => card.getBoundingClientRect().right);
+          return {
+            scrollWidth: document.documentElement.scrollWidth,
+            tabsScroll: tabs ? tabs.scrollWidth - tabs.clientWidth : 0,
+            libraryRight: library ? library.getBoundingClientRect().right : 0,
+            cardRight: rights.length ? Math.max(...rights) : 0,
+            shown: cards.length,
+          };
+        }, filter);
+        expect(fit.scrollWidth, `${filter} page scroll width`).toBeLessThanOrEqual(390);
+        expect(fit.tabsScroll, `${filter} filter tabs overflow`).toBeLessThanOrEqual(1);
+        expect(fit.libraryRight, `${filter} library right`).toBeLessThanOrEqual(390);
+        expect(fit.cardRight, `${filter} card right`).toBeLessThanOrEqual(390);
+        expect(fit.shown, `${filter} card count`).toBeGreaterThan(0);
+      }
+      await libraryPage.close();
 
       // Guest canvas shows its sign-in banner.
       const guest = await ctx.newPage();
