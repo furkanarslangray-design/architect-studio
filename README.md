@@ -25,7 +25,7 @@
 
 </div>
 
-![Animated demo: the Architect Studio canvas screen — palette, nodes with moving edges, inspector and saved-revision toast](docs/assets/demo.svg)
+![Animated demo: live screenshot of the Architect Studio sign-in screen (/giris) at 1440x900, with a soft light sweep and a pulsing glow around the sign-in card](docs/assets/demo.svg)
 
 [**Live demo:** architect-studio.onrender.com](https://architect-studio.onrender.com) — free Render instance, the first request after idle takes 30–60 s.
 

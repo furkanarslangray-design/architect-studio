@@ -31,9 +31,10 @@ their existing shapes; `GET /api/docs` is new.
   served endpoint and builds both `docs/reference/openapi.yaml` (OpenAPI 3.1) and the
   new `GET /api/docs` HTML page. `packages/app/tests/api-docs.test.ts` checks the spec
   against the contract and the committed YAML.
-- **README demo**: `docs/assets/demo.svg` is an animated drawing of the canvas screen,
-  placed above the intro in both READMEs with the live demo link
-  (https://architect-studio.onrender.com).
+- **README demo**: `docs/assets/demo.svg` embeds a real screenshot of the live sign-in
+  screen (`/giris`, 1440x900, `docs/assets/demo.webp`) and adds a soft light sweep and a
+  pulsing glow around the sign-in card; placed above the intro in both READMEs with the
+  live demo link (https://architect-studio.onrender.com).
 - **Contribution files**: `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/`
   and `.github/pull_request_template.md` now describe the real commands (`pnpm lint`,
   13 typecheck projects, current test counts, contract drift and doc checks, good first
