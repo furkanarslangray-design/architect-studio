@@ -1,5 +1,6 @@
 import { messagesFor, t, type AnyMessageKey, type Locale } from "@architect-studio/core";
 
+import { SITE_HEAD_TAGS } from "./site-assets";
 import { TOKENS_CSS } from "./tokens";
 
 /**
@@ -474,11 +475,6 @@ ${TOKENS_CSS}
      yardımcı JS ile yapılır, hepsi prefers-reduced-motion altında durur. */
   html { color-scheme: dark; }
   html[data-theme="light"] { color-scheme: light; }
-  @view-transition { navigation: auto; }
-  ::view-transition-old(root) { animation: vt-out var(--duration-base) var(--ease) both; }
-  ::view-transition-new(root) { animation: vt-in var(--duration-slow) var(--ease) both; }
-  @keyframes vt-out { to { opacity: 0; transform: translateY(-4px); } }
-  @keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
   @keyframes page-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @keyframes skeleton-pulse { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
   @keyframes shine-sweep { 0%, 55% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
@@ -793,7 +789,6 @@ ${TOKENS_CSS}
   @media (prefers-reduced-motion: reduce) {
     .bg-fx .orb, .bg-fx .spark, .btn-shine::after, .main, .dialog { animation: none !important; }
     .btn-shine::after { display: none; }
-    ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
     *, *::before, *::after { scroll-behavior: auto !important; }
   }
 
@@ -1268,7 +1263,7 @@ export function appPage(options: {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="${escapeAttr(description)}">
-<title>${escapeAttr(title)} — architect-studio</title>
+${SITE_HEAD_TAGS}<title>${escapeAttr(title)} — architect-studio</title>
 <style>${UI_CSS}</style>
 </head>
 <body${design ? ` data-design="${design}"` : ""}>

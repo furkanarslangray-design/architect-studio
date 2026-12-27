@@ -121,7 +121,7 @@ describe("HTTP auth", () => {
     expect(response.headers.get("www-authenticate")).toBe(
       `Bearer resource_metadata="${ISSUER}/.well-known/oauth-protected-resource"`,
     );
-    expect(await response.json()).toEqual({ error: "Unauthorized", code: "unauthorized" });
+    expect(await response.json()).toMatchObject({ error: "Unauthorized", code: "unauthorized", requestId: expect.any(String) });
 
     const resource = await fetch(`${baseUrl}/.well-known/oauth-protected-resource`);
     expect(resource.status).toBe(200);

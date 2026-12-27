@@ -1,3 +1,4 @@
+import { SITE_HEAD_TAGS } from "./site-assets";
 import { TOKENS_CSS } from "./tokens";
 
 /**
@@ -25,8 +26,8 @@ export interface ApiRoute {
 }
 
 export const API_ROUTES: readonly ApiRoute[] = [
-  { method: "GET", path: "/api/health", tag: "System", summary: "Liveness probe with the server version", auth: "none" },
-  { method: "GET", path: "/api/version", tag: "System", summary: "Version, tokenizer and locales", auth: "none" },
+  { method: "GET", path: "/api/health", tag: "System", summary: "Liveness probe: `{ ok, version }`", auth: "none" },
+  { method: "GET", path: "/api/version", tag: "System", summary: "Version, tokenizer and locales: `{ name, version, tokenizer, locales }`", auth: "none" },
   { method: "GET", path: "/api/docs", tag: "System", summary: "This API reference page (HTML)", auth: "none" },
   { method: "POST", path: "/api/guest/session", tag: "Auth", summary: "Issue or reuse a signed guest cookie for the open canvas", auth: "none" },
   { method: "GET", path: "/api/i18n", tag: "System", summary: "Message catalog for a locale", auth: "none" },
@@ -119,9 +120,41 @@ export function buildOpenApiDocument(version: string): Record<string, unknown> {
           }
         : {}),
       responses: {
-        "200": { description: "Success." },
+        "200":
+          route.path === "/api/health"
+            ? {
+                description: "Success.",
+                content: {
+                  "application/json": {
+                    schema: {
+                      type: "object",
+                      required: ["ok", "version"],
+                      properties: { ok: { type: "boolean" }, version: { type: "string" } },
+                    },
+                  },
+                },
+              }
+            : route.path === "/api/version"
+              ? {
+                  description: "Success.",
+                  content: {
+                    "application/json": {
+                      schema: {
+                        type: "object",
+                        required: ["name", "version", "tokenizer", "locales"],
+                        properties: {
+                          name: { type: "string" },
+                          version: { type: "string" },
+                          tokenizer: { type: "string" },
+                          locales: { type: "array", items: { type: "string" } },
+                        },
+                      },
+                    },
+                  },
+                }
+              : { description: "Success." },
         default: {
-          description: "Error envelope `{ error, code, details? }`; see the error table in the README.",
+          description: "Error envelope `{ error, code, requestId, details? }`; see the error table in the README.",
           content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
         },
       },
@@ -147,10 +180,11 @@ export function buildOpenApiDocument(version: string): Record<string, unknown> {
       schemas: {
         Error: {
           type: "object",
-          required: ["error", "code"],
+          required: ["error", "code", "requestId"],
           properties: {
             error: { type: "string" },
             code: { type: "string" },
+            requestId: { type: "string" },
             details: {},
             detail: { type: "string" },
           },
@@ -196,7 +230,7 @@ ${rows}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Architect Studio API docs ${escapeHtml(version)}</title>
+${SITE_HEAD_TAGS}<title>Architect Studio API docs ${escapeHtml(version)}</title>
 <style>
 ${TOKENS_CSS}
 html { color-scheme: dark; }
@@ -241,10 +275,11 @@ footer { margin-top: 28px; color: var(--text-tertiary); font-size: 13px; }
 }
 </style>
 </head>
-<body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D10 D23 D29 D30">
+<body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D23 D29 D30">
 <main>
 <h1>Architect Studio HTTP API</h1>
 <p>Version ${escapeHtml(version)} · ${API_ROUTES.length} operations · generated from the route table in <code>packages/app/src/api-docs.ts</code>.</p>
+<p>Error answers share one envelope: <code>{ error, code, requestId, details? }</code>. Every response also carries an <code>x-request-id</code> header.</p>
 <p>Machine-readable contract: <a href="https://github.com/furkanarslangray-design/architect-studio/blob/main/docs/reference/openapi.yaml">OpenAPI 3.1 YAML</a> · error codes and shared body fields: <a href="https://github.com/furkanarslangray-design/architect-studio/blob/main/README.md#http-api">README → HTTP API</a>.</p>
 <p>Request bodies are limited to 256 KB and write endpoints use a per-IP per-minute budget. Browser pages (<code>/giris</code>, <code>/workspace</code>, <code>/canvas</code>, <code>/hesap/plan</code>, <code>/hesap/ayarlar</code>) are HTML screens described in <code>FRONTEND.md</code>.</p>
 <div class="table-wrap">

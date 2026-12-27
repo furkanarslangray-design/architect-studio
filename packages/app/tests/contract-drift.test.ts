@@ -65,6 +65,22 @@ const EXEMPT: ReadonlyArray<{ path: string; reason: string }> = [
     reason: "Settings page (FRONTEND.md §6.8): HTML, not an API endpoint.",
   },
   {
+    path: "/favicon.ico",
+    reason: "Public site icon (site-assets.ts): browser asset, not an API endpoint.",
+  },
+  {
+    path: "/manifest.webmanifest",
+    reason: "Public web app manifest (site-assets.ts): browser asset, not an API endpoint.",
+  },
+  {
+    path: "/robots.txt",
+    reason: "Crawler policy (site-assets.ts): public text file, not an API endpoint.",
+  },
+  {
+    path: "/sitemap.xml",
+    reason: "Public pages sitemap (site-assets.ts): public XML file, not an API endpoint.",
+  },
+  {
     path: "/api/webhooks/polar",
     reason: "Polar webhook: authenticated by signature instead of a bearer token, and it is inbound-only.",
   },

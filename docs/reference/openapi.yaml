@@ -2,10 +2,7 @@ openapi: 3.1.0
 info:
   title: Architect Studio HTTP API
   version: 2.8.2
-  description: Endpoints served by packages/app/src/server.ts. Every route is
-    listed in packages/app/src/api-docs.ts and matches the router; browser pages
-    (/giris, /workspace, /canvas, /hesap/plan, /hesap/ayarlar) and the OAuth
-    discovery routes are HTML/protocol surfaces documented in FRONTEND.md.
+  description: Endpoints served by packages/app/src/server.ts. Every route is listed in packages/app/src/api-docs.ts and matches the router; browser pages (/giris, /workspace, /canvas, /hesap/plan, /hesap/ayarlar) and the OAuth discovery routes are HTML/protocol surfaces documented in FRONTEND.md.
 servers:
   - url: http://127.0.0.1:3000
     description: Local default
@@ -15,14 +12,25 @@ paths:
       operationId: get_api_health
       tags:
         - System
-      summary: Liveness probe with the server version
+      summary: "Liveness probe: `{ ok, version }`"
       description: Public.
       responses:
         "200":
           description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - version
+                properties:
+                  ok:
+                    type: boolean
+                  version:
+                    type: string
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -32,14 +40,33 @@ paths:
       operationId: get_api_version
       tags:
         - System
-      summary: Version, tokenizer and locales
+      summary: "Version, tokenizer and locales: `{ name, version, tokenizer, locales }`"
       description: Public.
       responses:
         "200":
           description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - name
+                  - version
+                  - tokenizer
+                  - locales
+                properties:
+                  name:
+                    type: string
+                  version:
+                    type: string
+                  tokenizer:
+                    type: string
+                  locales:
+                    type: array
+                    items:
+                      type: string
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -55,8 +82,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -72,8 +98,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -89,8 +114,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -106,8 +130,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -123,8 +146,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -146,8 +168,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -169,8 +190,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -192,8 +212,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -215,8 +234,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -238,8 +256,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -261,8 +278,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -277,8 +293,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -300,8 +315,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -323,8 +337,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -340,8 +353,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -362,8 +374,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -385,8 +396,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -408,8 +418,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -436,8 +445,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -459,8 +467,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -487,8 +494,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -516,8 +522,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -544,8 +549,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -561,8 +565,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -583,8 +586,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -606,8 +608,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -634,8 +635,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -656,8 +656,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -679,8 +678,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -702,8 +700,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -719,8 +716,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -736,8 +732,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -753,8 +748,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -770,8 +764,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -793,8 +786,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -816,8 +808,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -833,8 +824,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -850,8 +840,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -872,8 +861,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -895,8 +883,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -912,8 +899,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -934,8 +920,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -951,8 +936,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -974,8 +958,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -991,8 +974,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -1014,8 +996,7 @@ paths:
         "200":
           description: Success.
         default:
-          description: Error envelope `{ error, code, details? }`; see the error table in
-            the README.
+          description: Error envelope `{ error, code, requestId, details? }`; see the error table in the README.
           content:
             application/json:
               schema:
@@ -1036,10 +1017,13 @@ components:
       required:
         - error
         - code
+        - requestId
       properties:
         error:
           type: string
         code:
+          type: string
+        requestId:
           type: string
         details: {}
         detail:

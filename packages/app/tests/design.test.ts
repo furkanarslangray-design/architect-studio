@@ -116,7 +116,7 @@ describe("design bind, check and apply", () => {
   });
 
   it("check passes with no bindings and flags every missing step once bound", () => {
-    expect(checkDesign(resolve(repo, "design"), repo)).toMatchObject({ ok: true, problems: [], bound: 92 });
+    expect(checkDesign(resolve(repo, "design"), repo)).toMatchObject({ ok: true, problems: [], bound: 105 });
 
     const dir = tempDesign();
     bindPage(dir, "/canvas", ["D21"]);

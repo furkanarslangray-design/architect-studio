@@ -53,6 +53,12 @@ import {
 import type { AuthStore, TenantProjectStore } from "@architect-studio/db";
 import { architectChat } from "./chat";
 import { renderApiDocsPage } from "./api-docs";
+import {
+  MANIFEST_WEBMANIFEST,
+  ROBOTS_TXT,
+  SITE_ICON_SVG,
+  SITEMAP_XML,
+} from "./site-assets";
 import { runPipeline, type PipelineOptions, type PipelineResult } from "./pipeline";
 import { isSearchProvider, type WebSearchResult } from "./web-search";
 import { isLoopbackHost, resolveListenHost } from "./listen-host";
@@ -327,6 +333,8 @@ export function createServer(options: ServerOptions = {}) {
   );
   /** Guest page opens and guest-session requests get their own tighter window. */
   const guestRateLimit = Math.min(rateLimit, numberFromEnv(process.env.RATE_LIMIT_GUEST_PER_MIN, 30));
+  /** Sign-in and registration get a tighter window than general API traffic. */
+  const authRateLimit = Math.min(rateLimit, numberFromEnv(process.env.RATE_LIMIT_AUTH_PER_MIN, 10));
   const enforceRate = async (key: string, limit: number = rateLimit): Promise<void> => {
     if (!Number.isFinite(limit) || limit <= 0) return;
     if (sharedRateLimit) {
@@ -600,7 +608,7 @@ export function createServer(options: ServerOptions = {}) {
       };
 
       if (request.method === "POST" && pathname === "/api/auth/register") {
-        await enforceRate(clientKey(request));
+        await enforceRate("auth:" + clientKey(request), authRateLimit);
         const body = await readJsonBody(request);
         const result = await accounts.register({ email: body.email, password: body.password });
         if (!result.ok) {
@@ -632,7 +640,7 @@ export function createServer(options: ServerOptions = {}) {
       }
 
       if (request.method === "POST" && pathname === "/api/auth/login") {
-        await enforceRate(clientKey(request));
+        await enforceRate("auth:" + clientKey(request), authRateLimit);
         const body = await readJsonBody(request);
         const result = await accounts.login({
           email: body.email,
@@ -838,7 +846,14 @@ export function createServer(options: ServerOptions = {}) {
         // The raw bytes are what the signature covers; never re-serialize them.
         const raw = await readRawBody(request);
         const result = await handle(raw, request.headers);
-        sendJson(response, result.status, result.body);
+        // Webhook failures keep the same envelope as every other JSON error.
+        sendJson(
+          response,
+          result.status,
+          result.status >= 400 && result.body && typeof result.body === "object"
+            ? { ...result.body, requestId }
+            : result.body,
+        );
         return;
       }
 
@@ -923,7 +938,7 @@ export function createServer(options: ServerOptions = {}) {
         const plan = await billing.planFor(context.userId, context.plan);
         const decision = await billing.authorize({ userId: context.userId, plan, requestId }, tool);
         if (decision.ok) return true;
-        sendJson(response, 402, { error: gateMessage(decision), ...paymentRequiredBody(decision) });
+        sendJson(response, 402, { error: gateMessage(decision), ...paymentRequiredBody(decision), requestId });
         return false;
       };
 
@@ -1229,6 +1244,30 @@ export function createServer(options: ServerOptions = {}) {
         return;
       }
 
+      // Public site assets: icon, manifest, robots and sitemap. Served before
+      // auth so crawlers and browsers get them without an account.
+      const siteAsset =
+        request.method === "GET"
+          ? pathname === "/favicon.ico"
+            ? { body: SITE_ICON_SVG, type: "image/svg+xml; charset=utf-8", cache: "public, max-age=86400" }
+            : pathname === "/manifest.webmanifest"
+              ? { body: MANIFEST_WEBMANIFEST, type: "application/manifest+json; charset=utf-8", cache: "public, max-age=3600" }
+              : pathname === "/robots.txt"
+                ? { body: ROBOTS_TXT, type: "text/plain; charset=utf-8", cache: "public, max-age=3600" }
+                : pathname === "/sitemap.xml"
+                  ? { body: SITEMAP_XML, type: "application/xml; charset=utf-8", cache: "public, max-age=3600" }
+                  : null
+          : null;
+      if (siteAsset) {
+        response.writeHead(200, {
+          "Content-Type": siteAsset.type,
+          "Content-Length": String(Buffer.byteLength(siteAsset.body)),
+          "Cache-Control": siteAsset.cache,
+        });
+        response.end(siteAsset.body);
+        return;
+      }
+
       // Anonymous guest identity for the open canvas: a signed cookie, no account.
       // Public on purpose, so the rate limit is the door.
       if (request.method === "POST" && pathname === "/api/guest/session") {
@@ -1466,6 +1505,7 @@ export function createServer(options: ServerOptions = {}) {
               currentVersion,
               currentRevisionId: currentVersion,
               currentState: currentRevision?.state ?? null,
+              requestId,
             });
             return;
           }
@@ -1887,13 +1927,15 @@ export function createServer(options: ServerOptions = {}) {
         });
       } else requestLog.warn(fields, "request failed");
 
+      // Every JSON error carries the same fields: error, code and requestId.
+      const sendError = (status: number, payload: Record<string, unknown>, headers: Record<string, string> = {}) =>
+        sendJson(response, status, { ...payload, requestId }, headers);
       if (error instanceof OAuthError) {
-        sendJson(response, error.status, error.toJSON(), error.headers);
+        sendError(error.status, error.toJSON() as Record<string, unknown>, error.headers);
         return;
       }
       if (error instanceof HttpError) {
-        sendJson(
-          response,
+        sendError(
           error.status,
           { error: error.key ? t(locale, error.key, error.vars) : message, code: error.code },
           error.headers,
@@ -1901,7 +1943,7 @@ export function createServer(options: ServerOptions = {}) {
         return;
       }
       if (error instanceof SandboxUnavailableError) {
-        sendJson(response, 400, {
+        sendError(400, {
           error: t(locale, "error.sandboxUnavailable", { detail: message }),
           code: "sandbox_unavailable",
           details: error.details,
@@ -1909,24 +1951,24 @@ export function createServer(options: ServerOptions = {}) {
         return;
       }
       if (message.startsWith("Invalid architecture state")) {
-        sendJson(response, 400, {
+        sendError(400, {
           error: t(locale, "error.invalidState", { detail: message.replace(/^Invalid architecture state:?\s*/, "") }),
           code: "invalid_state",
         });
         return;
       }
       if (message.startsWith("LLM ")) {
-        sendJson(response, 502, {
+        sendError(502, {
           error: t(locale, "error.llmFailed", { detail: message }),
           code: "llm_failed",
         });
         return;
       }
       if (message.startsWith("Unsupported ")) {
-        sendJson(response, 400, { error: message, code: "unsupported_runtime" });
+        sendError(400, { error: message, code: "unsupported_runtime" });
         return;
       }
-      sendJson(response, 500, {
+      sendError(500, {
         error: t(locale, "error.internal"),
         code: "internal_error",
         detail: process.env.NODE_ENV === "production" ? undefined : message,

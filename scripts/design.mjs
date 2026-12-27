@@ -14,7 +14,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export const PAGES = ["/giris", "/workspace", "/canvas", "/hesap/plan", "/hesap/ayarlar"];
+export const PAGES = ["/giris", "/workspace", "/canvas", "/hesap/plan", "/hesap/ayarlar", "/api/docs"];
 
 /** Source file that a page must carry `data-design="Dxx"` in once a number is implemented. */
 export const PAGE_FILES = {
@@ -23,6 +23,7 @@ export const PAGE_FILES = {
   "/canvas": "packages/app/src/canvas-page.ts",
   "/hesap/plan": "packages/app/src/plan-page.ts",
   "/hesap/ayarlar": "packages/app/src/settings-page.ts",
+  "/api/docs": "packages/app/src/api-docs.ts",
 };
 
 export const KINDS = ["token", "bilesen", "sayfa-ozelligi"];

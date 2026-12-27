@@ -66,7 +66,7 @@ describe("GET /api/quota", () => {
     try {
       const response = await fetch(`${app.baseUrl}/api/quota`);
       expect(response.status).toBe(401);
-      expect(await response.json()).toEqual({ error: "Unauthorized", code: "unauthorized" });
+      expect(await response.json()).toMatchObject({ error: "Unauthorized", code: "unauthorized", requestId: expect.any(String) });
     } finally {
       await app.stop();
     }

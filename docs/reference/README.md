@@ -164,6 +164,7 @@ set is enforced at boot — see
 | `REVERSE_TIMEOUT_MS` | `120000` | Job budget before `504 reverse_timeout` |
 | `RATE_LIMIT_PER_MIN` | `120` | Per-IP write budget |
 | `RATE_LIMIT_GUEST_PER_MIN` | `30` | Per-IP budget for guest canvas opens and `/api/guest/session` |
+| `RATE_LIMIT_AUTH_PER_MIN` | `10` | Per-IP budget for `/api/auth/login` and `/api/auth/register` |
 | `ARCHITECT_REA_BIN` | auto-detected | Explicit `rea` launcher path |
 | `TAVILY_API_KEY`, `BRAVE_API_KEY` | unset | Web search providers |
 | `REPRODUCIBLE` | unset | `1` zeros the duration metric |

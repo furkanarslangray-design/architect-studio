@@ -632,6 +632,46 @@ describe("canvas behaviour", () => {
     dom.window.close();
   });
 
+  it("reads the CSRF token before creating the first project", async () => {
+    const { dom, calls } = renderCanvas({
+      routes: {
+        "GET /api/me": () =>
+          response(200, {
+            user: { id: "u1", plan: "free" },
+            csrfToken: "tok-1",
+            trial: { endsAt: null, active: false },
+            quotas: {},
+          }),
+        "GET /api/projects": () => response(200, { projects: [], mode: "file" }),
+        "POST /api/projects": () =>
+          response(201, {
+            project: { id: "p1", name: "Demo", createdAt: "2026-12-14T00:00:00.000Z", revisionCount: 0 },
+          }),
+      },
+    });
+    await wait(80);
+
+    const order = calls.map((call) => `${call.method} ${call.url}`);
+    expect(order.indexOf("GET /api/me")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("GET /api/me")).toBeLessThan(order.indexOf("POST /api/projects"));
+    const created = calls.find((call) => call.method === "POST" && call.url === "/api/projects");
+    expect(created?.headers["X-CSRF-Token"]).toBe("tok-1");
+    dom.window.close();
+  });
+
+  it("fits seeded nodes inside the canvas on a narrow screen", async () => {
+    const html = renderCanvasPage("tr");
+    const { dom } = renderCanvas({ html, path: "/canvas?pattern=monolith" });
+    const { window } = dom;
+    await wait();
+    expect(window.document.querySelectorAll(".node")).toHaveLength(3);
+    expect(html).toContain("function fitView()");
+    expect(html).toContain('window.addEventListener("resize"');
+    // Reduced motion must not cancel the zoom/pan transform on the stage.
+    expect(html).not.toContain(".stage { transform: none !important; }");
+    dom.window.close();
+  });
+
   it("reports a failed project load and keeps the buttons off", async () => {
     const { dom, calls } = renderCanvas({
       routes: { "GET /api/projects": () => response(401, { error: "Unauthorized", code: "unauthorized" }) },

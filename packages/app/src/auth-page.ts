@@ -1,5 +1,6 @@
 import { t, type Locale } from "@architect-studio/core";
 
+import { SITE_HEAD_TAGS } from "./site-assets";
 import { UI_CSS } from "./ui-shell";
 
 const AUTH_CSS = `
@@ -246,7 +247,7 @@ function renderAuth(locale: Locale): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Architect Studio sign in and registration.">
-<title>${loginTitle} — architect-studio</title>
+${SITE_HEAD_TAGS}<title>${loginTitle} — architect-studio</title>
 <style>${UI_CSS}${AUTH_CSS}@media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

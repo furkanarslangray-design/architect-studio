@@ -74,7 +74,7 @@ describe("POST /api/webhooks/polar", () => {
     const raw = payload("subscription.canceled", "evt_http_bad");
     const unsigned = await post(raw, {});
     expect(unsigned.status).toBe(401);
-    expect(await unsigned.json()).toEqual({ error: "Invalid signature", code: "invalid_signature" });
+    expect(await unsigned.json()).toMatchObject({ error: "Invalid signature", code: "invalid_signature", requestId: expect.any(String) });
 
     const tampered = await post(`${raw} `, signPolarWebhook({ secret: WEBHOOK_SECRET, id: "evt_http_bad", body: raw }));
     expect(tampered.status).toBe(401);

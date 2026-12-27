@@ -161,7 +161,7 @@ describe("entitlement gate", () => {
       const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
       const response = await generate(baseUrl);
       expect(response.status).toBe(401);
-      expect(await response.json()).toEqual({ error: "Unauthorized", code: "unauthorized" });
+      expect(await response.json()).toMatchObject({ error: "Unauthorized", code: "unauthorized", requestId: expect.any(String) });
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
     }

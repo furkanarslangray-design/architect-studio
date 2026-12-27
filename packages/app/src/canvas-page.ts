@@ -17,6 +17,7 @@
 import { messagesFor, type Locale } from "@architect-studio/core";
 
 import { PATTERN_SEEDS } from "./library";
+import { SITE_HEAD_TAGS } from "./site-assets";
 
 import { TOKENS_CSS } from "./tokens";
 
@@ -425,11 +426,10 @@ const CANVAS_CSS = `${TOKENS_CSS}
     *, *::before, *::after {
       transition: none !important;
       animation: none !important;
-      transform: none !important;
       scroll-behavior: auto !important;
     }
     .node.dragging { transform: none !important; }
-    .stage { transform: none !important; }
+    .node-enter { transform: none !important; }
   }
   /* ===== v3 canvas layer (design/tokens.json): zümrüt cam, mint vurgu, yüzen kontroller ===== */
   @keyframes edge-dash { to { stroke-dashoffset: -72; } }
@@ -635,7 +635,7 @@ function renderPage(locale: Locale, guest = false): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${tr("canvas.pageTitle")}</title>
+${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
 <style>${CANVAS_CSS}</style>
 </head>
 <body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D18 D19 D20 D21 D22 D23 D24 D27 D28 D29 D30">
@@ -1127,6 +1127,46 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     panX = originX - (originX - panX) * ratio;
     panY = originY - (originY - panY) * ratio;
     zoom = clamped;
+    applyTransform();
+  }
+
+  /**
+   * Fit every node inside the visible canvas. Small screens use this on load so
+   * seeded pattern nodes are not cut off by the right edge; the user can still
+   * pan, zoom and drag after that.
+   */
+  function fitView() {
+    if (!state.nodes.length) {
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+      return;
+    }
+    var minX = Infinity;
+    var minY = Infinity;
+    var maxX = -Infinity;
+    var maxY = -Infinity;
+    state.nodes.forEach(function (node) {
+      var x = Number(node.props.x) || 0;
+      var y = Number(node.props.y) || 0;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x + 200);
+      maxY = Math.max(maxY, y + 96);
+    });
+    var width = Math.max(1, maxX - minX);
+    var height = Math.max(1, maxY - minY);
+    var cw = canvas.clientWidth || 0;
+    var ch = canvas.clientHeight || 0;
+    if (!cw || !ch) {
+      applyTransform();
+      return;
+    }
+    var pad = 16;
+    zoom = Math.min(1, Math.max(0.25, Math.min((cw - pad * 2) / width, (ch - pad * 2) / height)));
+    panX = (cw - width * zoom) / 2 - minX * zoom;
+    panY = (ch - height * zoom) / 2 - minY * zoom;
     applyTransform();
   }
 
@@ -2588,15 +2628,24 @@ window.__GUEST__ = ${guest ? "true" : "false"};
       if (cachedGuest) dirty = true;
       applyUrlSeed();
       render();
+      fitView();
       return;
     }
     loading.hidden = false;
     empty.hidden = true;
     updateSaveButton();
     var fromUrl = projectIdFromPath();
-    var step = fromUrl
-      ? Promise.resolve({ project: null, id: fromUrl })
-      : request("GET", "/api/projects").then(function (list) {
+    // The CSRF token comes from /api/me, so fetch it before the first write
+    // (POST /api/projects) instead of after the project already exists.
+    var step = request("GET", "/api/me")
+      .then(function (me) {
+        if (me.ok && me.data && me.data.csrfToken) csrf = me.data.csrfToken;
+      })
+      .catch(function () { return null; })
+      .then(function () {
+        return fromUrl
+          ? Promise.resolve({ project: null, id: fromUrl })
+          : request("GET", "/api/projects").then(function (list) {
           if (!list.ok) {
             var described = describe(list);
             showBanner(bannerText, described.text, bannerCode, described.code, "danger");
@@ -2622,6 +2671,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
             return { project: created.data.project, id: created.data.project.id };
           });
         });
+      });
 
     step.then(function (found) {
       if (!found || !found.id) {
@@ -2633,11 +2683,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
       projectId = found.id;
       projectName = found.project && found.project.name ? found.project.name : "";
       workspaceName.textContent = projectName || T("common.loading");
-      return loadCanvas().then(function () {
-        return request("GET", "/api/me").then(function (me) {
-          if (me.ok && me.data && me.data.csrfToken) csrf = me.data.csrfToken;
-        }).catch(function () { return null; });
-      });
+      return loadCanvas();
     }).catch(function () {
       loading.hidden = true;
       showBanner(bannerText, T("common.networkError"), bannerCode, "network_error", "danger");
@@ -2646,10 +2692,16 @@ window.__GUEST__ = ${guest ? "true" : "false"};
       loading.hidden = true;
       applyUrlSeed();
       render();
+      fitView();
       var mode = runModeFromUrl();
       if (mode) goRun(mode);
     });
   }
+
+  // A phone rotation or resize refits the seeded canvas so nothing stays cut off.
+  window.addEventListener("resize", function () {
+    if (window.innerWidth <= 760) fitView();
+  });
 
   boot();
 })();
