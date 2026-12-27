@@ -378,16 +378,21 @@ ajan yöneticileri karıştırmaz.
 Ortak gövde alanları: `idea` **veya** `state`, `demo`, `apiKey`, `baseUrl`, `model`,
 `packageManager`, `testRunner`, `locale`, `sandbox`, `webSearch`. Gövde 256 KB ile
 sınırlıdır; yazma uçları IP başına dakikalık bütçeyle korunur (`RATE_LIMIT_PER_MIN`,
-varsayılan 120).
+varsayılan 120). Verilen `baseUrl` 80/443 portunda, kimlik bilgisi olmayan bir http(s)
+adresi olmalıdır; model ağ geçidi özel/loopback adresleri (DNS cevapları dahil),
+yönlendirmeleri ve aşırı büyük yanıtları reddeder. `LLM_ALLOWED_HOSTS` host'ları daraltır;
+`LLM_ALLOW_PRIVATE_NETWORK=1` yerel model için tek kaçıştır (bkz. Yapılandırma).
 
 | Kod | Anlamı |
 |---|---|
 | `400` | Geçersiz girdi, state, yol veya sandbox (`path_not_allowed`, `invalid_name` dahil) |
 | `401` | Oturum veya anahtar yok, ya da `invalid_credentials` |
 | `402` | `payment_required` — kota doldu ya da plan gerekli (gövdede `upgrade`) |
-| `403` | `reverse_disabled` — ağa açık bağlanmada sınırsız reverse; başka hesabın projesinde `forbidden`; oturum yazmasında belirteç yoksa `csrf_failed` |
+| `403` | `reverse_disabled` — ağa açık bağlanmada sınırsız reverse; başka hesabın projesinde `forbidden`; oturum yazmasında belirteç yoksa `csrf_failed`; OAuth belirteci `architect:write` kapsamına sahip değilse `insufficient_scope` |
+| `404` | Bilinmeyen uç, proje/workspace, revizyon, anahtar, oturum veya profil ya da başka hesabın reverse işi |
+| `409` | Bayat tuval sürümünde `version_conflict`, `email_taken` veya deneme zaten alınmışsa |
 | `413` | Gövde çok büyük |
-| `429` | Rate limit veya `reverse_busy` kuyruk zaman aşımı |
+| `429` | Rate limit, `reverse_busy` kuyruk zaman aşımı veya kullanıcının çalışan iş sınırı |
 | `502` | LLM sağlayıcı hatası |
 | `504` | `reverse_timeout` |
 
@@ -458,8 +463,10 @@ sonrası soğuk **110,5 → 52,9 ms**, sıcak **18,7 → 5,8 ms**, sıcak yolda 
 `POST /api/reverse/jobs` gövdesi `/api/reverse` ile aynıdır ve `202 { jobId, status,
 events }` döner. `GET /api/reverse/jobs/<id>/events` `text/event-stream` olarak
 `scan → rea → merge → validate → done|error` akıtır; `done` olayının `payload` alanı tam
-`/api/reverse` yanıtıdır. Biten işler 5 dakika saklanır; aynı kuyruk ve güvenlik sınırları
-geçerlidir.
+`/api/reverse` yanıtıdır. Biten işler 5 dakika saklanır (en fazla 50). Her iş onu oluşturan
+kullanıcıya aittir: liste, durum ve olaylar başka hesap için 404 döner, bir kullanıcı aynı
+anda en fazla 3 iş çalıştırır (429 `reverse_busy`), çalışan iş asla prune edilmez; aynı
+kuyruk ve güvenlik sınırları geçerlidir.
 
 ## Proje ve revizyonlar (SQLite)
 
@@ -575,7 +582,7 @@ sequenceDiagram
     participant A as Kodlama ajanı / tarayıcı
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.8.2), capabilities
+    M-->>A: serverInfo (2.9.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -706,6 +713,13 @@ değil) ve var olan paket adı reddedilir.
 | `REVERSE_QUEUE_TIMEOUT_MS` | `30000` | Kuyruk bütçesi; aşımda `429 reverse_busy` |
 | `REVERSE_TIMEOUT_MS` | `120000` | İş bütçesi; aşımda `504 reverse_timeout`, `rea`'ya da geçer |
 | `RATE_LIMIT_PER_MIN` | `120` | IP başına yazma bütçesi |
+| `RATE_LIMIT_EXPENSIVE_PER_MIN` | `20` | Sohbet, üretim, önizleme, sandbox ve reverse için daha sıkı bütçe |
+| `LLM_ALLOWED_HOSTS` | yok (herkese açık hostlar) | BYOK model `baseUrl` için virgülle ayrılmış host izin listesi |
+| `LLM_ALLOW_PRIVATE_NETWORK` | yok | `1` loopback/özel adreste yerel modele izin verir (tek kaçış) |
+| `TRUST_PROXY` | yok | Ters proxy arkasında `X-Forwarded-For`'a güvenir (`1`) |
+| `TRUST_PROXY_HOPS` | `1` | `X-Forwarded-For` içinde sağdan sayılan güvenilen proxy atlaması |
+| `PUBLIC_ORIGIN` | issuer veya canlı site | Giden postadaki bağlantıların taban adresi (Host başlığı asla) |
+| `ARCHITECT_ALLOW_EPHEMERAL_STATE` | yok | `NODE_ENV=production` altında bellek içi duruma izin verir (`1`) |
 | `ARCHITECT_REA_BIN` | otomatik | Açık `rea` launcher yolu |
 | `TAVILY_API_KEY`, `BRAVE_API_KEY` | yok | Web arama sağlayıcıları (`auto` DuckDuckGo'ya düşer) |
 | `REPRODUCIBLE` | yok | `1` süre metriğini sıfırlar, hash sabitlenir |
@@ -775,25 +789,34 @@ flowchart LR
   doğrulandı).
 - **MCP girişi:** `pnpm mcp` stdio sunucusunu doğrudan `tsx` ile başlatır; ek build adımı
   yoktur ve el sıkışma bir testle kapsanır.
+- **Model çıkışı korunur:** BYOK `baseUrl` tek ağ geçidinde (`packages/core/src/prompt.ts`)
+  denetlenir: loopback, RFC1918, link-local, CGNAT, IPv6 ULA ve IPv4-mapped hedefler DNS
+  kontrolünden sonra reddedilir, yönlendirme hatadır, yalnız 80/443 portu kabul edilir ve
+  yanıt gövdesi sınırlıdır. `LLM_ALLOWED_HOSTS` host'ları daraltır;
+  `LLM_ALLOW_PRIVATE_NETWORK=1` yerel model için tek kaçıştır.
+- **Kapsam, sahiplik ve proxy atlaması uygulanır:** OAuth belirteçleri yalnız verilen
+  kapsamda çalışır (yazma uçları ve `/mcp` için `architect:write`), reverse işleri yalnız
+  sahibine görünür (diğerinde 404), proxy başlıkları `TRUST_PROXY_HOPS` ile sağdan okunur;
+  bozuk çerez 500 değil 401 döner.
 - **Diske sır yazılmaz:** BYOK anahtarı yalnızca istek gövdesindedir; üretilen pakete sır
   girmez, sandbox alt süreçleri API anahtarlarını devralmaz.
 
 ## Testler
 
 ```bash
-pnpm test        # nx run-many -t test — 115 dosyada 750 test (741 geçti, 9 atlandı)
+pnpm test        # nx run-many -t test — 126 dosyada 860 test (848 geçti, 12 atlandı)
 pnpm typecheck   # nx run-many -t typecheck — 13 proje
 pnpm build       # typecheck + test
 ```
 
-2026-12-24 tarihli tam `pnpm exec vitest run` koşusu 115 test dosyası (112 geçti, 3 atlandı) ve
-750 test (741 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
+2026-12-27 tarihli tam `pnpm exec vitest run` koşusu 126 test dosyası (123 geçti, 3 atlandı) ve
+860 test (848 geçti, 12 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
 `TEST_DATABASE_URL` / `TEST_S3_*` yokken yerelde atlanır; CI bunları koşar.
 
 | Paket | Test dosyası |
 |---|---|
-| app | 62 |
-| core | 14 |
+| app | 72 |
+| core | 15 |
 | billing | 8 |
 | db | 8 |
 | packager | 5 |
@@ -889,9 +912,9 @@ README koddan güncellenir, tersi değil:
 
 | Yer | Değer | Kural |
 |---|---|---|
-| `package.json` → `version` | `2.8.2` | Tek kaynak |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.8.2` | `/`, `/api/health`, `/api/version` tarafından sunulur |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.8.2` | MCP el sıkışmasında bildirilir |
+| `package.json` → `version` | `2.9.0` | Tek kaynak |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.9.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.9.0` | MCP el sıkışmasında bildirilir |
 | Bu README başlığı, rozetler ve [Testler](#testler) tablosu | kodu izler | Bağımsız sürüm numarası yok |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Özel workspace paketleri; yayınlanmaz, sürüm numarası değildir |
 
@@ -920,10 +943,10 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
 
 ## Bilinçli sınırlar
 
-- **Proje şimdilik hobi projesidir, ticari SaaS değildir.** Polar ödeme yolu kapalıdır:
-  `BILLING_ENABLED` false kalır, checkout ve webhook `503 billing_disabled` döner ve dışarıya
-  abonelik durumu çıkmaz. Hukuk metinleri ileride kullanılmak üzere `archive/legal/`
-  altında arşivdedir ve yayında değildir. Kotalar plan başına aylık sayaçtır
+- **Proje şimdilik hobi projesidir, ticari SaaS değildir.** Satışta plan yoktur: Polar
+  ödeme yolu kapalıdır (`BILLING_ENABLED` false kalır), checkout ve webhook
+  `503 billing_disabled` döner ve dışarıya abonelik durumu çıkmaz. Hukuk metinleri ileride
+  kullanılmak üzere `archive/legal/` altında arşivdedir ve yayında değildir. Kotalar plan başına aylık sayaçtır
   (`packages/billing/src/plans.ts`); kredi defteri ve `/api/credits` bakiye ucu bunların
   yanında vardır. Hakkı dolan plan, gövdesinde yükseltme yolu olan `402` döner.
 - **Tuval durumu sunucuda saklanır.** `packages/app/src/canvas-page.ts` HTML, CSS ve betiği bir
@@ -944,6 +967,10 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
   `SENTRY_DSN` verilirse hatalar düz `fetch` ile Sentry'ye gönderilir; yoksa süreçten
   hiçbir şey çıkmaz. Ayrıntı: `docs/reference/logging.md` ve
   `docs/reference/observability.md`.
+- **Tema başlatma tek paylaşılan betiktir.** `ui-shell.ts` içindeki `THEME_BOOT_SCRIPT`
+  önce `localStorage`, sonra `prefers-color-scheme` okur ve `data-theme` yazar; giriş sayfası,
+  uygulama ekranları, `/canvas` ve `/api/docs` bunu paylaşır, böylece açık tema ilk açılışta
+  ve API belgeleri sayfasında da çalışır.
 - **Arayüz dili hesaba kaydedilir.** Ekranlar (`/giris`, `/workspace`, `/hesap/plan`,
   `/hesap/ayarlar`) ve tuval, metinlerini `packages/core/src/i18n/ui.ts` kataloğundan alır
   (8 dil). Oturum açmış kullanıcı dili `PATCH /api/settings/profile {locale}` ile kaydeder
@@ -1027,6 +1054,8 @@ Token sayımı gerçek BPE tokenizer (`gpt-tokenizer`) ile yapılır.
 | [`docs/reference/state-versioning.md`](docs/reference/state-versioning.md) | `ArchState` sürüm sözleşmesi ve migrasyon |
 | [`docs/reference/mcp.md`](docs/reference/mcp.md) | MCP araçları, taşımalar ve `payment_required` |
 | [`docs/plan/project-summary.md`](docs/plan/project-summary.md) | geliştirici devir notu |
+| [`docs/plan/audit-deferred.md`](docs/plan/audit-deferred.md) | 2026-12-27 denetiminden ertelenen işler |
+| [`docs/audit/2026-12-27-denetim.md`](docs/audit/2026-12-27-denetim.md) | 2026-12-27 denetim raporu |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | kurulum, kontroller ve paket ekleme |
 | [`docs/superpowers/specs/2026-11-22-agent-package-design.md`](docs/superpowers/specs/2026-11-22-agent-package-design.md) | özgün tasarım spesifikasyonu |
 | [`docs/superpowers/plans/2026-11-22-usable-mvp.md`](docs/superpowers/plans/2026-11-22-usable-mvp.md) | özgün MVP planı |

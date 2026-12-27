@@ -1,12 +1,12 @@
-# PROJECT-SUMMARY — AI Principal Architect (v2.8.2)
+# PROJECT-SUMMARY — AI Principal Architect (v2.9.0)
 
-Yeni geliştirici devir teslim notu. Son güncelleme: 2026-12-17.
+Yeni geliştirici devir teslim notu. Son güncelleme: 2026-12-27.
 
 ## 1. Proje nerede?
 
 **Klasör:** `/home/furkanarslangray/architect-studio` (bu çalışma kopyasında worktree)
 **Branch:** `mvp` / `main` (çalışma dalı `freebuff/frontend-temizleme-ve-frontend-spec-olu-turma`)
-**Durum:** v2.8.2 — Nx monorepo (13 proje), sohbet motoru, morluto/rea köprüsü, MCP
+**Durum:** v2.9.0 — Nx monorepo (13 proje), sohbet motoru, morluto/rea köprüsü, MCP
 güvenlik sertleştirmesi, sınırlı önbellekler, hesaplar, beş planlı kota modeli, Polar
 ödeme yolu, kiracı izolasyonu, sandbox sınırları ve tuval arayüzü tamamlandı. Depo bir MCP
 sunucusu, HTTP API, CLI ve `/canvas` tuval sayfası olarak çalışır; hukuki metinler

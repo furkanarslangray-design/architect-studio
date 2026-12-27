@@ -432,18 +432,21 @@ target so a downstream agent does not mix managers.
 Shared body fields: `idea` **or** `state`, `demo`, `apiKey`, `baseUrl`, `model`,
 `packageManager`, `testRunner`, `locale`, `sandbox`, `webSearch`. Request bodies are
 limited to 256 KB; write endpoints are protected by a per-IP per-minute budget
-(`RATE_LIMIT_PER_MIN`, default 120).
+(`RATE_LIMIT_PER_MIN`, default 120). A supplied `baseUrl` must be an http(s) URL on port
+80/443 without credentials; the model gateway refuses private/loopback addresses (DNS
+answers included), redirects and oversized replies. `LLM_ALLOWED_HOSTS` limits the hosts;
+`LLM_ALLOW_PRIVATE_NETWORK=1` is the explicit escape for a local model (see Configuration).
 
 | Status | Meaning |
 |---|---|
 | `400` | Invalid input, state, path or sandbox (including `path_not_allowed`, `invalid_name`) |
 | `401` | No session or key, or `invalid_credentials` |
 | `402` | `payment_required` — quota exhausted or the plan is required (`upgrade` inside the body) |
-| `403` | `reverse_disabled` — unbounded reverse on a network-facing bind; `forbidden` for another account's project/workspace; `csrf_failed` on a session write without the token |
-| `404` | Unknown route, project/workspace, revision, key, session or profile |
+| `403` | `reverse_disabled` — unbounded reverse on a network-facing bind; `forbidden` for another account's project/workspace; `csrf_failed` on a session write without the token; `insufficient_scope` when an OAuth token lacks `architect:write` |
+| `404` | Unknown route, project/workspace, revision, key, session or profile, or another account's reverse job |
 | `409` | `version_conflict` for a stale canvas version, `email_taken`, or a trial already claimed |
 | `413` | Body too large |
-| `429` | Rate limit or `reverse_busy` queue timeout |
+| `429` | Rate limit, `reverse_busy` queue timeout or a user's running-job limit |
 | `502` | LLM provider failure |
 | `504` | `reverse_timeout` |
 
@@ -550,7 +553,10 @@ child process are all skipped, and the response reports `cacheHit: true`.
 status, events }`. `GET /api/reverse/jobs/<id>/events` streams `scan → rea → merge →
 validate → done|error` as `text/event-stream`; the `done` event's `payload` is the full
 `/api/reverse` response. `GET /api/reverse/jobs/<id>` returns the status and the whole
-history; finished jobs are kept for 5 minutes. The same queue and security limits apply.
+history; finished jobs are kept for 5 minutes (at most 50). Each job belongs to the user
+that created it: list, status and events answer 404 for another account, one user may run
+at most 3 jobs at once (429 `reverse_busy`), and a running job is never pruned. The same
+queue and security limits apply.
 
 ## Projects and revisions (SQLite)
 
@@ -667,7 +673,7 @@ sequenceDiagram
     participant A as Coding agent / scanner
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.8.2), capabilities
+    M-->>A: serverInfo (2.9.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -805,6 +811,13 @@ kebab-case) and existing package names are rejected.
 | `REVERSE_QUEUE_TIMEOUT_MS` | `30000` | Queue budget before `429 reverse_busy` |
 | `REVERSE_TIMEOUT_MS` | `120000` | Job budget before `504 reverse_timeout`, also passed to `rea` |
 | `RATE_LIMIT_PER_MIN` | `120` | Per-IP write budget |
+| `RATE_LIMIT_EXPENSIVE_PER_MIN` | `20` | Tighter budget for chat, generate, preview, sandbox and reverse |
+| `LLM_ALLOWED_HOSTS` | unset (any public host) | Comma-separated host allowlist for the BYOK model `baseUrl` |
+| `LLM_ALLOW_PRIVATE_NETWORK` | unset | `1` allows a local model on loopback/private addresses (the only escape) |
+| `TRUST_PROXY` | unset | `1` trusts `X-Forwarded-For` behind a reverse proxy |
+| `TRUST_PROXY_HOPS` | `1` | Trusted proxy hops counted from the right of `X-Forwarded-For` |
+| `PUBLIC_ORIGIN` | issuer or the live site | Base URL for links in outbound mail (never the Host header) |
+| `ARCHITECT_ALLOW_EPHEMERAL_STATE` | unset | `1` allows in-memory state under `NODE_ENV=production` |
 | `ARCHITECT_REA_BIN` | auto-detected | Explicit `rea` launcher path |
 | `TAVILY_API_KEY`, `BRAVE_API_KEY` | unset | Web search providers (`auto` falls back to DuckDuckGo) |
 | `REPRODUCIBLE` | unset | `1` zeros the duration metric for stable hashes |
@@ -874,6 +887,15 @@ flowchart LR
   name are treated literally instead of being handed to a shell (covered by a test).
 - **MCP entry:** `pnpm mcp` starts the stdio server directly with `tsx`; no build step is
   needed, and the handshake is covered by a test.
+- **Model egress is guarded:** the BYOK `baseUrl` is checked in one gateway
+  (`packages/core/src/prompt.ts`): loopback, RFC1918, link-local, CGNAT, IPv6 ULA and
+  IPv4-mapped targets are refused after a DNS check, redirects are an error, only port
+  80/443 is accepted, and the reply body is capped. `LLM_ALLOWED_HOSTS` narrows the hosts;
+  `LLM_ALLOW_PRIVATE_NETWORK=1` is the only escape for a local model.
+- **Scopes, ownership and proxy hops are enforced:** OAuth tokens only act within their
+  granted scopes (write routes and `/mcp` need `architect:write`), reverse jobs are visible
+  only to their owner (404 otherwise), and proxy headers are read from the right with
+  `TRUST_PROXY_HOPS`; malformed cookies are a 401, never a 500.
 - **No secrets on disk:** BYOK keys live in the request body only; the generated package
   contains no key material, and sandbox children never inherit API keys.
 - **Static analysis:** Semgrep OSS (`.github/workflows/semgrep.yml`) runs `p/default`,
@@ -885,19 +907,19 @@ flowchart LR
 ## Tests
 
 ```bash
-pnpm test        # nx run-many -t test — 750 tests in 115 files (741 passed, 9 skipped)
+pnpm test        # nx run-many -t test — 860 tests in 126 files (848 passed, 12 skipped)
 pnpm typecheck   # nx run-many -t typecheck — 13 projects
 pnpm build       # typecheck + test
 ```
 
-A full `pnpm exec vitest run` on 2026-12-24 reported 115 test files (112 passed, 3 skipped) and
-750 tests (741 passed, 9 skipped). The suites that drive Postgres and an S3-compatible store
+A full `pnpm exec vitest run` on 2026-12-27 reported 126 test files (123 passed, 3 skipped) and
+860 tests (848 passed, 12 skipped). The suites that drive Postgres and an S3-compatible store
 skip locally without `TEST_DATABASE_URL` / `TEST_S3_*`; CI runs them.
 
 | Package | Test files |
 |---|---|
-| app | 62 |
-| core | 14 |
+| app | 72 |
+| core | 15 |
 | billing | 8 |
 | db | 8 |
 | packager | 5 |
@@ -997,9 +1019,9 @@ projection of it, and the README is updated *from* the code — never the other 
 
 | Location | Value | Rule |
 |---|---|---|
-| `package.json` → `version` | `2.8.2` | Source of truth |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.8.2` | Served by `/`, `/api/health`, `/api/version` |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.8.2` | Reported in the MCP handshake |
+| `package.json` → `version` | `2.9.0` | Source of truth |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.9.0` | Served by `/`, `/api/health`, `/api/version` |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.9.0` | Reported in the MCP handshake |
 | This README title, badge and [Tests](#tests) table | follows the code | No independent number |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Private workspace packages; never published, never the release number |
 
@@ -1029,10 +1051,10 @@ the code, the README is wrong — fix the README in the same change.
 
 ## Deliberate limits
 
-- **This is a hobby project for now, not a commercial SaaS.** The Polar payment path is
-  closed: `BILLING_ENABLED` stays false, checkout and webhook answer `503 billing_disabled`,
-  and no subscription state leaves the process. The legal texts live in `archive/legal/` for
-  future use and are not published. Quotas are monthly counters per plan
+- **This is a hobby project for now, not a commercial SaaS.** No paid plans are sold: the
+  Polar payment path is closed (`BILLING_ENABLED` stays false), checkout and webhook answer
+  `503 billing_disabled`, and no subscription state leaves the process. The legal texts live
+  in `archive/legal/` for future use and are not published. Quotas are monthly counters per plan
   (`packages/billing/src/plans.ts`); the credit ledger and `/api/credits` balance endpoint
   exist alongside them. A plan at its limit answers `402` with the upgrade path in the body.
 - **Canvas state is server-backed.** `packages/app/src/canvas-page.ts` holds the HTML, CSS
@@ -1052,6 +1074,10 @@ the code, the README is wrong — fix the README in the same change.
   Errors can be sent to Sentry with plain `fetch` when `SENTRY_DSN` is set; without it
   nothing leaves the process. See `docs/reference/logging.md` and
   `docs/reference/observability.md`.
+- **Theme boot is one shared inline script.** `THEME_BOOT_SCRIPT` in `ui-shell.ts` picks
+  `localStorage`, then `prefers-color-scheme`, then writes `data-theme`; the sign-in page,
+  app screens, `/canvas` and `/api/docs` all use it, so light mode works on first visit and
+  on the API docs page too.
 - **The interface language belongs to the account.** The screens (`/giris`, `/workspace`,
   `/hesap/plan`, `/hesap/ayarlar`) and the canvas take their text from the 8-language
   catalog in `packages/core/src/i18n/ui.ts`. A signed-in user saves the language with
@@ -1136,6 +1162,8 @@ Token counts use a real BPE tokenizer (`gpt-tokenizer`).
 | [`docs/reference/state-versioning.md`](docs/reference/state-versioning.md) | `ArchState` version contract and migration |
 | [`docs/reference/mcp.md`](docs/reference/mcp.md) | MCP tools, transports and `payment_required` |
 | [`docs/plan/project-summary.md`](docs/plan/project-summary.md) | developer handover notes |
+| [`docs/plan/audit-deferred.md`](docs/plan/audit-deferred.md) | work deferred from the 2026-12-27 audit |
+| [`docs/audit/2026-12-27-denetim.md`](docs/audit/2026-12-27-denetim.md) | the 2026-12-27 audit report (Turkish) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | setup, checks and adding packages |
 | [`docs/superpowers/specs/2026-11-22-agent-package-design.md`](docs/superpowers/specs/2026-11-22-agent-package-design.md) | original design spec |
 | [`docs/superpowers/plans/2026-11-22-usable-mvp.md`](docs/superpowers/plans/2026-11-22-usable-mvp.md) | original MVP plan |

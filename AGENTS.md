@@ -51,7 +51,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `FRONTEND.md` | Güncel arayüz sözleşmesi: ekranlar, yollar, uçlar, erişilebilirlik | Tuval/arayüz veya HTTP sözleşmesi işinde |
 | `FRONTEND_SPEC.md` | Eski web arayüzü spesifikasyonu (tarihsel) | Yalnız geçmiş bağlamı okunurken |
 | `STATE.md` | S4 sandbox sınırları için kısa devir notu | S4 işine devam ederken |
-| `CHANGELOG.md` | Sürüm sürüm değişiklikler; en üst 2.8.2 | Sürüm ve release işinde |
+| `CHANGELOG.md` | Sürüm sürüm değişiklikler; en üst 2.9.0 | Sürüm ve release işinde |
 | `LICENSE` | Apache-2.0 lisansı | Lisans/atıf işinde |
 | `SECURITY.md`, `SUPPORT.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` | Güvenlik, destek, katkı ve davranış kuralları | Süreç veya politika sorusunda |
 | `examples/` | Örnek `ArchState`, corpus ve eval girdileri | State örneği veya eval işinde |
@@ -173,7 +173,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `docs/operations/` | Dağıtım, migration, yedek, sağlık, test, CI/CD | Operasyon/CI işlerinde |
 | `docs/security/` | Tehdit modeli, gizlilik, sır yönetimi, release build | Güvenlik işlerinde |
 | `docs/clients/` | Claude Code/Desktop, Cursor, VS Code MCP kurulumu | İstemci bağlantısı |
-| `docs/plan/` | Batch planları, ilerleme, yol haritası, devir özeti, bilinen konular, kapatılan eski dallar (`retired-wip.md`) | Plan/tarihçe |
+| `docs/plan/` | Batch planları, ilerleme, yol haritası, devir özeti, bilinen konular, kapatılan eski dallar (`retired-wip.md`), denetimden ertelenenler (`audit-deferred.md`) | Plan/tarihçe |
 | `docs/superpowers/` | Tarihsel tasarım plan ve spesifikasyonları | Yalnız geçmiş bağlam |
 | `docs/reports/` | `consistency-check` ve `quality-check` tam tarama raporları | Denetim sonucunu okurken |
 | `docs/adr/` | Mimari karar kayıtları (`0001`–`0005`) ve indeks | Karar gerekçesi ararken |

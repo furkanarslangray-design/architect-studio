@@ -5,7 +5,7 @@ Bu dosya arayüzün tek kaynağıdır. Ekranlar, token'lar, metinler ve istekler
 ve `packages/billing/src/switch.ts` dosyalarındaki gerçek davranışla eşleşir. Kodda karşılığı
 olmayan bir şey burada "uç yok" diye yazılır, uydurulmaz.
 
-**Durum (2.8.2).** Arayüz ekranları geldi. `packages/web` yok: `/giris`, `/workspace`,
+**Durum (2.9.0).** Arayüz ekranları geldi. `packages/web` yok: `/giris`, `/workspace`,
 `/hesap/plan` ve `/hesap/ayarlar` ekranlarını `packages/app/src/ui-shell.ts` ile
 `auth-page.ts`, `workspaces-page.ts`, `plan-page.ts`, `settings-page.ts` sunar (`appPage`);
 `/canvas`, `/workspace/{id}` ve `/workspace/{id}/uret` yolları `canvas-page.ts` içindeki tuval
@@ -43,7 +43,7 @@ Sekiz ekran vardır. Düğüm paleti ve inspector, masaüstünde tuvalin panelid
 Ekranlar arası akış: giriş → workspace listesi → tuval → üretim akışı → plan. Plan ekranındaki
 `402` yanıtı kullanıcıyı yükseltmeye götürür; yükseltme kapalıysa "destek ile iletişim" gösterilir.
 
-**Bugün çalışan yollar** (2.8.2):
+**Bugün çalışan yollar** (2.9.0):
 
 | Yol | Ne sunar | Durum |
 | --- | --- | --- |
@@ -544,4 +544,4 @@ Bu belgede karşılığı olmayan ve kodda ucu bulunmayan şeyler:
   yalnızca `POST /api/reverse/jobs` + `GET /api/reverse/jobs/{id}/events` (SSE) için vardır.
 - Kota kullanım sayacı (`used`) her ekranda okunamaz; yalnız `402` gövdesinde gelir.
 - Düğüm bazlı CRUD ucu yok; kayıt tüm `state` üzerinden revizyon olarak yapılır.
-- Tema seçimi yalnız karanlık temadır; açık tema bu turda tanımlı değildir.
+- Tema seçimi karanlık ve açıktır; tüm sayfalar (giriş, uygulama, `/canvas`, `/api/docs`) tek `THEME_BOOT_SCRIPT` ile açılır (önce `localStorage`, sonra `prefers-color-scheme`).

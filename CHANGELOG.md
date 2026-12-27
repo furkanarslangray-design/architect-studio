@@ -15,6 +15,50 @@ the release workflow publishes for that tag, so it must stay self-contained.
   `oxlint` 1.97.0, `tsx` 4.23.16. The lockfile is deduped, so the AWS SDK types
   resolve to one copy of `@smithy/core`.
 
+## [2.9.0] - 2026-12-27
+
+Security and consistency fixes from the 2026-12-27 audit (`docs/audit/2026-12-27-denetim.md`).
+No HTTP route or MCP tool was added.
+
+### Security
+
+- **BYOK model egress guard:** `baseUrl` on `/api/chat`, `/api/generate`, `/api/preview`,
+  `/api/reverse` and `/api/reverse/jobs` passes one schema (http/https, port 80/443, no
+  credentials) and one gateway: loopback, RFC1918, link-local, CGNAT, IPv6 ULA and
+  IPv4-mapped targets are refused after a DNS check, redirects are an error, and the
+  response body is capped. `LLM_ALLOWED_HOSTS` restricts the allowed hosts;
+  `LLM_ALLOW_PRIVATE_NETWORK=1` is the only escape for a local model.
+- **Reverse job ownership:** jobs carry `userId`; another account's job id answers 404 on
+  the list, the status route and the SSE stream. Running jobs are never pruned, each user
+  may run at most 3 at once (429 `reverse_busy`), and at most 50 finished jobs are kept.
+- **OAuth scopes enforced:** scopes outside `architect:read` / `architect:write` fail with
+  `invalid_scope`; writes on `/api/keys`, account/project routes and `/mcp` need
+  `architect:write` (403 `insufficient_scope`).
+- **Client address and cookies:** `X-Forwarded-For` is read from the right with
+  `TRUST_PROXY_HOPS` (default 1); `CF-Connecting-IP` is trusted only behind a trusted proxy
+  chain. A malformed cookie percent-encoding is a 401, not a 500. Mail and GitHub OAuth
+  calls time out after 10 s.
+- **Bounded memory and sessions:** rate-limit buckets, per-IP OAuth registrations and the
+  Postgres tenant cache are swept and capped; expired sessions are pruned on sign-in and
+  omitted from `listSessions`.
+
+### Changed
+
+- `/api/quota` makes three grouped usage queries instead of twelve; "revoke other
+  sessions" is one store call.
+- One shared theme boot script (`localStorage` → `prefers-color-scheme` → `data-theme`)
+  for the sign-in page, app screens, `/canvas` and `/api/docs`; the API docs page supports
+  the light palette.
+- `/api/i18n` and page requests enforce the rate limit and resolve a session only when its
+  cookie is present; welcome mail links use `PUBLIC_ORIGIN`/issuer instead of the Host
+  header.
+- `RATE_LIMIT_*` values must be finite non-negative numbers (an invalid value fails boot in
+  production); `.env.example` documents `ARCHITECT_DB`, `ARCHITECT_ALLOW_EPHEMERAL_STATE`,
+  `LLM_ALLOWED_HOSTS`, `LLM_ALLOW_PRIVATE_NETWORK`, `TRUST_PROXY_HOPS` and `PUBLIC_ORIGIN`;
+  unused `extractJson` and the app-level `mermaid` devDependency were removed.
+- Deferred work (splitting the large dev files, one source for `canvas-tools`, stricter CSP
+  `style-src`) is recorded in `docs/plan/audit-deferred.md`.
+
 ## [2.8.2] - 2026-12-25
 
 Interface revolution, the 26-card library, the guest canvas, the mobile/accessibility pass and

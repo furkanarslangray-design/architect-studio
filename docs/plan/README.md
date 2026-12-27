@@ -14,6 +14,7 @@ Everything about the delivery plan and how far it got. Start with
 | [`multi-tenant-mission.md`](multi-tenant-mission.md) | the execution playbook for the multi-tenant remote MCP release (Tasks 1–8): rules, pinned versions, per-task done criteria |
 | [`project-summary.md`](project-summary.md) | developer handover: what the project does, what each release added, verified results and deliberate limits |
 | [`known-issues.md`](known-issues.md) | the open/closed ledger: what was fixed in the last hardening round, what stays open on purpose |
+| [`audit-deferred.md`](audit-deferred.md) | work deferred from the 2026-12-27 audit, with the reason and a trigger for each item |
 
 ## Historical records
 
