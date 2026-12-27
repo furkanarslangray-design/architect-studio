@@ -274,6 +274,35 @@ describe("390px screens with Playwright", () => {
     }
   }, 120_000);
 
+  it("starts in the light theme when the system prefers light", async (context) => {
+    if (!chromium) {
+      context.skip();
+      return;
+    }
+    const browser = await chromium.launch(launchOptions());
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      colorScheme: "light",
+      locale: "tr-TR",
+    });
+    try {
+      const screens = [`${hostedUrl}/giris`, `${hostedUrl}/canvas`, `${localUrl}/workspace`, `${localUrl}/api/docs`];
+      for (const url of screens) {
+        const page = await ctx.newPage();
+        await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
+        await page.evaluate(() => localStorage.clear());
+        await page.reload({ waitUntil: "networkidle", timeout: 60_000 });
+        await page.waitForTimeout(400);
+        const theme = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+        expect(theme, url).toBe("light");
+        await page.close();
+      }
+    } finally {
+      await ctx.close();
+      await browser.close();
+    }
+  }, 120_000);
+
   it("honours prefers-reduced-motion", async (context) => {
     if (!chromium) {
       context.skip();

@@ -855,6 +855,59 @@ export function appSidebar(active: Active, locale: Locale = "tr"): string {
 </aside>`;
 }
 
+/**
+ * The one theme initialiser shared by every page: `localStorage` first, then
+ * `prefers-color-scheme`, then `data-theme` on `<html>`. The toggle button is
+ * wired when it exists; `/api/docs` and `/giris` have none and still get the
+ * matching palette.
+ */
+export const THEME_BOOT_SCRIPT = `
+  (function () {
+    var KEY = "architect-theme";
+    function stored() {
+      try { return window.localStorage.getItem(KEY); } catch (error) { return null; }
+    }
+    function systemTheme() {
+      try {
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      } catch (error) {
+        return "dark";
+      }
+    }
+    function current() {
+      return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    }
+    function apply(theme) {
+      var light = theme === "light";
+      document.documentElement.setAttribute("data-theme", light ? "light" : "dark");
+      var toggle = document.getElementById("theme-toggle");
+      if (toggle) toggle.setAttribute("aria-pressed", light ? "true" : "false");
+    }
+    function init() {
+      var saved = stored();
+      apply(saved === "light" || saved === "dark" ? saved : systemTheme());
+    }
+    function toggle() {
+      var next = current() === "light" ? "dark" : "light";
+      apply(next);
+      try { window.localStorage.setItem(KEY, next); } catch (error) { /* private mode */ }
+    }
+    function bind() {
+      var button = document.getElementById("theme-toggle");
+      if (!button || button.__themeBound) return;
+      button.__themeBound = true;
+      button.addEventListener("click", toggle);
+    }
+    window.__themeInit = init;
+    window.__themeApply = apply;
+    window.__themeToggle = toggle;
+    window.__themeSetup = function () { init(); bind(); };
+    init();
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
+    else bind();
+  })();
+`;
+
 /** Shared browser helpers injected before each screen script. */
 export const CLIENT_COMMON = `
   var APP = (function () {
@@ -1114,24 +1167,8 @@ export const CLIENT_COMMON = `
       window.requestAnimationFrame(frame);
     }
 
-    function applyTheme(theme) {
-      var light = theme === "light";
-      document.documentElement.setAttribute("data-theme", light ? "light" : "dark");
-      var toggle = byId("theme-toggle");
-      if (toggle) toggle.setAttribute("aria-pressed", light ? "true" : "false");
-    }
-
     function setupTheme() {
-      var saved = "dark";
-      try { saved = window.localStorage.getItem("architect-theme") || "dark"; } catch (error) { saved = "dark"; }
-      applyTheme(saved);
-      var toggle = byId("theme-toggle");
-      if (!toggle) return;
-      toggle.addEventListener("click", function () {
-        var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
-        applyTheme(next);
-        try { window.localStorage.setItem("architect-theme", next); } catch (error) { /* private mode */ }
-      });
+      if (window.__themeSetup) window.__themeSetup();
     }
 
     /* Komut paleti (D13): Ctrl/Cmd+K ile açılır, yazarak süzer, Escape kapatır. */
@@ -1300,6 +1337,7 @@ ${body}
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
+${THEME_BOOT_SCRIPT}
 window.__LOCALE__ = ${JSON.stringify(locale)};
 window.__MESSAGES__ = ${messages};
 (function () {

@@ -101,8 +101,9 @@ export function createMemoryAuthStore(): AuthStore {
 
     async listSessions(userId) {
       const id = requireSubject(userId);
+      const now = Date.now();
       return [...sessions.values()]
-        .filter((session) => session.userId === id)
+        .filter((session) => session.userId === id && Date.parse(session.expiresAt) > now)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .map((session) => ({ ...session }));
     },
@@ -116,6 +117,17 @@ export function createMemoryAuthStore(): AuthStore {
         return true;
       }
       return false;
+    },
+
+    async revokeAllUserSessions(userId, exceptSessionId, at) {
+      const id = requireSubject(userId);
+      let revoked = 0;
+      for (const session of sessions.values()) {
+        if (session.userId !== id || session.revokedAt || session.id === exceptSessionId) continue;
+        session.revokedAt = at;
+        revoked += 1;
+      }
+      return revoked;
     },
 
     async revokeSession(sessionId, at) {

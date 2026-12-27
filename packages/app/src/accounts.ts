@@ -21,6 +21,8 @@ import type { IssuedSession, SessionService } from "./sessions";
 
 export const LOGIN_MAX_FAILURES = 10;
 export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+/** Expired-session rows are swept at most once a minute, on sign-in. */
+export const SESSION_PRUNE_INTERVAL_MS = 60 * 1000;
 
 export type RegisterFailure = "invalid_email" | "invalid_password" | "email_taken";
 export type SignInFailure = "invalid_credentials" | "rate_limited";
@@ -116,6 +118,14 @@ export function createAccountService(options: AccountServiceOptions): AccountSer
     `email:${email}`,
     ...(ip ? [`ip:${ip}`] : []),
   ];
+  const now = options.now ?? Date.now;
+  let lastPrune = -Infinity;
+  const pruneExpired = (): void => {
+    const at = now();
+    if (at - lastPrune < SESSION_PRUNE_INTERVAL_MS) return;
+    lastPrune = at;
+    void store.pruneSessions(new Date(at).toISOString()).catch(() => undefined);
+  };
 
   return {
     async register(input) {
@@ -126,6 +136,7 @@ export function createAccountService(options: AccountServiceOptions): AccountSer
       const created = await store.createAccount({ email, passwordHash: hashPassword(input.password) });
       if (!created.ok || !created.account) return { ok: false, reason: "email_taken" };
       const session = await sessions.create(created.account.id);
+      pruneExpired();
       return { ok: true, account: created.account, session };
     },
 
@@ -145,6 +156,7 @@ export function createAccountService(options: AccountServiceOptions): AccountSer
 
       for (const key of keys) throttle.clear(key);
       const session = await sessions.create(account.id);
+      pruneExpired();
       return { ok: true, account, session };
     },
 

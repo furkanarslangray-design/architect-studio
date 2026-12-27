@@ -72,6 +72,8 @@ export interface MailerOptions {
   apiKey?: string;
   /** Test seam: the real `fetch` by default. */
   fetch?: typeof fetch;
+  /** Upper bound for one provider call (default 10 s). */
+  timeoutMs?: number;
   /** Where `capture` writes; default `<cwd>/.mail-out`. */
   captureDir?: string;
   now?: () => Date;
@@ -145,6 +147,7 @@ function stamp(date: Date): string {
 export function createMailer(options: MailerOptions): MailSender {
   const mode = options.mode;
   const doFetch = options.fetch ?? fetch;
+  const timeoutMs = options.timeoutMs ?? 10_000;
   const now = options.now ?? (() => new Date());
   const captureDir = options.captureDir ?? join(process.cwd(), ".mail-out");
   const log =
@@ -209,6 +212,7 @@ export function createMailer(options: MailerOptions): MailSender {
             subject: body.subject,
             text: body.text,
           }),
+          signal: AbortSignal.timeout(timeoutMs),
         });
         if (response.ok) return;
         status = response.status;

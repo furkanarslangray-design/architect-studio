@@ -1,3 +1,5 @@
+import { lookup as dnsLookup } from "node:dns/promises";
+
 import { trimTrailingSlashes } from "./text";
 
 /**
@@ -38,6 +40,19 @@ export interface ModelGatewayOptions {
   temperature?: number;
   timeoutMs?: number;
   env?: NodeJS.ProcessEnv;
+  /** Exact hostnames allowed for `baseUrl`; unset means any public host. */
+  allowedHosts?: string[];
+  /** `LLM_ALLOW_PRIVATE_NETWORK=1`: allow loopback/RFC1918/link-local targets. */
+  allowPrivateNetwork?: boolean;
+  /** Test seam: resolves a hostname to addresses instead of real DNS. */
+  resolveHost?: (hostname: string) => Promise<ResolvedHost[]>;
+  /** Upper bound for the model response body (default 1 MiB). */
+  maxResponseBytes?: number;
+}
+
+export interface ResolvedHost {
+  address: string;
+  family?: number;
 }
 
 const WRAPPED_MESSAGES = new WeakSet<object>();
@@ -122,7 +137,113 @@ export function assertWrappedModelMessages(messages: unknown): asserts messages 
   }
 }
 
-function chatCompletionsEndpoint(baseUrl: string | undefined): string {
+const DEFAULT_MAX_RESPONSE_BYTES = 1024 * 1024;
+const ALLOWED_PORTS = new Set(["", "80", "443"]);
+
+/** `LLM_ALLOWED_HOSTS=a.example.com,b.example.com` → lower-cased hosts. */
+export function parseAllowedHosts(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((host) => host.trim().toLowerCase().replace(/\.$/, ""))
+    .filter((host) => host.length > 0);
+}
+
+function ipv4ToInt(address: string): number | undefined {
+  const parts = address.split(".");
+  if (parts.length !== 4) return undefined;
+  let value = 0;
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return undefined;
+    const octet = Number(part);
+    if (octet < 0 || octet > 255) return undefined;
+    value = value * 256 + octet;
+  }
+  return value;
+}
+
+function isPrivateIpv4(address: string): boolean {
+  const value = ipv4ToInt(address);
+  if (value === undefined) return false;
+  const first = Math.floor(value / 16777216);
+  const second = Math.floor(value / 65536) % 256;
+  if (first === 0 || first === 10 || first === 127) return true;
+  if (first === 100 && second >= 64 && second <= 127) return true;
+  if (first === 169 && second === 254) return true;
+  if (first === 172 && second >= 16 && second <= 31) return true;
+  if (first === 192 && second === 168) return true;
+  if (first === 198 && (second === 18 || second === 19)) return true;
+  if (first >= 224) return true;
+  return false;
+}
+
+function expandIpv6(address: string): string[] | undefined {
+  let text = address.toLowerCase();
+  const zone = text.indexOf("%");
+  if (zone >= 0) text = text.slice(0, zone);
+  const dotted = /(\d+\.\d+\.\d+\.\d+)$/.exec(text);
+  if (dotted) {
+    const value = ipv4ToInt(dotted[1]);
+    if (value === undefined) return undefined;
+    text = `${text.slice(0, -dotted[1].length)}${Math.floor(value / 65536).toString(16)}:${(value % 65536).toString(16)}`;
+  }
+  const halves = text.split("::");
+  if (halves.length > 2) return undefined;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing = halves.length === 2 ? 8 - left.length - right.length : 0;
+  const groups = halves.length === 2 ? [...left, ...Array<string>(Math.max(0, missing)).fill("0"), ...right] : left;
+  if (groups.length !== 8) return undefined;
+  const numbers: number[] = [];
+  for (const group of groups) {
+    if (!/^[0-9a-f]{1,4}$/.test(group)) return undefined;
+    numbers.push(parseInt(group, 16));
+  }
+  return numbers.map((group) => group.toString(16).padStart(4, "0"));
+}
+
+function ipv6FromGroups(groups: string[], start: number, end: number): string {
+  const words: number[] = [];
+  for (let index = start; index < end; index += 1) words.push(parseInt(groups[index], 16));
+  return [words[0] >> 8, words[0] & 255, words[1] >> 8, words[1] & 255].join(".");
+}
+
+/** True for loopback, RFC1918, link-local, CGNAT, ULA, IPv4-mapped and reserved space. */
+export function isPrivateAddress(address: string): boolean {
+  const trimmed = address.trim().replace(/^\[|\]$/g, "").toLowerCase();
+  if (ipv4ToInt(trimmed) !== undefined) return isPrivateIpv4(trimmed);
+  const groups = expandIpv6(trimmed);
+  if (!groups) return false;
+  const allZeroPrefix = groups.slice(0, 5).every((group) => group === "0000");
+  // IPv4-mapped (::ffff:a.b.c.d) and NAT64 prefixes carry an IPv4 address.
+  if (groups.slice(0, 5).every((group) => group === "0000") && groups[5] === "ffff") {
+    return isPrivateIpv4(ipv6FromGroups(groups, 6, 8));
+  }
+  if (groups[0] === "0064" && groups[1] === "ff9b" && groups.slice(2, 6).every((group) => group === "0000")) {
+    return isPrivateIpv4(ipv6FromGroups(groups, 6, 8));
+  }
+  if (allZeroPrefix && groups[5] === "0000" && groups[6] === "0000" && groups[7] === "0000") return true;
+  if (allZeroPrefix && groups[5] === "0000" && groups[6] === "0000" && groups[7] === "0001") return true;
+  const first = parseInt(groups[0], 16);
+  if ((first & 0xfe00) === 0xfc00) return true; // ULA fc00::/7
+  if ((first & 0xffc0) === 0xfe80) return true; // link-local fe80::/10
+  if ((first & 0xff00) === 0xff00) return true; // multicast
+  return false;
+}
+
+function isIpLiteral(hostname: string): boolean {
+  const host = hostname.replace(/^\[|\]$/g, "");
+  return ipv4ToInt(host) !== undefined || expandIpv6(host) !== undefined;
+}
+
+function normalizeHost(url: URL): string {
+  return url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+}
+
+/** Validates scheme, credentials, port, host allowlist and literal private IPs. */
+export function validateModelEndpoint(
+  baseUrl: string | undefined,
+  options: { allowedHosts?: string[]; allowPrivateNetwork?: boolean } = {},
+): URL {
   const raw = trimTrailingSlashes((baseUrl ?? "https://api.openai.com/v1").trim());
   let parsed: URL;
   try {
@@ -136,9 +257,43 @@ function chatCompletionsEndpoint(baseUrl: string | undefined): string {
   if (parsed.username || parsed.password) {
     throw new Error("LLM baseUrl must not embed credentials");
   }
-  let pathname = parsed.pathname;
+  if (!ALLOWED_PORTS.has(parsed.port)) {
+    throw new Error("LLM baseUrl must use port 80 or 443");
+  }
+  const host = normalizeHost(parsed);
+  const allowedHosts = options.allowedHosts ?? [];
+  if (allowedHosts.length > 0 && !allowedHosts.includes(host)) {
+    throw new Error("LLM baseUrl host is not allowed");
+  }
+  if (!options.allowPrivateNetwork && isIpLiteral(host) && isPrivateAddress(host)) {
+    throw new Error("LLM baseUrl must not target a private network address");
+  }
+  return parsed;
+}
+
+function chatCompletionsEndpoint(url: URL): string {
+  let pathname = url.pathname;
   while (pathname.endsWith("/")) pathname = pathname.slice(0, -1);
-  return `${parsed.origin}${pathname}/chat/completions`;
+  return `${url.origin}${pathname}/chat/completions`;
+}
+
+async function readLimitedBody(response: Response, limit: number): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel().catch(() => undefined);
+      throw new Error("LLM returned an invalid response payload");
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString("utf8");
 }
 
 /**
@@ -150,17 +305,42 @@ export async function requestModelCompletion(
   input: ModelPromptInput,
   options: ModelGatewayOptions,
 ): Promise<string> {
-  const env = {
+  const env: NodeJS.ProcessEnv = {
     ...(options.env ?? process.env),
     ARCHITECT_MODEL_API_KEY: options.apiKey,
   };
   const messages = buildModelMessages(input, env);
   assertWrappedModelMessages(messages);
-  const endpoint = chatCompletionsEndpoint(options.baseUrl);
+  const allowedHosts = options.allowedHosts ?? parseAllowedHosts(env.LLM_ALLOWED_HOSTS);
+  const allowPrivateNetwork = options.allowPrivateNetwork ?? env.LLM_ALLOW_PRIVATE_NETWORK === "1";
+  const target = validateModelEndpoint(options.baseUrl, { allowedHosts, allowPrivateNetwork });
+  const endpoint = chatCompletionsEndpoint(target);
+  const host = normalizeHost(target);
   const fetchImpl = options.fetchImpl ?? fetch;
+  if (!allowPrivateNetwork) {
+    // Literal private IPs were refused above; hostnames are resolved and every
+    // answer is checked, so DNS cannot point a public name at a private target.
+    if (options.resolveHost || !options.fetchImpl) {
+      let addresses: ResolvedHost[];
+      if (options.resolveHost) {
+        addresses = await options.resolveHost(host);
+      } else {
+        try {
+          addresses = await dnsLookup(host, { all: true, verbatim: true });
+        } catch {
+          throw new Error("LLM baseUrl host could not be resolved");
+        }
+      }
+      if (addresses.length === 0) throw new Error("LLM baseUrl host could not be resolved");
+      if (addresses.some((entry) => isPrivateAddress(entry.address))) {
+        throw new Error("LLM baseUrl must not target a private network address");
+      }
+    }
+  }
   const model = options.model ?? "gpt-4o-mini";
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 60_000);
+  const maxResponseBytes = options.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
   try {
     let response: Response;
     try {
@@ -170,6 +350,7 @@ export async function requestModelCompletion(
           "Content-Type": "application/json",
           Authorization: `Bearer ${options.apiKey}`,
         },
+        redirect: "error",
         body: JSON.stringify({
           model,
           temperature: options.temperature ?? 0.2,
@@ -188,7 +369,19 @@ export async function requestModelCompletion(
     }
     let payload: unknown;
     try {
-      payload = await response.json();
+      if (response.body) {
+        payload = JSON.parse(await readLimitedBody(response, maxResponseBytes));
+      } else if (typeof response.text === "function") {
+        // A body-less Response (or a test stub) still has to respect the limit.
+        const text = await response.text();
+        if (Buffer.byteLength(text, "utf8") > maxResponseBytes) {
+          throw new Error("LLM returned an invalid response payload");
+        }
+        payload = JSON.parse(text);
+      } else {
+        // Minimal fetch stubs implement only `json()`.
+        payload = await response.json();
+      }
     } catch {
       throw new Error("LLM returned an invalid response payload");
     }

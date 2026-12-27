@@ -9,6 +9,7 @@ import {
   reverseJobStatusSchema,
   reverseResponseSchema,
 } from "../src/contract";
+import { createMemoryAuthStore } from "../src/auth-store";
 import { createServer } from "../src/server";
 
 let server: Server;
@@ -157,5 +158,71 @@ describe("reverse progress jobs", () => {
     const unknown = await fetch(`${baseUrl}/api/reverse/jobs/does-not-exist`);
     expect(unknown.status).toBe(404);
     expect(((await unknown.json()) as any).code).toBe("not_found");
+  });
+});
+
+/** Registers one browser account and returns its session cookie and CSRF token. */
+async function registerAccount(url: string, email: string) {
+  const response = await fetch(`${url}/api/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password: "correct horse battery" }),
+  });
+  expect(response.status).toBe(201);
+  const body = (await response.json()) as { csrfToken: string };
+  const cookie = (response.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+  expect(cookie).toContain("architect_session=");
+  return { cookie, csrfToken: body.csrfToken };
+}
+
+describe("reverse job ownership", () => {
+  it("hides another account's job on list, status and SSE (404)", async () => {
+    const hosted = createServer({
+      rateLimitPerMinute: 0,
+      reverseRoots: [fixtures],
+      reverseCacheDir: cacheDir,
+      auth: { issuerUrl: "https://auth.example.test", store: createMemoryAuthStore(), sessionSecret: "job-secret" },
+    });
+    await new Promise<void>((resolve) => hosted.listen(0, "127.0.0.1", () => resolve()));
+    const url = `http://127.0.0.1:${(hosted.address() as AddressInfo).port}`;
+    try {
+      const alice = await registerAccount(url, "alice@example.test");
+      const bob = await registerAccount(url, "bob@example.test");
+      const root = makeRepo("owned-job-service");
+
+      const created = await fetch(`${url}/api/reverse/jobs`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: alice.cookie,
+          "x-csrf-token": alice.csrfToken,
+        },
+        body: JSON.stringify({ path: root, cache: false }),
+      });
+      expect(created.status).toBe(202);
+      const job = reverseJobCreatedSchema.parse(await created.json());
+
+      const aliceList = await fetch(`${url}/api/reverse/jobs`, { headers: { cookie: alice.cookie } });
+      expect(aliceList.status).toBe(200);
+      expect(((await aliceList.json()) as { jobs: { id: string }[] }).jobs.map((item) => item.id)).toContain(
+        job.jobId,
+      );
+
+      const bobList = await fetch(`${url}/api/reverse/jobs`, { headers: { cookie: bob.cookie } });
+      expect(bobList.status).toBe(200);
+      expect(((await bobList.json()) as { jobs: unknown[] }).jobs).toEqual([]);
+
+      // Another account's job is 404 on status and on SSE: existence must not leak.
+      for (const path of [`/api/reverse/jobs/${job.jobId}`, job.events]) {
+        const hidden = await fetch(`${url}${path}`, { headers: { cookie: bob.cookie } });
+        expect(hidden.status, path).toBe(404);
+        expect(((await hidden.json()) as { code: string }).code).toBe("not_found");
+      }
+
+      const aliceStatus = await fetch(`${url}${job.status}`, { headers: { cookie: alice.cookie } });
+      expect(aliceStatus.status).toBe(200);
+    } finally {
+      await new Promise<void>((resolve, reject) => hosted.close((error) => (error ? reject(error) : resolve())));
+    }
   });
 });

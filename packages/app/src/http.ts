@@ -158,18 +158,43 @@ export function sendHtml(response: ServerResponse, status: number, body: string)
   response.end(html);
 }
 
+/** Trusted proxy hops from the right of `X-Forwarded-For` (default 1: Render). */
+export function trustProxyHops(env: NodeJS.ProcessEnv = process.env): number {
+  const parsed = Number(env.TRUST_PROXY_HOPS ?? "1");
+  if (!Number.isFinite(parsed) || parsed < 1) return 1;
+  return Math.min(Math.floor(parsed), 10);
+}
+
+function headerValue(header: string | string[] | undefined): string | undefined {
+  return (Array.isArray(header) ? header[0] : header)?.trim();
+}
+
 /**
  * The caller's address. Behind a reverse proxy the socket address is the
- * proxy's, so `TRUST_PROXY=1` reads the first `X-Forwarded-For` entry instead;
- * without it the header is ignored and cannot be spoofed to dodge the limit.
+ * proxy's, so `TRUST_PROXY=1` reads `X-Forwarded-For` from the right: the
+ * client-supplied entries on the left are ignored, and only the hop appended by
+ * the trusted proxy (default 1, Render) is taken. `CF-Connecting-IP` is used
+ * only when a trusted proxy chain exists, so a direct client cannot inject it.
  */
+export function resolveClientAddress(
+  remoteAddress: string | undefined,
+  headers: IncomingMessage["headers"],
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  if (env.TRUST_PROXY?.trim() !== "1") return remoteAddress ?? "unknown";
+  const hops = trustProxyHops(env);
+  const forwarded = (headerValue(headers["x-forwarded-for"]) ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const cfAddress = headerValue(headers["cf-connecting-ip"]);
+  if (cfAddress && forwarded.length >= hops) return cfAddress;
+  if (forwarded.length > 0) return forwarded[Math.max(0, forwarded.length - hops)] ?? remoteAddress ?? "unknown";
+  return remoteAddress ?? "unknown";
+}
+
 function clientAddress(request: IncomingMessage): string {
-  if (process.env.TRUST_PROXY?.trim() === "1") {
-    const header = request.headers["x-forwarded-for"];
-    const first = (Array.isArray(header) ? header[0] : header)?.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return request.socket.remoteAddress ?? "unknown";
+  return resolveClientAddress(request.socket.remoteAddress, request.headers);
 }
 
 /**
@@ -188,6 +213,42 @@ export function clientKey(request: IncomingMessage): string {
 /** One minute of request timestamps per key; see `enforceRateLimit`. */
 export type RateLimitBuckets = Map<string, number[]>;
 const RATE_WINDOW_MS = 60_000;
+/** Hard cap on distinct keys kept by the in-process limiter. */
+export const RATE_LIMIT_BUCKET_CAP = 2_000;
+
+/** Hard cap for the server's set of tenants known to exist in Postgres. */
+export const ENSURED_TENANTS_CAP = 2_000;
+
+/** Adds `value` at the newest position and drops the oldest entries past `cap`. */
+export function addBounded<T>(set: Set<T>, value: T, cap: number = ENSURED_TENANTS_CAP): void {
+  set.delete(value);
+  set.add(value);
+  while (set.size > cap) {
+    const oldest = set.values().next();
+    if (oldest.done) break;
+    set.delete(oldest.value);
+  }
+}
+
+/** Drops keys whose newest hit is older than the window; returns the new size. */
+export function sweepRateLimitBuckets(
+  buckets: RateLimitBuckets,
+  now: number = Date.now(),
+  cap: number = RATE_LIMIT_BUCKET_CAP,
+): number {
+  for (const [key, timestamps] of buckets) {
+    const newest = timestamps[timestamps.length - 1];
+    if (newest === undefined || newest <= now - RATE_WINDOW_MS) buckets.delete(key);
+  }
+  while (buckets.size > cap) {
+    const oldest = buckets.keys().next();
+    if (oldest.done) break;
+    buckets.delete(oldest.value);
+  }
+  return buckets.size;
+}
+
+export { RATE_WINDOW_MS };
 
 /**
  * Sliding window: the eleventh request inside any 60-second window is refused.
@@ -213,4 +274,5 @@ export function enforceRateLimit(
   }
   recent.push(now);
   buckets.set(key, recent);
+  if (buckets.size > RATE_LIMIT_BUCKET_CAP) sweepRateLimitBuckets(buckets, now);
 }

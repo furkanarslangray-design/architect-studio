@@ -69,7 +69,13 @@ export function parseCookies(header: string | undefined): Map<string, string> {
     if (index <= 0) continue;
     const name = part.slice(0, index).trim();
     const value = part.slice(index + 1).trim();
-    if (name) cookies.set(name, decodeURIComponent(value));
+    if (!name) continue;
+    try {
+      cookies.set(name, decodeURIComponent(value));
+    } catch {
+      // A malformed percent-encoding is not a cookie: ignore it, never throw.
+      cookies.set(name, value);
+    }
   }
   return cookies;
 }

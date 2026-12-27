@@ -10,7 +10,7 @@
  *    transition is a single update — no joins, no vendor round-trip.
  */
 
-import { and, desc, eq, gt, gte, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 
 import * as schema from "./schema";
 import {
@@ -33,6 +33,8 @@ import type { Plan, UserBillingState } from "./types";
 export interface UsageStore {
   /** Rows appended for one tool since `since`; `usage_events` is the only source. */
   countUsage(userId: string, tool: string, since: Date): Promise<number>;
+  /** One grouped query for several tools: `{ [tool]: count }` since `since`. */
+  countUsageByTool(userId: string, tools: readonly string[], since: Date): Promise<Record<string, number>>;
   recordUsage(event: {
     userId: string;
     tool: string;
@@ -338,6 +340,27 @@ export function createPostgresBillingStore(options: PostgresBillingStoreOptions)
           ),
       );
       return rows[0]?.count ?? 0;
+    },
+
+    async countUsageByTool(userId, tools, since) {
+      const id = userId?.trim() ?? "";
+      if (!UUID_PATTERN.test(id) || tools.length === 0) return {};
+      const rows = await tenants.withTenant(id, (tx) =>
+        tx
+          .select({ tool: schema.usageEvents.tool, count: sql<number>`count(*)::int` })
+          .from(schema.usageEvents)
+          .where(
+            and(
+              eq(schema.usageEvents.userId, id),
+              inArray(schema.usageEvents.tool, [...tools]),
+              gte(schema.usageEvents.createdAt, since),
+            ),
+          )
+          .groupBy(schema.usageEvents.tool),
+      );
+      const counts: Record<string, number> = {};
+      for (const row of rows) counts[row.tool] = row.count;
+      return counts;
     },
 
     async recordUsage(event) {

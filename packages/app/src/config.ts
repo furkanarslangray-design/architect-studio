@@ -83,6 +83,36 @@ export function assertProductionConfig(env: NodeJS.ProcessEnv = process.env): st
   );
 }
 
+/** Rate-limit variables that, when set, must be a finite non-negative number. */
+export const RATE_LIMIT_ENV = [
+  "RATE_LIMIT_PER_MIN",
+  "RATE_LIMIT_EXPENSIVE_PER_MIN",
+  "RATE_LIMIT_GUEST_PER_MIN",
+  "RATE_LIMIT_AUTH_PER_MIN",
+] as const;
+
+/** Names of rate-limit variables with a value that is not a finite number >= 0. */
+export function invalidRateLimitEnv(env: NodeJS.ProcessEnv = process.env): string[] {
+  return RATE_LIMIT_ENV.filter((name) => {
+    const raw = env[name];
+    if (raw === undefined || raw.trim() === "") return false;
+    const parsed = Number(raw);
+    return !Number.isFinite(parsed) || parsed < 0;
+  });
+}
+
+/** Production refuses a typo that would silently disable rate limiting. */
+export function assertRateLimitEnv(env: NodeJS.ProcessEnv = process.env): void {
+  if (!isProduction(env)) return;
+  const invalid = invalidRateLimitEnv(env);
+  if (invalid.length > 0) {
+    throw new Error(
+      `Refusing to start with NODE_ENV=production: invalid rate-limit value for ${invalid.join(", ")}. ` +
+        "Use a finite number >= 0 (0 disables the limiter on purpose).",
+    );
+  }
+}
+
 export function productionConfigMessage(missing: readonly string[]): string {
   return (
     `Refusing to start with NODE_ENV=production: ${missing.length} required environment ` +

@@ -68,7 +68,10 @@ async function registerClient(name = "http test client"): Promise<{ client_id: s
 }
 
 /** Runs authorization_code end to end and returns the tokens GitHub would issue. */
-async function accessToken(code = "gh-alice"): Promise<{ token: string; clientId: string }> {
+async function accessToken(
+  code = "gh-alice",
+  scope = "architect:read architect:write",
+): Promise<{ token: string; clientId: string }> {
   const client = await registerClient();
   const authorizeUrl = new URL(`${baseUrl}/authorize`);
   authorizeUrl.search = new URLSearchParams({
@@ -77,7 +80,7 @@ async function accessToken(code = "gh-alice"): Promise<{ token: string; clientId
     redirect_uri: CALLBACK,
     code_challenge: CHALLENGE,
     code_challenge_method: CHALLENGE_METHODS,
-    scope: "architect:read",
+    scope,
     state: "client-state",
   }).toString();
 
@@ -110,7 +113,7 @@ async function accessToken(code = "gh-alice"): Promise<{ token: string; clientId
   expect(token.status).toBe(200);
   const tokens = (await token.json()) as { access_token: string; token_type: string; scope: string };
   expect(tokens.token_type).toBe("Bearer");
-  expect(tokens.scope).toBe("architect:read");
+  expect(tokens.scope).toBe(scope);
   return { token: tokens.access_token, clientId: client.client_id };
 }
 
@@ -284,6 +287,39 @@ describe("HTTP auth", () => {
     expect(((await viaKey.json()) as { projects: { id: string }[] }).projects.map((item) => item.id)).toEqual([
       projectId,
     ]);
+  });
+
+  it("refuses writes from a read-only token with 403 insufficient_scope", async () => {
+    const { token } = await accessToken("gh-alice", "architect:read");
+    const auth = { authorization: `Bearer ${token}` };
+
+    // Reads pass with the read scope.
+    expect((await fetch(`${baseUrl}/api/projects`, { headers: auth })).status).toBe(200);
+    expect((await fetch(`${baseUrl}/api/keys`, { headers: auth })).status).toBe(200);
+
+    const keyPost = await fetch(`${baseUrl}/api/keys`, {
+      method: "POST",
+      headers: { ...auth, "content-type": "application/json" },
+      body: JSON.stringify({ name: "not allowed" }),
+    });
+    expect(keyPost.status).toBe(403);
+    expect(await keyPost.json()).toMatchObject({ code: "insufficient_scope" });
+
+    const projectPost = await fetch(`${baseUrl}/api/projects`, {
+      method: "POST",
+      headers: { ...auth, "content-type": "application/json" },
+      body: JSON.stringify({ name: "not allowed" }),
+    });
+    expect(projectPost.status).toBe(403);
+    expect(await projectPost.json()).toMatchObject({ code: "insufficient_scope" });
+
+    const mcpPost = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: { ...auth, "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+    expect(mcpPost.status).toBe(403);
+    expect(await mcpPost.json()).toMatchObject({ code: "insufficient_scope" });
   });
 
   it("keeps the local single-user mode when no issuer is configured", async () => {

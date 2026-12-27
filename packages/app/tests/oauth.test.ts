@@ -130,6 +130,50 @@ describe("authorization request", () => {
     ).rejects.toThrowError(/S256/);
   });
 
+  it("rejects a scope outside SUPPORTED_SCOPES with invalid_scope", async () => {
+    const { oauth } = createServer();
+    const client = await registerClient(oauth);
+    const error = await oauth
+      .createAuthorizationRequest({
+        clientId: client.clientId,
+        redirectUri: CALLBACK,
+        codeChallenge: CHALLENGE,
+        codeChallengeMethod: "S256",
+        scopes: ["architect:read", "admin"],
+      })
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(OAuthError);
+    expect((error as OAuthError).code).toBe("invalid_scope");
+  });
+
+  it("sends an abort signal with both GitHub calls", async () => {
+    const signals: Array<AbortSignal | undefined> = [];
+    const recordingFetch = (async (input: unknown, init?: RequestInit) => {
+      signals.push(init?.signal ?? undefined);
+      const url = typeof input === "string" ? input : String((input as { url?: string })?.url ?? "");
+      if (url.includes("/login/oauth/access_token")) {
+        return new Response(JSON.stringify({ access_token: "gh-token" }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ id: 7, login: "ada" }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const oauth = createOAuthServer({
+      issuerUrl: ISSUER,
+      github: { clientId: "gh-id", clientSecret: "gh-secret", fetchImpl: recordingFetch },
+    });
+    const client = await registerClient(oauth);
+    const { redirectUrl } = await oauth.createAuthorizationRequest({
+      clientId: client.clientId,
+      redirectUri: CALLBACK,
+      codeChallenge: CHALLENGE,
+      codeChallengeMethod: "S256",
+      scopes: [],
+    });
+    const state = new URL(redirectUrl).searchParams.get("state")!;
+    await oauth.handleGithubCallback({ code: "gh-code", state });
+    expect(signals).toHaveLength(2);
+    for (const signal of signals) expect(signal).toBeInstanceOf(AbortSignal);
+  });
+
   it("never redirects to an unregistered redirect_uri", async () => {
     const { oauth } = createServer();
     const client = await registerClient(oauth);

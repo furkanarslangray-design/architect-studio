@@ -108,6 +108,16 @@ export function createMemoryBillingStore(): MemoryBillingStore {
       return usage.filter((row) => row.userId === userId && row.tool === tool && row.at >= since).length;
     },
 
+    async countUsageByTool(userId, tools, since) {
+      const wanted = new Set(tools);
+      const counts: Record<string, number> = {};
+      for (const row of usage) {
+        if (row.userId !== userId || row.at < since || !wanted.has(row.tool)) continue;
+        counts[row.tool] = (counts[row.tool] ?? 0) + 1;
+      }
+      return counts;
+    },
+
     async recordUsage(event) {
       usage.push({ userId: event.userId, tool: event.tool, units: event.units ?? 1, at: new Date() });
     },

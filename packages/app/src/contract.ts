@@ -494,6 +494,34 @@ export const revisionResponseSchema = z.object({
   restoredFrom: z.string().min(1).optional(),
 });
 
+/**
+ * BYOK model endpoint accepted on `/api/chat`, `/api/generate`, `/api/preview`
+ * and `/api/reverse*`: an http(s) URL on port 80/443 with no embedded
+ * credentials. Host allowlist and private-network checks run in the prompt
+ * gateway (`packages/core/src/prompt.ts`).
+ */
+export const modelBaseUrlSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(2_000)
+  .refine(
+    (value) => {
+      try {
+        const url = new URL(value);
+        return (
+          (url.protocol === "https:" || url.protocol === "http:") &&
+          !url.username &&
+          !url.password &&
+          (url.port === "" || url.port === "80" || url.port === "443")
+        );
+      } catch {
+        return false;
+      }
+    },
+    { message: "baseUrl must be an http(s) URL on port 80/443 without credentials" },
+  );
+
 /** `PUT /api/projects/{id}/canvas`: optimistic concurrency uses the last revision id. */
 export const canvasSaveRequestSchema = z.object({
   state: z.unknown(),

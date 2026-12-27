@@ -40,6 +40,11 @@ const MIN_VERIFIER_LENGTH = 43;
 const MAX_VERIFIER_LENGTH = 128;
 /** Expired token rows are swept at most once a minute, not on every issue. */
 const PRUNE_INTERVAL_MS = 60 * 1000;
+/** Upper bound for the in-process registration throttle bookkeeping. */
+export const MAX_TRACKED_REGISTRATION_IPS = 500;
+const REGISTRATION_WINDOW_MS = 60 * 60 * 1000;
+/** Outbound GitHub calls must fail fast instead of hanging the sign-in. */
+export const GITHUB_FETCH_TIMEOUT_MS = 10_000;
 
 export const SUPPORTED_SCOPES = ["architect:read", "architect:write"] as const;
 export const DEFAULT_SCOPES = ["architect:read", "architect:write"] as const;
@@ -195,10 +200,24 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
   const githubTokenUrl = github?.tokenUrl ?? "https://github.com/login/oauth/access_token";
   const githubUserUrl = github?.userUrl ?? "https://api.github.com/user";
 
+  function sweepRegistrations(at: number): void {
+    for (const [ip, stamps] of registrationsByIp) {
+      const live = stamps.filter((stamp) => at - stamp < REGISTRATION_WINDOW_MS);
+      if (live.length === 0) registrationsByIp.delete(ip);
+      else if (live.length !== stamps.length) registrationsByIp.set(ip, live);
+    }
+    while (registrationsByIp.size > MAX_TRACKED_REGISTRATION_IPS) {
+      const oldest = registrationsByIp.keys().next();
+      if (oldest.done) break;
+      registrationsByIp.delete(oldest.value);
+    }
+  }
+
   function sweep(): void {
     const at = now();
     for (const [key, value] of pending) if (value.expiresAt <= at) pending.delete(key);
     for (const [key, value] of codes) if (value.expiresAt <= at) codes.delete(key);
+    sweepRegistrations(at);
   }
 
   async function issueTokens(userId: string, clientId: string, scopes: string[]): Promise<TokenResponse> {
@@ -289,7 +308,8 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
       const at = now();
       const ip = input.ip ?? "unknown";
       // The throttle is per process on purpose: it guards a burst, not identity.
-      const recent = (registrationsByIp.get(ip) ?? []).filter((stamp) => at - stamp < 60 * 60 * 1000);
+      const recent = (registrationsByIp.get(ip) ?? []).filter((stamp) => at - stamp < REGISTRATION_WINDOW_MS);
+      sweepRegistrations(at);
       if (recent.length >= maxClientsPerIpPerHour) {
         throw new OAuthError(429, "temporarily_unavailable", "Too many client registrations from this address.");
       }
@@ -321,7 +341,10 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
         ip,
       };
       await store.saveOAuthClient(client);
+      // Re-insert so the map order doubles as recency for the size cap.
+      registrationsByIp.delete(ip);
       registrationsByIp.set(ip, [...recent, at]);
+      sweepRegistrations(at);
       return { ...client };
     },
 
@@ -339,6 +362,13 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
       if (!client.redirectUris.includes(input.redirectUri)) {
         throw new OAuthError(400, "invalid_request", "redirect_uri is not registered for this client.");
       }
+      const requestedScopes = input.scopes.length > 0 ? input.scopes : [...DEFAULT_SCOPES];
+      const unsupported = requestedScopes.filter(
+        (scope) => !(SUPPORTED_SCOPES as readonly string[]).includes(scope),
+      );
+      if (unsupported.length > 0) {
+        throw new OAuthError(400, "invalid_scope", `Unsupported scope(s): ${unsupported.join(" ")}.`);
+      }
 
       sweep();
       const state = randomBytes(24).toString("base64url");
@@ -346,7 +376,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
         clientId: client.clientId,
         redirectUri: input.redirectUri,
         codeChallenge: input.codeChallenge,
-        scopes: input.scopes.length > 0 ? input.scopes : [...DEFAULT_SCOPES],
+        scopes: requestedScopes,
         clientState: input.clientState,
         expiresAt: now() + AUTHORIZATION_REQUEST_TTL_MS,
       });
@@ -378,6 +408,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
           code: input.code,
           redirect_uri: `${issuerUrl}/oauth/callback`,
         }),
+        signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS),
       });
       if (!tokenResponse.ok) {
         throw new OAuthError(502, "server_error", "GitHub rejected the authorization code exchange.");
@@ -392,6 +423,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
           authorization: `Bearer ${tokenBody.access_token}`,
           "user-agent": "architect-studio",
         },
+        signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS),
       });
       if (!userResponse.ok) {
         throw new OAuthError(502, "server_error", "GitHub rejected the user lookup.");

@@ -1,5 +1,5 @@
 import type { ArchState } from "@architect-studio/core";
-import { extractModelJson, parseArchStateReply, requestModelCompletion, sanitizeState } from "@architect-studio/core";
+import { parseArchStateReply, requestModelCompletion, sanitizeState } from "@architect-studio/core";
 import { validateState } from "@architect-studio/core";
 import { demoState } from "./demo";
 
@@ -59,9 +59,4 @@ export async function ideaToState(idea: string, options: LlmOptions = {}): Promi
   }
 
   throw new Error(lastError);
-}
-
-/** Kept for callers of the old helper; replies are parsed by core schemas. */
-export function extractJson(content: string): unknown {
-  return extractModelJson(content) ?? null;
 }

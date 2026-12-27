@@ -1,7 +1,7 @@
 import { t, type Locale } from "@architect-studio/core";
 
 import { SITE_HEAD_TAGS } from "./site-assets";
-import { UI_CSS } from "./ui-shell";
+import { THEME_BOOT_SCRIPT, UI_CSS } from "./ui-shell";
 
 const AUTH_CSS = `
   /* /giris: zümrüt zemin, cam kart, hap sekmeler ve parıldayan birincil buton. */
@@ -252,6 +252,7 @@ ${SITE_HEAD_TAGS}<title>${loginTitle} — architect-studio</title>
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 </style>
+<script>${THEME_BOOT_SCRIPT}</script>
 </head>
 <body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D12 D23 D29 D30">
 <div class="bg-fx" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="spark"></span><span class="spark"></span><span class="spark"></span><span class="spark"></span></div>

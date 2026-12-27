@@ -16,6 +16,7 @@ import {
   type MailTemplateId,
 } from "../src/mail";
 import { createServer } from "../src/server";
+import { PUBLIC_ORIGIN } from "../src/site-assets";
 
 /**
  * One safe value per placeholder. `keyPrefix` is short on purpose: a real
@@ -162,6 +163,7 @@ describe("mail delivery in live mode", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe("https://mail.example.test/send");
     expect(calls[0].init.method).toBe("POST");
+    expect(calls[0].init.signal).toBeInstanceOf(AbortSignal);
     const headers = calls[0].init.headers as Record<string, string>;
     expect(headers.authorization).toBe("Bearer provider-test-key");
     expect(headers["content-type"]).toBe("application/json");
@@ -226,6 +228,33 @@ describe("mail delivery in live mode", () => {
     const logged = JSON.stringify(logs);
     expect(logged).not.toContain("ada@example.test");
     expect(logged).not.toContain("Ada");
+  });
+
+  it("aborts a hanging provider call at the timeout and reports network_error", async () => {
+    let signal: AbortSignal | undefined;
+    const mail = createMailer({
+      mode: "live",
+      apiUrl: "https://mail.example.test/send",
+      apiKey: "provider-test-key",
+      from: "hello@example.test",
+      timeoutMs: 20,
+      log: () => undefined,
+      fetch: (_input, init) => {
+        signal = init?.signal ?? undefined;
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        });
+      },
+    });
+
+    const result = await mail.send({
+      template: "welcome",
+      locale: "en",
+      to: "ada@example.test",
+      data: dataFor("welcome"),
+    });
+    expect(signal).toBeInstanceOf(AbortSignal);
+    expect(result).toEqual({ ok: false, code: "network_error" });
   });
 
   it("returns the provider status after two failed responses", async () => {
@@ -306,6 +335,9 @@ describe("mail delivery in capture mode", () => {
       });
       expect(written.subject).toContain("hoş geldin");
       expect(written.text).not.toContain("{{");
+      // The link comes from PUBLIC_ORIGIN, never from the request Host header.
+      expect(written.text).toContain(PUBLIC_ORIGIN);
+      expect(written.text).not.toContain("127.0.0.1");
     } finally {
       await new Promise<void>((resolve, reject) =>
         server.close((error) => (error ? reject(error) : resolve())),

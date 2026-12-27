@@ -1,5 +1,6 @@
 import { SITE_HEAD_TAGS } from "./site-assets";
 import { TOKENS_CSS } from "./tokens";
+import { THEME_BOOT_SCRIPT } from "./ui-shell";
 
 /**
  * Machine-readable API contract: one route table drives both the OpenAPI 3.1
@@ -234,6 +235,7 @@ ${SITE_HEAD_TAGS}<title>Architect Studio API docs ${escapeHtml(version)}</title>
 <style>
 ${TOKENS_CSS}
 html { color-scheme: dark; }
+html[data-theme="light"] { color-scheme: light; }
 @keyframes page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 * { box-sizing: border-box; }
 body {
@@ -287,6 +289,7 @@ ${sections}
 </div>
 <footer>Auth: session cookie <code>architect_session</code> with <code>X-CSRF-Token</code> on writes, or <code>Authorization: Bearer arch_live_*</code>. Errors use <code>{ error, code, details? }</code>.</footer>
 </main>
+<script>${THEME_BOOT_SCRIPT}</script>
 </body>
 </html>`;
 }

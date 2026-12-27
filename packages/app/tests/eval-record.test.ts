@@ -31,6 +31,7 @@ const modelState = {
 
 let server: Server;
 let baseUrl: string;
+let localOrigin = "";
 let requests = 0;
 
 beforeAll(async () => {
@@ -52,7 +53,10 @@ beforeAll(async () => {
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
   const address = server.address() as AddressInfo;
-  baseUrl = `http://127.0.0.1:${address.port}/v1`;
+  localOrigin = `http://127.0.0.1:${address.port}`;
+  // The gateway only allows public hosts on port 80/443; the injected fetch
+  // seam forwards that request to the local stub server.
+  baseUrl = "http://llm.example.test/v1";
 });
 
 afterAll(async () => {
@@ -70,7 +74,13 @@ describe("eval record mode over HTTP", () => {
       const recorded = await runEvals({
         mode: "record",
         cases: [{ id: "stub", idea: "Postgres API", expect: { minNodes: 2, minEntities: 1 } }],
-        llm: { apiKey: "test-key", baseUrl, model: "stub-model" },
+        llm: {
+          apiKey: "test-key",
+          baseUrl,
+          model: "stub-model",
+          fetchImpl: (input, init) =>
+            fetch(String(input).replace("http://llm.example.test", localOrigin), init),
+        },
       });
       expect(recorded.failed).toBe(0);
       expect(requests).toBe(1);

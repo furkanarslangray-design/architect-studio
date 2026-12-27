@@ -28,7 +28,7 @@ import {
   type CachedReverseResult,
   type ReverseOptions,
 } from "@architect-studio/reverse";
-import { createJobStore, type ReverseJob, type ReverseJobEvent } from "./jobs";
+import { createJobStore, ReverseJobLimitError, type ReverseJob, type ReverseJobEvent } from "./jobs";
 import { UPLOAD_LIMITS, assertCanvasLimits } from "./limits";
 import {
   createStoreFromEnv as createObjectStoreFromEnv,
@@ -40,6 +40,7 @@ import type { ReversePhase } from "@architect-studio/reverse";
 import { isSandboxType, type SandboxType } from "@architect-studio/sandbox/types";
 import {
   HttpError,
+  addBounded,
   applySecurityHeaders,
   clientKey,
   enforceRateLimit,
@@ -54,6 +55,7 @@ import type { AuthStore, TenantProjectStore } from "@architect-studio/db";
 import { architectChat } from "./chat";
 import { renderApiDocsPage } from "./api-docs";
 import {
+  PUBLIC_ORIGIN,
   MANIFEST_WEBMANIFEST,
   ROBOTS_TXT,
   SITE_ICON_SVG,
@@ -67,6 +69,7 @@ import { createReverseQueue, ReverseQueueError } from "./reverse-queue";
 import {
   apiKeyCreateSchema,
   canvasSaveRequestSchema,
+  modelBaseUrlSchema,
   profileUpdateSchema,
   workspaceWriteSchema,
 } from "./contract";
@@ -93,7 +96,7 @@ import {
   type BillingSetup,
 } from "./billing";
 import { gateMessage, paymentRequiredBody, type ToolName } from "./billing";
-import { assertNoEphemeralFallback, assertProductionReady, isProduction } from "./config";
+import { assertNoEphemeralFallback, assertProductionReady, assertRateLimitEnv, isProduction } from "./config";
 import { flushLogger, logger } from "./logger";
 import { captureError as defaultCaptureError, type ErrorReporter } from "./observability";
 import {
@@ -279,11 +282,43 @@ function assertCsrf(request: IncomingMessage, context: AuthContext): void {
   }
 }
 
+/** Local mode, browser sessions and API keys carry `*`; OAuth tokens carry granted scopes. */
+function hasScope(context: AuthContext, scope: string): boolean {
+  return context.scopes.includes("*") || context.scopes.includes(scope);
+}
+
+function assertScope(context: AuthContext, scope: string): void {
+  if (hasScope(context, scope)) return;
+  throw new HttpError(403, {
+    message: `This token lacks the required scope (${scope}).`,
+    code: "insufficient_scope",
+  });
+}
+
+/**
+ * One shape check for `baseUrl` at every acceptance point (`/api/chat`,
+ * `/api/generate`, `/api/preview`, `/api/reverse`, `/api/reverse/jobs`). The
+ * allowlist and private-network/DNS checks live in the prompt gateway.
+ */
+function readModelBaseUrl(body: Record<string, unknown>): string | undefined {
+  if (body.baseUrl === undefined || body.baseUrl === null || body.baseUrl === "") return undefined;
+  const parsed = modelBaseUrlSchema.safeParse(body.baseUrl);
+  if (!parsed.success) {
+    throw new HttpError(400, {
+      message: "LLM baseUrl must be an absolute http(s) URL on port 80/443 without credentials",
+      code: "invalid_request",
+    });
+  }
+  return parsed.data;
+}
+
 export function createServer(options: ServerOptions = {}) {
   // Before any store is built: production must be configured, and the failure
   // must name every missing variable in one message.
   assertProductionReady();
-  const rateLimit = options.rateLimitPerMinute ?? Number(process.env.RATE_LIMIT_PER_MIN ?? 120);
+  // A typo such as `abc` would silently disable the limiter in production.
+  assertRateLimitEnv();
+  const rateLimit = options.rateLimitPerMinute ?? numberFromEnv(process.env.RATE_LIMIT_PER_MIN, 120);
   const buckets = new Map<string, number[]>();
   const reverseRoots = options.reverseRoots ?? parseReverseRoots(process.env.REVERSE_ROOTS);
   const reverseQueue = createReverseQueue({
@@ -312,7 +347,7 @@ export function createServer(options: ServerOptions = {}) {
     path: options.dbPath,
     maxRevisions: options.maxRevisions,
   });
-  /** Tenants whose `users` row is already known to exist in Postgres. */
+  /** Tenants whose `users` row is already known to exist in Postgres (bounded). */
   const ensuredTenants = new Set<string>();
   /**
    * One limiter for the whole deployment. With Postgres the counter lives in
@@ -372,6 +407,9 @@ export function createServer(options: ServerOptions = {}) {
   // set, so a restart no longer signs clients out; without it they stay in
   // memory.
   const issuerUrl = options.auth?.issuerUrl?.trim() || (process.env.OAUTH_ISSUER_URL?.trim() ?? "");
+  /** Public base URL for links in mail; never derived from the request Host header. */
+  const welcomeOrigin = (): string =>
+    (issuerUrl || process.env.PUBLIC_ORIGIN?.trim() || PUBLIC_ORIGIN).replace(/\/+$/, "");
   // The auth store is also what creates a hosted tenant's `users` row, so a
   // Postgres project store needs it even when sign-in is disabled (local mode
   // still owns its own history).
@@ -461,6 +499,7 @@ export function createServer(options: ServerOptions = {}) {
   // /api/reverse and the drift endpoint take the same body and must fail the
   // same way: one helper keeps the checks and the error mapping in one place.
   const reverseTargetOrThrow = (body: Record<string, unknown>): { pathValue: string; target: string } => {
+    readModelBaseUrl(body);
     const pathValue = typeof body.path === "string" ? body.path.trim() : "";
     if (!pathValue) {
       throw new HttpError(400, { key: "error.invalidPath", vars: { path: "" }, code: "invalid_path" });
@@ -632,7 +671,8 @@ export function createServer(options: ServerOptions = {}) {
           to: result.account.email,
           data: {
             name: result.account.email.split("@")[0],
-            url: `http://${request.headers.host ?? "localhost:3000"}`,
+            // Never the request Host header: it is attacker-controlled.
+            url: welcomeOrigin(),
           },
         });
         sendAccount(201, result);
@@ -778,6 +818,9 @@ export function createServer(options: ServerOptions = {}) {
       if (pathname === "/api/keys" || pathname.startsWith("/api/keys/")) {
         const context = await authenticator.resolve(request);
         assertCsrf(request, context);
+        if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS") {
+          assertScope(context, "architect:write");
+        }
         if (request.method === "GET" && pathname === "/api/keys") {
           sendJson(response, 200, { keys: (await apiKeys.list(context.userId)).map(publicKey) });
           return;
@@ -886,6 +929,12 @@ export function createServer(options: ServerOptions = {}) {
       // A cookie session must echo its CSRF token on every write. Bearer callers
       // are unaffected: a header cannot be sent by a cross-site form.
       if (context) assertCsrf(request, context);
+      // OAuth scopes are enforced on the server: a read-only token may not call
+      // a state-changing route. Session and API-key contexts carry `*` or both.
+      const requestMethod = (request.method ?? "GET").toUpperCase();
+      if (context && requestMethod !== "GET" && requestMethod !== "HEAD" && requestMethod !== "OPTIONS") {
+        assertScope(context, "architect:write");
+      }
       /**
        * True when the caller's tenant owns the project. A project that exists for
        * someone else is 403, never 404: the caller may not read or write it, and
@@ -921,7 +970,7 @@ export function createServer(options: ServerOptions = {}) {
         const userId = postgresTenantId(context.userId);
         if (authStore && !ensuredTenants.has(userId)) {
           await authStore.ensureUser(userId);
-          ensuredTenants.add(userId);
+          addBounded(ensuredTenants, userId);
         }
         return projectStore.store.forUser(userId);
       };
@@ -1066,13 +1115,11 @@ export function createServer(options: ServerOptions = {}) {
           throw new HttpError(405, { message: "Method not allowed", code: "method_not_allowed" });
         }
         await enforceRate(clientKey(request));
-        const records = await authStore.listSessions(context.userId);
-        const at = new Date().toISOString();
-        let revoked = 0;
-        for (const record of records) {
-          if (record.revokedAt || record.id === context.sessionId) continue;
-          if (await authStore.revokeUserSession(context.userId, record.id, at)) revoked += 1;
-        }
+        const revoked = await authStore.revokeAllUserSessions(
+          context.userId,
+          context.sessionId,
+          new Date().toISOString(),
+        );
         sendJson(response, 200, { revoked });
         return;
       }
@@ -1149,12 +1196,19 @@ export function createServer(options: ServerOptions = {}) {
         >;
         let dailyUsed = 0;
         let weeklyUsed = 0;
+        const tools = actions.map(([, tool]) => tool);
+        // Three grouped counts instead of twelve round trips (4 actions x 3 windows).
+        const [periodCounts, dayCounts, weekCounts] = await Promise.all([
+          billing.countUsageByTool(context.userId, tools, start),
+          billing.countUsageByTool(context.userId, tools, daySince),
+          billing.countUsageByTool(context.userId, tools, weekSince),
+        ]);
         for (const [action, tool] of actions) {
           const limit = limits[action];
-          const used = await billing.countUsage(context.userId, tool, start);
+          const used = periodCounts[tool] ?? 0;
           quota[action] = { limit, used, remaining: Math.max(0, limit - used) };
-          dailyUsed += await billing.countUsage(context.userId, tool, daySince);
-          weeklyUsed += await billing.countUsage(context.userId, tool, weekSince);
+          dailyUsed += dayCounts[tool] ?? 0;
+          weeklyUsed += weekCounts[tool] ?? 0;
         }
         const balance = await billing.credits(context.userId);
         sendJson(response, 200, {
@@ -1209,6 +1263,8 @@ export function createServer(options: ServerOptions = {}) {
 
       if (pathname === "/mcp") {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        // Every MCP tool acts for the account (generates, scans, records usage).
+        assertScope(context, "architect:write");
         const plan = await billing.planFor(context.userId, context.plan);
         // The transport reads the request stream itself; buffering it first hangs.
         await serveMcpHttp(request, response, {
@@ -1279,19 +1335,23 @@ export function createServer(options: ServerOptions = {}) {
       }
 
       if (request.method === "GET" && request.url?.startsWith("/api/i18n")) {
+        await enforceRate(clientKey(request));
         const url = new URL(request.url, "http://localhost");
         const requestedParam = url.searchParams.get("locale");
         let savedLocale: string | undefined;
-        if (!requestedParam) {
-          try {
-            const ctx = await authenticator.resolve(request);
-            savedLocale = (await authStore.getAccount(ctx.userId))?.locale ?? undefined;
-          } catch {
-            savedLocale = undefined;
-          }
-          if (!isLocale(savedLocale)) {
-            const cookieLocale = parseCookies(request.headers.cookie).get("arch_locale");
-            if (isLocale(cookieLocale)) savedLocale = cookieLocale;
+        const cookieLocale = parseCookies(request.headers.cookie).get("arch_locale");
+        if (isLocale(cookieLocale)) savedLocale = cookieLocale;
+        if (!requestedParam && !savedLocale) {
+          // Only a browser session carries a saved account locale; without its
+          // cookie there is nothing to resolve and no store read to make.
+          const hasSessionCookie = parseCookies(request.headers.cookie).has(sessions.cookieName);
+          if (hasSessionCookie) {
+            try {
+              const ctx = await authenticator.resolve(request);
+              savedLocale = (await authStore.getAccount(ctx.userId))?.locale ?? undefined;
+            } catch {
+              savedLocale = undefined;
+            }
           }
         }
         const requested = isLocale(requestedParam)
@@ -1333,16 +1393,22 @@ export function createServer(options: ServerOptions = {}) {
           pathname === "/canvas" ||
           pathname.startsWith("/workspace/");
         if (pagePath) {
+          await enforceRate(`page:${clientKey(request)}`, guestRateLimit);
           let savedLocale: string | undefined;
           let signedIn = false;
-          try {
-            const ctx = await authenticator.resolve(request);
-            signedIn = true;
-            savedLocale = (await authStore.getAccount(ctx.userId))?.locale ?? undefined;
-          } catch {
-            savedLocale = undefined;
+          const cookies = parseCookies(request.headers.cookie);
+          // No session cookie means no session lookup and no account read.
+          if (cookies.has(sessions.cookieName)) {
+            try {
+              const ctx = await authenticator.resolve(request);
+              signedIn = true;
+              savedLocale = (await authStore.getAccount(ctx.userId))?.locale ?? undefined;
+            } catch {
+              signedIn = false;
+              savedLocale = undefined;
+            }
           }
-          const cookieLocale = parseCookies(request.headers.cookie).get("arch_locale");
+          const cookieLocale = cookies.get("arch_locale");
           const pageLocale: Locale = isLocale(savedLocale)
             ? savedLocale
             : isLocale(cookieLocale)
@@ -1659,6 +1725,7 @@ export function createServer(options: ServerOptions = {}) {
       if (request.method === "POST" && request.url === "/api/reverse/jobs") {
         await enforceRate(clientKey(request), expensiveRateLimit);
         const body = await readJsonBody(request);
+        readModelBaseUrl(body);
         if (!(await allowTool("architect_reverse_engineer"))) return;
         const pathValue = typeof body.path === "string" ? body.path.trim() : "";
         if (!pathValue) {
@@ -1691,7 +1758,20 @@ export function createServer(options: ServerOptions = {}) {
           });
         }
 
-        const job = jobs.create();
+        const job = (() => {
+          try {
+            return jobs.create(context!.userId, { maxRunning: 3 });
+          } catch (error) {
+            if (error instanceof ReverseJobLimitError) {
+              throw new HttpError(429, {
+                key: "error.rateLimited",
+                code: "reverse_busy",
+                headers: { "Retry-After": "1" },
+              });
+            }
+            throw error;
+          }
+        })();
         sendJson(response, 202, {
           jobId: job.id,
           status: `/api/reverse/jobs/${job.id}`,
@@ -1713,14 +1793,18 @@ export function createServer(options: ServerOptions = {}) {
       }
 
       if (request.method === "GET" && request.url === "/api/reverse/jobs") {
-        sendJson(response, 200, { jobs: jobs.list() });
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        sendJson(response, 200, { jobs: jobs.list(context.userId) });
         return;
       }
 
       if (request.method === "GET" && request.url?.startsWith("/api/reverse/jobs/")) {
+        if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
         const match = /^\/api\/reverse\/jobs\/([^/]+)(\/events)?$/.exec(request.url);
         if (!match) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
-        const job = jobs.get(decodeURIComponent(match[1]));
+        // Another account's job is 404, exactly like an unknown id: existence
+        // must not leak. `get` and `subscribe` both take the caller's id.
+        const job = jobs.get(decodeURIComponent(match[1]), context.userId);
         if (!job) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         if (!match[2]) {
           sendJson(response, 200, {
@@ -1731,7 +1815,7 @@ export function createServer(options: ServerOptions = {}) {
           });
           return;
         }
-        streamJobEvents(response, job, jobs);
+        streamJobEvents(response, job, jobs, context.userId);
         return;
       }
 
@@ -2082,6 +2166,7 @@ function reverseOptionsFrom(
   timeoutMs: number,
   cacheDir: string | undefined,
 ): ReverseOptions {
+  const baseUrl = readModelBaseUrl(body);
   return {
     maxFiles: typeof body.maxFiles === "number" ? body.maxFiles : undefined,
     maxDepth: typeof body.maxDepth === "number" ? body.maxDepth : undefined,
@@ -2090,7 +2175,7 @@ function reverseOptionsFrom(
       ? {
           model: {
             apiKey: body.apiKey,
-            baseUrl: typeof body.baseUrl === "string" && body.baseUrl.length > 0 ? body.baseUrl : undefined,
+            baseUrl,
             model: typeof body.model === "string" && body.model.length > 0 ? body.model : undefined,
           },
         }
@@ -2130,7 +2215,10 @@ function reversePayload(result: CachedReverseResult) {
 function streamJobEvents(
   response: ServerResponse,
   job: ReverseJob,
-  store: { subscribe: (id: string, listener: (event: ReverseJobEvent) => void) => () => void },
+  store: {
+    subscribe: (id: string, userId: string, listener: (event: ReverseJobEvent) => void) => () => void;
+  },
+  userId: string,
 ): void {
   response.writeHead(200, {
     "Content-Type": "text/event-stream; charset=utf-8",
@@ -2151,7 +2239,7 @@ function streamJobEvents(
     }
   };
   // Subscribe before replaying so a job that finishes in between cannot be lost.
-  const unsubscribe = store.subscribe(job.id, write);
+  const unsubscribe = store.subscribe(job.id, userId, write);
   for (const event of job.events) write(event);
   if (finished || job.state !== "running") {
     if (!response.writableEnded) response.end();
@@ -2201,6 +2289,7 @@ function previewPayload(result: BuiltPackage, locale: Locale) {
 }
 
 function readTaskOptions(body: Record<string, unknown>): TaskBuildOptions {
+  readModelBaseUrl(body);
   const packageManager = body.packageManager;
   const testRunner = body.testRunner;
   if (packageManager !== undefined && !PACKAGE_MANAGERS.includes(packageManager as PackageManager)) {

@@ -71,6 +71,8 @@ export interface BillingSetup {
   credits(userId: string): Promise<number>;
   /** Usage rows for one tool since `since`, used by the quota summary endpoint. */
   countUsage(userId: string, tool: string, since: Date): Promise<number>;
+  /** One grouped count per tool since `since`; `/api/quota` makes three of these calls. */
+  countUsageByTool(userId: string, tools: readonly string[], since: Date): Promise<Record<string, number>>;
   /**
    * The plan that applies right now. An expired trial is downgraded to `free`
    * on read — no cron, and data is untouched because only the plan changes.
@@ -182,6 +184,7 @@ export function createBillingFromEnv(
     record: (userId, tool, meta) => gate.record(userId, tool, meta),
     credits: (userId) => store.creditBalance(userId),
     countUsage: (userId, tool, since) => store.countUsage(userId, tool, since),
+    countUsageByTool: (userId, tools, since) => store.countUsageByTool(userId, tools, since),
     planFor: async (userId, fallback = "free") => {
       try {
         const state = await store.getPlan(userId);

@@ -18,6 +18,7 @@ import { messagesFor, type Locale } from "@architect-studio/core";
 
 import { KIND_LABELS, LIBRARY_CARDS, LIBRARY_FILTERS, NODE_TARGETS, PATTERN_SEEDS } from "./library";
 import { SITE_HEAD_TAGS } from "./site-assets";
+import { THEME_BOOT_SCRIPT } from "./ui-shell";
 
 import { TOKENS_CSS } from "./tokens";
 
@@ -982,6 +983,7 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
 </div>
 
 <script>
+${THEME_BOOT_SCRIPT}
 window.__LOCALE__ = ${JSON.stringify(locale)};
 window.__MESSAGES__ = ${messages};
 window.__GUEST__ = ${guest ? "true" : "false"};
@@ -3319,32 +3321,15 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     modal.addEventListener("click", function (event) { if (event.target === modal) closePalette(); });
   }
 
-  var THEME_KEY = "architect-theme";
+  // Theme init and toggle live in the shared THEME_BOOT_SCRIPT (ui-shell.ts).
   function currentTheme() {
     return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
   }
-  function applyTheme(theme) {
-    var light = theme === "light";
-    document.documentElement.setAttribute("data-theme", light ? "light" : "dark");
-    var toggle = byId("theme-toggle");
-    if (toggle) toggle.setAttribute("aria-pressed", light ? "true" : "false");
-  }
   function toggleTheme() {
-    var next = currentTheme() === "light" ? "dark" : "light";
-    applyTheme(next);
-    try { window.localStorage.setItem(THEME_KEY, next); } catch (error) { /* private mode */ }
+    if (window.__themeToggle) window.__themeToggle();
   }
   function setupTheme() {
-    var saved = null;
-    try { saved = window.localStorage.getItem(THEME_KEY); } catch (error) { saved = null; }
-    if (saved !== "light" && saved !== "dark") {
-      var prefersLight = false;
-      try { prefersLight = Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches); } catch (error) { prefersLight = false; }
-      saved = prefersLight ? "light" : "dark";
-    }
-    applyTheme(saved);
-    var toggle = byId("theme-toggle");
-    if (toggle) toggle.addEventListener("click", toggleTheme);
+    if (window.__themeSetup) window.__themeSetup();
   }
 
   var TOUR_KEY = "architect-canvas-tour";

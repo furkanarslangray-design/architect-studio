@@ -13,7 +13,7 @@
  * CLI and the tests is deliberately more lenient.
  */
 
-import { and, count, desc, eq, isNull, lte } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNull, lte, ne } from "drizzle-orm";
 
 import * as schema from "./schema";
 import { createTenantDatabase } from "./tenant";
@@ -129,10 +129,12 @@ export interface AuthStore {
 
   saveSession(session: SessionRecord): Promise<void>;
   getSessionByHash(tokenHash: string): Promise<SessionRecord | undefined>;
-  /** All sessions of one user, newest first, so settings can list them. */
+  /** Unexpired sessions of one user, newest first, so settings can list them. */
   listSessions(userId: string): Promise<SessionRecord[]>;
   /** Revokes one session only when `userId` owns it. */
   revokeUserSession(userId: string, sessionId: string, at: string): Promise<boolean>;
+  /** Revokes every live session of `userId` except `exceptSessionId`, in one statement. */
+  revokeAllUserSessions(userId: string, exceptSessionId: string | undefined, at: string): Promise<number>;
   revokeSession(sessionId: string, at: string): Promise<boolean>;
   /** Drops sessions whose window passed; returns how many were removed. */
   pruneSessions(now: string): Promise<number>;
@@ -443,7 +445,7 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
             revokedAt: schema.sessions.revokedAt,
           })
           .from(schema.sessions)
-          .where(eq(schema.sessions.userId, owner))
+          .where(and(eq(schema.sessions.userId, owner), gt(schema.sessions.expiresAt, new Date())))
           .orderBy(desc(schema.sessions.createdAt)),
       );
       return rows.map((row) => ({
@@ -475,6 +477,25 @@ export function createPostgresAuthStore(options: PostgresAuthStoreOptions): Auth
           .returning({ id: schema.sessions.id }),
       );
       return rows.length > 0;
+    },
+
+    async revokeAllUserSessions(userId, exceptSessionId, at) {
+      const owner = asUuid(userId);
+      const keep = exceptSessionId && UUID_PATTERN.test(exceptSessionId) ? exceptSessionId : undefined;
+      const rows = await tenants.withTenant(owner, (tx) =>
+        tx
+          .update(schema.sessions)
+          .set({ revokedAt: new Date(at) })
+          .where(
+            and(
+              eq(schema.sessions.userId, owner),
+              isNull(schema.sessions.revokedAt),
+              ...(keep ? [ne(schema.sessions.id, keep)] : []),
+            ),
+          )
+          .returning({ id: schema.sessions.id }),
+      );
+      return rows.length;
     },
 
     async revokeSession(sessionId, at) {

@@ -133,9 +133,11 @@ describe("rate limit over HTTP", () => {
 describe("client address behind a proxy", () => {
   afterEach(() => vi.unstubAllEnvs());
 
+  // The left entry is client-supplied and spoofable; the trusted proxy appended
+  // the real client address on the right.
   const proxied = {
     socket: { remoteAddress: "10.0.0.1" },
-    headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" },
+    headers: { "x-forwarded-for": "6.6.6.6, 203.0.113.9" },
   } as unknown as IncomingMessage;
 
   it("ignores the forwarded header unless the operator trusts a proxy", () => {
