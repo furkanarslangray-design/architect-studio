@@ -446,6 +446,119 @@
       },
       "test": "klavye ile gezinme, odak halkası, alan adları ve kontrast otomatik testle doğrulanır",
       "implemented": true
+    },
+    {
+      "id": "D31",
+      "title": "Tuval kütüphane çekmecesi",
+      "kind": "bilesen",
+      "settings": {
+        "panel": "sağ çekmece",
+        "mobile": "tam genişlik",
+        "search": true,
+        "filters": [
+          "desen",
+          "teknoloji",
+          "veri",
+          "istemci"
+        ],
+        "keyboard": "Esc, ok tuşları, odak tuzağı"
+      },
+      "test": "çekmece açılır/kapanır, filtre ve arama kartları süzer, seçilen kart görünür ortaya düğüm ekler; 390px'te tam ekran",
+      "implemented": true
+    },
+    {
+      "id": "D32",
+      "title": "Tuval komut paleti",
+      "kind": "bilesen",
+      "settings": {
+        "shortcut": "Ctrl/Cmd+K",
+        "role": "dialog",
+        "focusTrap": true,
+        "commands": [
+          "kütüphane",
+          "yeni düğüm",
+          "yerleşim",
+          "dışa aktarma",
+          "tema",
+          "kısayollar"
+        ]
+      },
+      "test": "Ctrl+K açar, ok tuşları gezinir, Enter çalıştırır, Esc kapatır",
+      "implemented": true
+    },
+    {
+      "id": "D33",
+      "title": "Tuval mini haritası (tıklanabilir)",
+      "kind": "sayfa-ozelligi",
+      "settings": {
+        "position": "sağ alt",
+        "action": "tıkla ve o bölgeye git",
+        "mobile": "390px'te gizli",
+        "role": "button"
+      },
+      "test": "mini harita düğümleri gösterir; tıklama görünümü o bölgeye taşır",
+      "implemented": true
+    },
+    {
+      "id": "D34",
+      "title": "Tuval tema anahtarı",
+      "kind": "bilesen",
+      "settings": {
+        "modes": [
+          "koyu",
+          "açık"
+        ],
+        "source": "design/tokens.json",
+        "initial": "prefers-color-scheme",
+        "storage": "localStorage architect-theme"
+      },
+      "test": "tema düğmesi data-theme değiştirir ve seçimi localStorage'da tutar",
+      "implemented": true
+    },
+    {
+      "id": "D35",
+      "title": "Tuval kullanım halkası",
+      "kind": "bilesen",
+      "settings": {
+        "position": "sağ üst",
+        "source": "GET /api/quota",
+        "guest": "gizli",
+        "error": "sessiz"
+      },
+      "test": "girişli kullanıcıda plan/kota halkası görünür, misafirde gizli",
+      "implemented": true
+    },
+    {
+      "id": "D36",
+      "title": "Tuval tanıtım turu",
+      "kind": "bilesen",
+      "settings": {
+        "steps": 4,
+        "skip": "Atla",
+        "once": "localStorage architect-canvas-tour",
+        "reducedMotion": true
+      },
+      "test": "tur dört adımı gösterir, atla bir kez hatırlanır",
+      "implemented": true
+    },
+    {
+      "id": "D37",
+      "title": "Geri al / ileri al",
+      "kind": "bilesen",
+      "settings": {
+        "shortcut": "Ctrl+Z / Ctrl+Shift+Z",
+        "limit": 50,
+        "covers": [
+          "ekleme",
+          "silme",
+          "taşıma",
+          "ad",
+          "tür",
+          "yerleşim"
+        ]
+      },
+      "test": "işlem geri alınır ve ileri alınır, yığın 50 adımla sınırlı",
+      "implemented": true
     }
   ]
 }

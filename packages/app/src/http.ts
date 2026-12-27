@@ -99,7 +99,7 @@ function pageCsp(nonce: string): string {
     "default-src 'none'",
     `script-src 'nonce-${nonce}'`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    "img-src 'self' data: blob:",
     "manifest-src 'self'",
     "connect-src 'self'",
     "form-action 'self'",

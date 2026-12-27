@@ -16,7 +16,7 @@
 
 import { messagesFor, type Locale } from "@architect-studio/core";
 
-import { PATTERN_SEEDS } from "./library";
+import { KIND_LABELS, LIBRARY_CARDS, LIBRARY_FILTERS, NODE_TARGETS, PATTERN_SEEDS } from "./library";
 import { SITE_HEAD_TAGS } from "./site-assets";
 
 import { TOKENS_CSS } from "./tokens";
@@ -619,7 +619,62 @@ const CANVAS_CSS = `${TOKENS_CSS}
     .edge-flow { opacity: 0; }
     .edge-draw { stroke-dashoffset: 0; }
     .node-enter { opacity: 1; transform: none; }
-    .node, .palette-row, .btn { transition: none !important; transform: none !important; }
+    .node, .palette-row, .btn { transition: none !important; }
+    .library-drawer { animation: none !important; }
+  }
+
+  /* ===== kütüphane çekmecesi (D31), komut paleti (D32), kullanım halkası (D35), tur (D36) ===== */
+  .drawer-backdrop { position: fixed; inset: 0; z-index: 55; background: rgb(2 8 6 / 0.45); }
+  .library-drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 56;
+    width: min(420px, 100vw); max-width: 100%;
+    display: flex; flex-direction: column; gap: var(--space-2);
+    padding: 16px; overflow-y: auto;
+    background: var(--glass-background);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+    border-left: 1px solid var(--border-subtle);
+    box-shadow: 0 20px 60px rgb(0 0 0 / 0.45);
+    animation: drawer-in var(--duration-base) var(--ease) both;
+  }
+  @keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .drawer-head h2 { margin: 0; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--fg); }
+  .filter-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .filter-chip { border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--glass-background); color: var(--text-secondary); padding: var(--space-1) 12px; font: inherit; font-size: 12px; cursor: pointer; }
+  .filter-chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-hover); border-color: var(--border-glass); }
+  .library-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .library-card-btn { width: 100%; text-align: left; border-radius: 16px; border: 1px solid var(--border-subtle); background: var(--surface-panel); color: var(--fg); padding: var(--space-2) 12px; cursor: pointer; font: inherit; display: grid; gap: 4px; }
+  .library-card-btn[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .library-card-btn small { color: var(--text-secondary); font-size: 11px; }
+  .library-detail { border-top: 1px solid var(--border-subtle); padding-top: 12px; display: grid; gap: 8px; }
+  .library-detail h3 { margin: 0; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--fg); }
+  .library-detail p { margin: 0; color: var(--text-secondary); font-size: 12px; }
+  .library-detail ul { margin: 0; padding-left: var(--space-4); color: var(--text-secondary); font-size: 12px; display: grid; gap: 4px; }
+  .palette-dialog { width: min(520px, 92vw); }
+  .palette-dialog input { width: 100%; margin-bottom: var(--space-2); }
+  .palette-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 52vh; overflow-y: auto; }
+  .palette-list li button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; border: 0; border-radius: 12px; padding: var(--space-2) 12px; background: none; color: var(--fg); cursor: pointer; font: inherit; }
+  .palette-list li button[aria-selected="true"], .palette-list li button:hover { background: var(--accent-soft); }
+  .palette-list kbd { font: 11px ui-monospace, Menlo, monospace; color: var(--text-secondary); }
+  .palette-empty { color: var(--text-secondary); font-size: 12px; padding: 8px; }
+  .usage-chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 4px var(--space-2) 4px var(--space-1); border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--glass-background); color: var(--text-secondary); font-size: 11px; }
+  .usage-chip svg { width: 22px; height: 22px; transform: rotate(-90deg); }
+  .usage-chip circle { fill: none; stroke-width: 4; }
+  .usage-track { stroke: var(--surface-sunken); }
+  .usage-fill { stroke: var(--accent); stroke-linecap: round; }
+  .tour-steps { list-style: none; margin: 0 0 12px; padding: 0; display: flex; gap: var(--space-1); }
+  .tour-steps li { width: 24px; height: 4px; border-radius: 999px; background: var(--surface-sunken); }
+  .tour-steps li[aria-current="step"] { background: var(--accent); }
+  .minimap { cursor: pointer; }
+  html[data-theme="light"] .topbar { background: var(--glass-background); }
+  html[data-theme="light"] body { background: var(--bg); }
+  html[data-theme="light"] .canvas { background-color: var(--bg); }
+  @media (max-width: 640px) {
+    .library-drawer { width: 100%; border-left: 0; padding: 12px; }
+    .usage-chip span { display: none; }
+    .canvas-tools { flex-wrap: wrap; }
+    .canvas-tools .btn { padding: 0 var(--space-2); }
   }
 
 `;
@@ -630,6 +685,8 @@ function renderPage(locale: Locale, guest = false): string {
     .replace(/</g, "\\u003c")
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
+  const safeJson = (value: unknown) =>
+    JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
   return `<!doctype html>
 <html lang="${locale}">
 <head>
@@ -638,7 +695,7 @@ function renderPage(locale: Locale, guest = false): string {
 ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
 <style>${CANVAS_CSS}</style>
 </head>
-<body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D18 D19 D20 D21 D22 D23 D24 D27 D28 D29 D30">
+<body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D18 D19 D20 D21 D22 D23 D24 D27 D28 D29 D30 D31 D32 D33 D34 D35 D36 D37">
 <header class="topbar" data-design="D07">
   <a class="logo focus-ring" href="/workspace" aria-label="${tr("app.homeLabel")}">A</a>
   <span class="brand">architect-studio</span>
@@ -653,6 +710,13 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
     <a href="/hesap/ayarlar" class="focus-ring">${tr("nav.settings")}</a>
   </nav>
   <div class="top-actions">
+    <button class="btn ui-btn focus-ring" id="library-open" type="button" aria-label="Kütüphaneyi aç" title="Kütüphane" data-design="D31">Kütüphane</button>
+    <button class="btn btn-sm ui-btn focus-ring" id="command-open" type="button" aria-label="Komut paleti (Ctrl+K)" title="Komut paleti (Ctrl+K)" data-design="D32">⌘K</button>
+    <button class="btn btn-sm ui-btn focus-ring" id="theme-toggle" type="button" aria-label="Temayı değiştir" aria-pressed="false" title="Tema" data-design="D34">◐</button>
+    <div class="usage-chip" id="usage-ring" hidden data-design="D35" title="Plan ve kota">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="usage-track" cx="18" cy="18" r="14"></circle><circle class="usage-fill" id="usage-ring-fill" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"></circle></svg>
+      <span id="usage-ring-text">—</span>
+    </div>
     <button class="btn ui-btn focus-ring" id="back" type="button" hidden>${tr("canvas.backToCanvas")}</button>
     <button class="btn ui-btn focus-ring" id="preview" type="button" disabled>${tr("canvas.preview")}</button>
     <button class="btn btn-primary ui-btn focus-ring" id="generate" type="button" disabled>${tr("canvas.generate")}</button>
@@ -690,10 +754,14 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
       </div>
     </div>
     <div class="canvas-tools" role="toolbar" aria-label="${tr("canvas.zoomLabel").replace("{percent}", "100")}" data-design="D21 D24">
+      <button class="btn btn-sm ui-btn focus-ring" id="undo" type="button" aria-label="Geri al (Ctrl+Z)" title="Geri al (Ctrl+Z)" disabled data-design="D37">↶</button>
+      <button class="btn btn-sm ui-btn focus-ring" id="redo" type="button" aria-label="İleri al (Ctrl+Shift+Z)" title="İleri al (Ctrl+Shift+Z)" disabled data-design="D37">↷</button>
       <button class="btn btn-sm ui-btn focus-ring" id="zoom-out" type="button" aria-label="${tr("canvas.zoomOut")}" title="${tr("canvas.zoomOut")}">−</button>
       <span class="zoom-label" id="zoom-level" aria-live="polite">100%</span>
       <button class="btn btn-sm ui-btn focus-ring" id="zoom-in" type="button" aria-label="${tr("canvas.zoomIn")}" title="${tr("canvas.zoomIn")}">+</button>
       <button class="btn btn-sm ui-btn focus-ring" id="zoom-reset" type="button" aria-label="${tr("canvas.zoomReset")}" title="${tr("canvas.zoomReset")}">1:1</button>
+      <button class="btn btn-sm ui-btn focus-ring" id="auto-layout" type="button" aria-label="Otomatik yerleşim" title="Otomatik yerleşim" data-design="D37">⤢</button>
+      <button class="btn btn-sm ui-btn focus-ring" id="export-png" type="button" aria-label="PNG olarak dışa aktar" title="PNG olarak dışa aktar">PNG</button>
       <span class="spacer" aria-hidden="true"></span>
       <button class="btn btn-sm ui-btn focus-ring" id="shortcuts-open" type="button" aria-label="Klavye kısayolları" title="Klavye kısayolları" data-design="D18">?</button>
     </div>
@@ -706,7 +774,7 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
       <p class="empty" id="empty">${tr("canvas.empty")}</p>
       <div class="skeleton" id="loading"><span></span><span></span><span></span></div>
     </div>
-    <div class="minimap" id="minimap" role="img" aria-label="Tuval mini haritası" data-design="D24">
+    <div class="minimap" id="minimap" role="button" tabindex="0" aria-label="Tuval mini haritası; tıkla ve o bölgeye git" data-design="D24 D33">
       <span class="minimap-label" aria-hidden="true">Mini harita</span>
       <div id="minimap-nodes" aria-hidden="true"></div>
     </div>
@@ -769,6 +837,7 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
         </div>
         <p class="hint">Çağrı: eşzamanlı istek. Olay: eşzamansız mesaj. Bağımlılık: zayıf bağ.</p>
       </div>
+      <button class="btn ui-btn focus-ring" id="edge-delete" type="button">Bağlantıyı sil</button>
     </section>
 
     <h2>${tr("canvas.selectedNode")}</h2>
@@ -839,6 +908,47 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
   <span class="status-right"><span class="status-dot" id="status-dot" aria-hidden="true"></span><span id="save-state">${tr("canvas.unsaved")}</span></span>
 </footer>
 
+<div class="drawer-backdrop" id="library-backdrop" hidden></div>
+<aside class="library-drawer" id="library-drawer" role="dialog" aria-modal="true" aria-labelledby="library-title" hidden data-design="D31">
+  <div class="drawer-head">
+    <h2 id="library-title">Kütüphane</h2>
+    <button class="btn btn-sm ui-btn focus-ring" id="library-close" type="button" aria-label="Kütüphaneyi kapat">Kapat</button>
+  </div>
+  <label class="sr-only" for="library-search">Kütüphanede ara</label>
+  <input class="input ui-input focus-ring" id="library-search" type="search" placeholder="Desen, teknoloji ara…" autocomplete="off">
+  <div class="filter-chips" id="library-filters" role="group" aria-label="Kütüphane filtresi"></div>
+  <ul class="library-list" id="library-list" role="listbox" aria-label="Kütüphane kartları"></ul>
+  <p class="hint" id="library-empty" hidden>Sonuç yok. Aramanı temizle veya başka bir filtre seç.</p>
+  <div class="library-detail" id="library-detail" hidden>
+    <h3 id="library-detail-name"></h3>
+    <p id="library-detail-summary"></p>
+    <ul id="library-detail-items"></ul>
+    <button class="btn btn-primary ui-btn focus-ring" id="library-add" type="button">Tuvale ekle</button>
+  </div>
+</aside>
+
+<div class="modal-backdrop" id="command-palette" hidden>
+  <div class="dialog palette-dialog" role="dialog" aria-modal="true" aria-label="Komut paleti" data-design="D32">
+    <label class="sr-only" for="command-input">Komut ara</label>
+    <input class="input ui-input focus-ring" id="command-input" type="search" placeholder="Komut ara… (örn. kütüphane, yerleşim, PNG)" autocomplete="off" role="combobox" aria-controls="command-list" aria-expanded="true">
+    <ul class="palette-list" id="command-list" role="listbox" aria-label="Komutlar"></ul>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="tour-dialog" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="tour-step-title" aria-describedby="tour-step-body" data-design="D36">
+    <ol class="tour-steps" id="tour-steps" aria-hidden="true"></ol>
+    <h2 id="tour-step-title"></h2>
+    <p id="tour-step-body"></p>
+    <p class="hint" id="tour-count" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button class="btn ui-btn focus-ring" id="tour-skip" type="button">Atla</button>
+      <button class="btn ui-btn focus-ring" id="tour-back" type="button">Geri</button>
+      <button class="btn btn-primary ui-btn focus-ring" id="tour-next" type="button">İleri</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="shortcuts-dialog" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" data-design="D18">
     <h2 id="shortcuts-title">Klavye kısayolları</h2>
@@ -846,7 +956,11 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
       <li><span>Düğüm seç ve taşı</span><kbd>Tab / oklar</kbd></li>
       <li><span>Yakınlaştır</span><kbd>+ / -</kbd></li>
       <li><span>Görünümü sıfırla</span><kbd>0</kbd></li>
+      <li><span>Kütüphane çekmecesi</span><kbd>Kütüphane</kbd></li>
       <li><span>Komut paleti</span><kbd>Ctrl + K</kbd></li>
+      <li><span>Geri al / İleri al</span><kbd>Ctrl + Z / Ctrl + Shift + Z</kbd></li>
+      <li><span>Otomatik yerleşim</span><kbd>⤢</kbd></li>
+      <li><span>Dışa aktar (PNG / SVG / JSON)</span><kbd>Komut paleti</kbd></li>
       <li><span>Bu yardım</span><kbd>?</kbd></li>
       <li><span>Kapat</span><kbd>Esc</kbd></li>
     </ul>
@@ -886,7 +1000,132 @@ window.__GUEST__ = ${guest ? "true" : "false"};
   }
 
   var EMPTY = { version: 1, nodes: [], edges: [], decisions: [], entities: [] };
-  var PATTERN_SEEDS = ${JSON.stringify(PATTERN_SEEDS).replace(/</g, "\\u003c")};
+  var PATTERN_SEEDS = ${safeJson(PATTERN_SEEDS)};
+  var LIBRARY = ${safeJson(LIBRARY_CARDS)};
+  var LIBRARY_FILTERS = ${safeJson(LIBRARY_FILTERS)};
+  var KIND_LABELS = ${safeJson(KIND_LABELS)};
+  var NODE_TARGETS = ${safeJson(NODE_TARGETS)};
+  // Pure helpers mirror packages/app/src/canvas-tools.ts (tested there).
+  function autoLayout(state) {
+    var NODE_W = 200;
+    var NODE_H = 96;
+    var GAP_X = 80;
+    var GAP_Y = 52;
+    var PAD = 24;
+    var clone = JSON.parse(JSON.stringify(state));
+    var nodes = clone.nodes || [];
+    var edges = clone.edges || [];
+    var index = {};
+    nodes.forEach(function (node, i) { index[node.id] = i; });
+    var layer = nodes.map(function () { return 0; });
+    var incoming = nodes.map(function () { return 0; });
+    edges.forEach(function (edge) {
+      if (edge.from === edge.to) return;
+      if (index[edge.from] === undefined || index[edge.to] === undefined) return;
+      incoming[index[edge.to]] += 1;
+    });
+    var queue = [];
+    nodes.forEach(function (_node, i) { if (incoming[i] === 0) queue.push(i); });
+    var seen = {};
+    while (queue.length) {
+      var i = queue.shift();
+      if (seen[i]) continue;
+      seen[i] = true;
+      edges.forEach(function (edge) {
+        if (index[edge.from] !== i) return;
+        var j = index[edge.to];
+        if (j === undefined || j === i || seen[j]) return;
+        if (layer[j] < layer[i] + 1) layer[j] = layer[i] + 1;
+        incoming[j] -= 1;
+        if (incoming[j] <= 0) queue.push(j);
+      });
+    }
+    nodes.forEach(function (_node, i) {
+      if (seen[i]) return;
+      var max = 0;
+      edges.forEach(function (edge) {
+        if (index[edge.to] === i && index[edge.from] !== undefined && index[edge.from] !== i) {
+          max = Math.max(max, layer[index[edge.from]] + 1);
+        }
+      });
+      layer[i] = max;
+    });
+    var rows = {};
+    nodes.forEach(function (node, i) {
+      var l = layer[i];
+      var row = rows[l] || 0;
+      rows[l] = row + 1;
+      node.props = node.props && typeof node.props === "object" ? node.props : {};
+      node.props.x = PAD + l * (NODE_W + GAP_X);
+      node.props.y = PAD + row * (NODE_H + GAP_Y);
+    });
+    return clone;
+  }
+  function exportFileName(projectName, date, ext) {
+    var ascii = String(projectName || "").trim()
+      .replace(/ı/g, "i").replace(/İ/g, "i").replace(/ş/g, "s").replace(/Ş/g, "s")
+      .replace(/ğ/g, "g").replace(/Ğ/g, "g").replace(/ç/g, "c").replace(/Ç/g, "c")
+      .replace(/ö/g, "o").replace(/Ö/g, "o").replace(/ü/g, "u").replace(/Ü/g, "u")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    var day = date instanceof Date
+      ? date.toISOString().slice(0, 10)
+      : /^\\d{4}-\\d{2}-\\d{2}$/.test(String(date || "")) ? String(date) : new Date().toISOString().slice(0, 10);
+    var suffix = String(ext || "txt").replace(/^\\.+/, "").toLowerCase();
+    return (ascii || "architect-canvas") + "-" + day + "." + suffix;
+  }
+  function canvasJson(state) {
+    return JSON.stringify(state, null, 2) + "\\n";
+  }
+  function canvasToSvg(state, title) {
+    var nodes = (state && state.nodes) || [];
+    var edges = (state && state.edges) || [];
+    var maxX = 0;
+    var maxY = 0;
+    nodes.forEach(function (node) {
+      maxX = Math.max(maxX, Number(node.props && node.props.x) || 0);
+      maxY = Math.max(maxY, Number(node.props && node.props.y) || 0);
+    });
+    var width = Math.max(480, maxX + 200 + 60);
+    var height = Math.max(280, maxY + 96 + 60);
+    function esc(value) {
+      return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    var pos = {};
+    nodes.forEach(function (node) {
+      pos[node.id] = { x: 30 + (Number(node.props && node.props.x) || 0), y: 30 + (Number(node.props && node.props.y) || 0) };
+    });
+    var lines = edges.map(function (edge) {
+      var a = pos[edge.from];
+      var b = pos[edge.to];
+      if (!a || !b || edge.from === edge.to) return "";
+      return '<line x1="' + (a.x + 200) + '" y1="' + (a.y + 48) + '" x2="' + b.x + '" y2="' + (b.y + 48) + '" stroke="#5EEAD4" stroke-width="2" />';
+    }).join("");
+    var boxes = nodes.map(function (node) {
+      var p = pos[node.id];
+      var label = esc(String(node.name || "").slice(0, 26));
+      var kind = esc(node.props && node.props.role ? node.props.role : node.kind);
+      return '<g><rect x="' + p.x + '" y="' + p.y + '" width="200" height="96" rx="16" fill="#10231D" stroke="#1E3D34" />' +
+        '<text x="' + (p.x + 16) + '" y="' + (p.y + 40) + '" fill="#E6F4EF" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600">' + label + '</text>' +
+        '<text x="' + (p.x + 16) + '" y="' + (p.y + 64) + '" fill="#93B4AA" font-family="Inter, system-ui, sans-serif" font-size="11">' + kind + '</text></g>';
+    }).join("");
+    var heading = title ? '<title>' + esc(title) + '</title>' : "";
+    return '<?xml version="1.0" encoding="UTF-8"?>\\n<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">' + heading + '<rect width="' + width + '" height="' + height + '" fill="#06120F" />' + lines + boxes + '</svg>\\n';
+  }
+  function pushHistory(stack, snapshot, limit) {
+    var max = typeof limit === "number" && limit > 0 ? limit : 50;
+    var next = (stack || []).concat([snapshot]);
+    return next.length > max ? next.slice(next.length - max) : next;
+  }
+  function commandSearch(commands, query) {
+    var needle = String(query || "").trim().toLocaleLowerCase("tr-TR");
+    if (!needle) return (commands || []).slice();
+    var words = needle.split(/\\s+/);
+    return (commands || []).filter(function (command) {
+      var haystack = [command.label, command.hint || "", command.id].join(" ").toLocaleLowerCase("tr-TR");
+      return words.every(function (word) { return haystack.indexOf(word) !== -1; });
+    });
+  }
   var STORE = "architect-studio:canvas:";
   var COLORS = { service: "var(--accent)", database: "var(--success)", queue: "var(--warning)", external: "var(--purple)", ui: "var(--cyan)" };
   var ROLE_COLORS = { gateway: "var(--purple)", worker: "var(--cyan)", cache: "var(--muted)" };
@@ -927,6 +1166,11 @@ window.__GUEST__ = ${guest ? "true" : "false"};
   var conflictMode = false;
   var pendingHref = null;
   var lastFocusBeforeDialog = null;
+  var historyUndo = [];
+  var historyRedo = [];
+  var HISTORY_LIMIT = 50;
+  var nameEditPushed = false;
+  var paletteLastFocus = null;
 
   function byId(id) { return document.getElementById(id); }
 
@@ -1385,13 +1629,14 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     var host = byId("minimap-nodes");
     if (!host) return;
     host.textContent = "";
+    var bounds = minimapBounds();
     state.nodes.forEach(function (node) {
       var x = Number(node.props.x) || 0;
       var y = Number(node.props.y) || 0;
       var rect = document.createElement("span");
       rect.className = "minimap-node";
-      rect.style.left = Math.max(2, Math.min(136, 4 + x / 14)) + "px";
-      rect.style.top = Math.max(16, Math.min(84, 18 + y / 14)) + "px";
+      rect.style.left = (4 + (x / bounds.width) * 148) + "px";
+      rect.style.top = (18 + (y / bounds.height) * 62) + "px";
       rect.style.width = "16px";
       rect.style.height = "8px";
       host.appendChild(rect);
@@ -1486,6 +1731,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
   }
 
   function addNode(kind, label, role) {
+    remember();
     var index = state.nodes.length;
     // Wrap cards into as many columns as the canvas can show, so a phone
     // gets one column of fully visible cards instead of cards off the edge.
@@ -1542,6 +1788,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     if (fromId === toId) return;
     var exists = state.edges.some(function (edge) { return edge.from === fromId && edge.to === toId; });
     if (exists) return;
+    remember();
     var edgeId = "e" + Date.now().toString(36);
     state.edges.push({ id: edgeId, from: fromId, to: toId, protocol: "http", type: "call" });
     animateEdgeId = edgeId;
@@ -1564,6 +1811,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
 
   function deleteSelected() {
     if (!selectedId) return;
+    remember();
     state.nodes = state.nodes.filter(function (node) { return node.id !== selectedId; });
     state.edges = state.edges.filter(function (edge) { return edge.from !== selectedId && edge.to !== selectedId; });
     selectedId = null;
@@ -1592,7 +1840,8 @@ window.__GUEST__ = ${guest ? "true" : "false"};
       x: Number(node.props.x),
       y: Number(node.props.y),
       moved: false,
-      card: card
+      card: card,
+      before: snapshot()
     };
     card.classList.add("dragging");
     return true;
@@ -1634,6 +1883,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
       if (drag.card) drag.card.classList.remove("dragging");
       drag = null;
       if (moved) {
+        recordSnapshot(drag && drag.before);
         markDirty();
         persistLocal();
         render();
@@ -1687,9 +1937,11 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     if (drag) {
       var moved = drag.moved;
       var id = drag.id;
+      var dragBefore = drag.before;
       if (drag.card) drag.card.classList.remove("dragging");
       drag = null;
       if (moved) {
+        recordSnapshot(dragBefore);
         markDirty();
         persistLocal();
         render();
@@ -1734,6 +1986,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
       return;
     }
     var step = event.shiftKey ? 1 : 8;
+    var beforeMove = snapshot();
     var moved = true;
     if (event.key === "ArrowLeft") node.props.x = Math.max(0, Number(node.props.x) - step);
     else if (event.key === "ArrowRight") node.props.x = Number(node.props.x) + step;
@@ -1743,6 +1996,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     else moved = false;
     if (!moved) return;
     event.preventDefault();
+    recordSnapshot(beforeMove);
     selectedId = id;
     card.style.left = node.props.x + "px";
     card.style.top = node.props.y + "px";
@@ -1807,14 +2061,17 @@ window.__GUEST__ = ${guest ? "true" : "false"};
   nameInput.addEventListener("input", function () {
     var value = nameInput.value.slice(0, 80);
     if (nameInput.value !== value) nameInput.value = value;
+    var editing = selectedId ? nodeById(selectedId) : null;
+    if (editing && editing.name !== value && !nameEditPushed) { remember(); nameEditPushed = true; }
     commitName(value, false);
   });
-  nameInput.addEventListener("change", function () { commitName(nameInput.value, true); });
-  nameInput.addEventListener("blur", function () { commitName(nameInput.value, true); });
+  nameInput.addEventListener("change", function () { commitName(nameInput.value, true); nameEditPushed = false; });
+  nameInput.addEventListener("blur", function () { commitName(nameInput.value, true); nameEditPushed = false; });
 
   kindSelect.addEventListener("change", function () {
     var node = selectedId ? nodeById(selectedId) : null;
     if (!node) return;
+    remember();
     applyNodeType(node, kindSelect.value);
     markDirty();
     persistLocal();
@@ -1826,6 +2083,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     if (!option) return;
     var edge = selectedEdgeId ? edgeById(selectedEdgeId) : null;
     if (!edge) return;
+    remember();
     edge.type = option.getAttribute("data-edge-type-option") || "call";
     markDirty();
     persistLocal();
@@ -1844,6 +2102,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     var node = nodeById(selectedId);
     if (!node) return;
     var step = event.shiftKey ? 1 : 8;
+    var beforeMove = snapshot();
     var moved = true;
     if (event.key === "ArrowLeft") node.props.x = Math.max(0, Number(node.props.x) - step);
     else if (event.key === "ArrowRight") node.props.x = Number(node.props.x) + step;
@@ -1854,6 +2113,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     else moved = false;
     if (!moved) return;
     event.preventDefault();
+    recordSnapshot(beforeMove);
     var card = nodesLayer.querySelector('[data-node="' + node.id + '"]');
     if (card) { card.style.left = node.props.x + "px"; card.style.top = node.props.y + "px"; }
     renderEdges();
@@ -1863,10 +2123,33 @@ window.__GUEST__ = ${guest ? "true" : "false"};
 
   window.addEventListener("keydown", function (event) {
     var typing = event.target && (event.target.tagName === "INPUT" || event.target.tagName === "SELECT" || event.target.tagName === "TEXTAREA");
-    if (event.key === "Escape" && (selectedId || selectedEdgeId)) { selectedId = null; selectedEdgeId = null; render(); return; }
-    if (!typing && (event.key === "Delete" || event.key === "Backspace") && selectedId) {
+    var mod = event.ctrlKey || event.metaKey;
+    if (mod && !event.altKey && (event.key === "k" || event.key === "K")) {
       event.preventDefault();
-      deleteSelected();
+      if (byId("command-palette").hidden) openPalette(); else closePalette();
+      return;
+    }
+    if (mod && !event.altKey && (event.key === "z" || event.key === "Z")) {
+      if (typing) return;
+      event.preventDefault();
+      if (event.shiftKey) redo(); else undo();
+      return;
+    }
+    if (mod && !event.altKey && (event.key === "y" || event.key === "Y")) {
+      if (typing) return;
+      event.preventDefault();
+      redo();
+      return;
+    }
+    if (!typing && event.key === "?" && byId("command-palette").hidden && byId("library-drawer").hidden && byId("tour-dialog").hidden) {
+      event.preventDefault();
+      if (byId("shortcuts-dialog").hidden) openShortcutsDialog(); else byId("shortcuts-dialog").hidden = true;
+      return;
+    }
+    if (event.key === "Escape" && (selectedId || selectedEdgeId)) { selectedId = null; selectedEdgeId = null; render(); return; }
+    if (!typing && (event.key === "Delete" || event.key === "Backspace")) {
+      if (selectedId) { event.preventDefault(); deleteSelected(); return; }
+      if (selectedEdgeId) { event.preventDefault(); deleteSelectedEdge(); return; }
     }
   });
 
@@ -2153,6 +2436,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
         source: "chat",
       },
       function () {
+        remember();
         state = approved.state;
         clearProposal();
       },
@@ -2212,6 +2496,9 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     var href = link.getAttribute("href") || "";
     if (!href || href.charAt(0) === "#") return;
     if (link.getAttribute("target") === "_blank") return;
+    // Export downloads are generated blobs, not navigation: never guard them.
+    if (link.hasAttribute("download")) return;
+    if (/^(blob:|data:)/i.test(href)) return;
     event.preventDefault();
     openLeaveDialog(href);
   }, true);
@@ -2237,16 +2524,39 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     if (tabRun) tabRun.addEventListener("click", function () { showView("run"); });
   }
 
+  var shortcutsLastFocus = null;
+  function openShortcutsDialog() {
+    var dialog = byId("shortcuts-dialog");
+    var closeBtn = byId("shortcuts-close");
+    if (!dialog) return;
+    shortcutsLastFocus = document.activeElement;
+    dialog.hidden = false;
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeShortcutsDialog() {
+    var dialog = byId("shortcuts-dialog");
+    if (!dialog) return;
+    dialog.hidden = true;
+    if (shortcutsLastFocus && shortcutsLastFocus.focus) shortcutsLastFocus.focus();
+  }
   function setupShortcuts() {
     var dialog = byId("shortcuts-dialog");
     var openBtn = byId("shortcuts-open");
     var closeBtn = byId("shortcuts-close");
     if (!dialog || !openBtn) return;
-    function close() { dialog.hidden = true; }
-    openBtn.addEventListener("click", function () { dialog.hidden = false; if (closeBtn) closeBtn.focus(); });
-    if (closeBtn) closeBtn.addEventListener("click", close);
-    dialog.addEventListener("click", function (event) { if (event.target === dialog) close(); });
-    dialog.addEventListener("keydown", function (event) { if (event.key === "Escape") close(); });
+    openBtn.addEventListener("click", openShortcutsDialog);
+    if (closeBtn) closeBtn.addEventListener("click", closeShortcutsDialog);
+    dialog.addEventListener("click", function (event) { if (event.target === dialog) closeShortcutsDialog(); });
+    dialog.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") { event.preventDefault(); closeShortcutsDialog(); return; }
+      if (event.key !== "Tab") return;
+      var focusables = dialog.querySelectorAll("button:not(:disabled)");
+      if (!focusables.length) return;
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
   }
 
   function setSteps(rows) {
@@ -2604,6 +2914,574 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     return match && match[1] !== "workspace" ? decodeURIComponent(match[1]) : null;
   }
 
+  // --- history, library drawer, palette, export, theme, tour, usage ----------
+
+  function snapshot() { return JSON.stringify(state); }
+  function updateHistoryButtons() {
+    var undoBtn = byId("undo");
+    var redoBtn = byId("redo");
+    if (undoBtn) undoBtn.disabled = historyUndo.length === 0;
+    if (redoBtn) redoBtn.disabled = historyRedo.length === 0;
+  }
+  function remember() {
+    historyUndo = pushHistory(historyUndo, snapshot(), HISTORY_LIMIT);
+    historyRedo = [];
+    updateHistoryButtons();
+  }
+  function recordSnapshot(raw) {
+    if (!raw || raw === snapshot()) return;
+    historyUndo = pushHistory(historyUndo, raw, HISTORY_LIMIT);
+    historyRedo = [];
+    updateHistoryButtons();
+  }
+  function restoreSnapshot(raw) {
+    var restored;
+    try { restored = normalizeState(JSON.parse(raw)); } catch (error) { restored = null; }
+    if (!restored) return;
+    state = restored;
+    selectedId = null;
+    selectedEdgeId = null;
+    markDirty();
+    persistLocal();
+    render();
+    updateHistoryButtons();
+  }
+  function undo() {
+    if (!historyUndo.length) return;
+    var prev = historyUndo[historyUndo.length - 1];
+    historyUndo = historyUndo.slice(0, -1);
+    historyRedo = pushHistory(historyRedo, snapshot(), HISTORY_LIMIT);
+    restoreSnapshot(prev);
+  }
+  function redo() {
+    if (!historyRedo.length) return;
+    var next = historyRedo[historyRedo.length - 1];
+    historyRedo = historyRedo.slice(0, -1);
+    historyUndo = pushHistory(historyUndo, snapshot(), HISTORY_LIMIT);
+    restoreSnapshot(next);
+  }
+  function deleteSelectedEdge() {
+    if (!selectedEdgeId) return;
+    remember();
+    state.edges = state.edges.filter(function (edge) { return edge.id !== selectedEdgeId; });
+    selectedEdgeId = null;
+    markDirty();
+    persistLocal();
+    render();
+  }
+  function runAutoLayout() {
+    if (!state.nodes.length) return;
+    remember();
+    state = autoLayout(state);
+    selectedId = null;
+    selectedEdgeId = null;
+    markDirty();
+    persistLocal();
+    render();
+    fitView();
+  }
+  function exportBaseName() { return projectName || "architect-canvas"; }
+  function todayIso() { return new Date().toISOString().slice(0, 10); }
+  function downloadBlob(blob, name) {
+    if (!window.URL || typeof window.URL.createObjectURL !== "function") return;
+    var url = window.URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    try { window.setTimeout(function () { window.URL.revokeObjectURL(url); }, 1000); } catch (error) { /* ignore */ }
+  }
+  function exportCanvas(kind) {
+    if (!state.nodes.length) return;
+    var name = exportBaseName();
+    if (kind === "json") {
+      downloadBlob(new Blob([canvasJson(state)], { type: "application/json" }), exportFileName(name, todayIso(), "json"));
+      return;
+    }
+    var svg = canvasToSvg(state, name);
+    if (kind === "svg") {
+      downloadBlob(new Blob([svg], { type: "image/svg+xml" }), exportFileName(name, todayIso(), "svg"));
+      return;
+    }
+    try {
+      if (!window.URL || typeof window.URL.createObjectURL !== "function") return;
+      var url = window.URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      var img = new window.Image();
+      img.onload = function () {
+        var bitmap = document.createElement("canvas");
+        bitmap.width = img.width || 1200;
+        bitmap.height = img.height || 800;
+        var ctx = bitmap.getContext("2d");
+        if (!ctx) { window.URL.revokeObjectURL(url); return; }
+        ctx.drawImage(img, 0, 0);
+        window.URL.revokeObjectURL(url);
+        if (bitmap.toBlob) bitmap.toBlob(function (png) { if (png) downloadBlob(png, exportFileName(name, todayIso(), "png")); }, "image/png");
+      };
+      img.onerror = function () { window.URL.revokeObjectURL(url); };
+      img.src = url;
+    } catch (error) { /* ignore */ }
+  }
+
+  var libraryDrawer = byId("library-drawer");
+  var libraryBackdrop = byId("library-backdrop");
+  var libraryBtn = byId("library-open");
+  var libraryClose = byId("library-close");
+  var librarySearch = byId("library-search");
+  var libraryFilters = byId("library-filters");
+  var libraryList = byId("library-list");
+  var libraryDetail = byId("library-detail");
+  var libraryDetailName = byId("library-detail-name");
+  var libraryDetailSummary = byId("library-detail-summary");
+  var libraryDetailItems = byId("library-detail-items");
+  var libraryAddBtn = byId("library-add");
+  var libraryEmpty = byId("library-empty");
+  var libraryFilter = "all";
+  var librarySelected = null;
+  var libraryLastFocus = null;
+
+  function libraryMatches(card) {
+    if (libraryFilter === "all") return true;
+    if (libraryFilter === "client") return card.kind === "client";
+    if (libraryFilter === "data") return card.kind === "data" || card.kind === "client";
+    return card.kind === libraryFilter;
+  }
+  function libraryQuery(card, query) {
+    var needle = String(query || "").trim().toLocaleLowerCase("tr-TR");
+    if (!needle) return true;
+    var hay = [card.name, card.summary].concat(card.tags || []).join(" ").toLocaleLowerCase("tr-TR");
+    return needle.split(/\\s+/).every(function (word) { return hay.indexOf(word) !== -1; });
+  }
+  function renderLibraryFilters() {
+    if (!libraryFilters) return;
+    libraryFilters.textContent = "";
+    var chips = [{ id: "all", label: "Tümü" }].concat(
+      LIBRARY_FILTERS.filter(function (f) { return f.id !== "all"; }),
+      [{ id: "client", label: "İstemci" }]
+    );
+    chips.forEach(function (f) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "filter-chip ui-btn focus-ring";
+      chip.setAttribute("data-filter", f.id);
+      chip.setAttribute("aria-pressed", f.id === libraryFilter ? "true" : "false");
+      chip.textContent = f.label;
+      chip.addEventListener("click", function () { libraryFilter = f.id; renderLibraryFilters(); renderLibrary(); });
+      libraryFilters.appendChild(chip);
+    });
+  }
+  function renderLibraryDetail() {
+    if (!libraryDetail) return;
+    if (!librarySelected) { libraryDetail.hidden = true; return; }
+    libraryDetail.hidden = false;
+    libraryDetailName.textContent = librarySelected.name;
+    libraryDetailSummary.textContent = librarySelected.summary;
+    libraryDetailItems.textContent = "";
+    (librarySelected.details || []).forEach(function (detail) {
+      var li = document.createElement("li");
+      li.textContent = detail;
+      libraryDetailItems.appendChild(li);
+    });
+  }
+  function selectLibraryCard(card) {
+    librarySelected = card;
+    Array.prototype.forEach.call(libraryList.querySelectorAll("[data-slug]"), function (el) {
+      el.setAttribute("aria-selected", el.getAttribute("data-slug") === card.slug ? "true" : "false");
+    });
+    renderLibraryDetail();
+  }
+  function renderLibrary() {
+    if (!libraryList) return;
+    var query = librarySearch ? librarySearch.value || "" : "";
+    var cards = LIBRARY.filter(function (card) { return libraryMatches(card) && libraryQuery(card, query); });
+    libraryList.textContent = "";
+    if (librarySelected && !cards.some(function (c) { return c.slug === librarySelected.slug; })) librarySelected = null;
+    cards.forEach(function (card) {
+      var li = document.createElement("li");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "library-card-btn ui-btn focus-ring";
+      btn.setAttribute("role", "option");
+      btn.setAttribute("data-slug", card.slug);
+      btn.setAttribute("aria-selected", librarySelected && librarySelected.slug === card.slug ? "true" : "false");
+      var name = document.createElement("strong");
+      name.textContent = card.name;
+      var meta = document.createElement("small");
+      meta.textContent = (KIND_LABELS[card.kind] || card.kind) + " · " + card.summary;
+      btn.appendChild(name);
+      btn.appendChild(meta);
+      btn.addEventListener("click", function () { selectLibraryCard(card); });
+      li.appendChild(btn);
+      libraryList.appendChild(li);
+    });
+    if (libraryEmpty) libraryEmpty.hidden = cards.length > 0;
+    renderLibraryDetail();
+  }
+  function libraryTarget(card) {
+    var target = card && card.slug ? NODE_TARGETS[card.slug] : "";
+    if (target === "gateway") return { kind: "service", role: "gateway" };
+    if (target === "worker") return { kind: "service", role: "worker" };
+    if (target === "cache") return { kind: "database", role: "cache" };
+    if (target === "database") return { kind: "database", role: null };
+    if (target === "queue") return { kind: "queue", role: null };
+    if (target === "ui") return { kind: "ui", role: null };
+    if (target === "external") return { kind: "external", role: null };
+    return { kind: "service", role: null };
+  }
+  function addLibraryCard() {
+    if (!librarySelected) return;
+    var spec = libraryTarget(librarySelected);
+    var cw = canvas.clientWidth || 640;
+    var ch = canvas.clientHeight || 420;
+    var offset = (state.nodes.length % 5) * 24;
+    var x = Math.max(0, Math.round(((cw / 2) - panX) / zoom - 100 + offset));
+    var y = Math.max(0, Math.round(((ch / 2) - panY) / zoom - 48 + offset));
+    var baseName = librarySelected.name;
+    var existing = 0;
+    state.nodes.forEach(function (node) { if (node.name && node.name.indexOf(baseName) === 0) existing += 1; });
+    var name = existing > 0 ? baseName + " " + (existing + 1) : baseName;
+    remember();
+    var id = seedNode(spec.kind, spec.role, name, x, y);
+    selectedId = id;
+    selectedEdgeId = null;
+    markDirty();
+    persistLocal();
+    render();
+    closeLibrary();
+  }
+  function openLibrary() {
+    if (!libraryDrawer) return;
+    libraryLastFocus = document.activeElement;
+    libraryBackdrop.hidden = false;
+    libraryDrawer.hidden = false;
+    renderLibraryFilters();
+    renderLibrary();
+    if (librarySearch) librarySearch.focus();
+  }
+  function closeLibrary() {
+    if (!libraryDrawer || libraryDrawer.hidden) return;
+    libraryDrawer.hidden = true;
+    libraryBackdrop.hidden = true;
+    if (libraryLastFocus && libraryLastFocus.focus) libraryLastFocus.focus();
+  }
+  function setupLibrary() {
+    if (!libraryDrawer) return;
+    if (libraryBtn) libraryBtn.addEventListener("click", openLibrary);
+    if (libraryClose) libraryClose.addEventListener("click", closeLibrary);
+    if (libraryBackdrop) libraryBackdrop.addEventListener("click", closeLibrary);
+    if (librarySearch) librarySearch.addEventListener("input", renderLibrary);
+    if (libraryAddBtn) libraryAddBtn.addEventListener("click", addLibraryCard);
+    libraryList.addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+      var buttons = Array.prototype.slice.call(libraryList.querySelectorAll("button"));
+      if (!buttons.length) return;
+      var index = buttons.indexOf(document.activeElement);
+      if (index === -1) index = 0;
+      if (event.key === "ArrowDown") index = Math.min(buttons.length - 1, index + 1);
+      else if (event.key === "ArrowUp") index = Math.max(0, index - 1);
+      else if (event.key === "Home") index = 0;
+      else index = buttons.length - 1;
+      event.preventDefault();
+      buttons[index].focus();
+    });
+    libraryDrawer.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") { event.preventDefault(); closeLibrary(); return; }
+      if (event.key !== "Tab") return;
+      var focusables = libraryDrawer.querySelectorAll("input, button:not(:disabled)");
+      if (!focusables.length) return;
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+  }
+
+  var COMMANDS = [
+    { id: "library", label: "Kütüphaneyi aç", hint: "desen teknoloji kart" },
+    { id: "new-node", label: "Yeni düğüm ekle", hint: "servis düğüm" },
+    { id: "layout", label: "Otomatik yerleşim", hint: "düzen hizala" },
+    { id: "fit", label: "Görünümü sığdır", hint: "zoom" },
+    { id: "export-png", label: "Dışa aktar: PNG", hint: "indir görsel" },
+    { id: "export-svg", label: "Dışa aktar: SVG", hint: "indir vektör" },
+    { id: "export-json", label: "Dışa aktar: JSON", hint: "indir veri" },
+    { id: "undo", label: "Geri al", hint: "geri", keys: "Ctrl+Z" },
+    { id: "redo", label: "İleri al", hint: "yinele", keys: "Ctrl+Shift+Z" },
+    { id: "theme", label: "Tema değiştir", hint: "açık koyu" },
+    { id: "shortcuts", label: "Kısayollar", hint: "yardım klavye", keys: "?" },
+    { id: "tour", label: "Tanıtım turunu aç", hint: "yardım tur" },
+  ];
+  var paletteIndex = 0;
+  var paletteResults = [];
+  function runCommand(id) {
+    closePalette();
+    if (id === "library") openLibrary();
+    else if (id === "new-node") addNode("service", "Servis");
+    else if (id === "layout") runAutoLayout();
+    else if (id === "fit") fitView();
+    else if (id === "export-png") exportCanvas("png");
+    else if (id === "export-svg") exportCanvas("svg");
+    else if (id === "export-json") exportCanvas("json");
+    else if (id === "undo") undo();
+    else if (id === "redo") redo();
+    else if (id === "theme") toggleTheme();
+    else if (id === "shortcuts") openShortcutsDialog();
+    else if (id === "tour") openTour();
+  }
+  function paletteRender() {
+    var input = byId("command-input");
+    var list = byId("command-list");
+    if (!input || !list) return;
+    paletteResults = commandSearch(COMMANDS, input.value || "");
+    if (paletteIndex >= paletteResults.length) paletteIndex = Math.max(0, paletteResults.length - 1);
+    list.textContent = "";
+    if (!paletteResults.length) {
+      var empty = document.createElement("li");
+      empty.className = "palette-empty";
+      empty.textContent = "Komut bulunamadı.";
+      list.appendChild(empty);
+      input.removeAttribute("aria-activedescendant");
+      return;
+    }
+    paletteResults.forEach(function (command, index) {
+      var li = document.createElement("li");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "command-option-" + index;
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", index === paletteIndex ? "true" : "false");
+      var label = document.createElement("span");
+      label.textContent = command.label;
+      btn.appendChild(label);
+      if (command.keys) {
+        var kbd = document.createElement("kbd");
+        kbd.textContent = command.keys;
+        btn.appendChild(kbd);
+      }
+      btn.addEventListener("click", function () { runCommand(command.id); });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+    input.setAttribute("aria-activedescendant", "command-option-" + paletteIndex);
+    var active = list.querySelector('[aria-selected="true"]');
+    if (active && active.scrollIntoView) active.scrollIntoView({ block: "nearest" });
+  }
+  function openPalette() {
+    var modal = byId("command-palette");
+    if (!modal) return;
+    paletteLastFocus = document.activeElement;
+    paletteIndex = 0;
+    var input = byId("command-input");
+    if (input) input.value = "";
+    modal.hidden = false;
+    paletteRender();
+    if (input) input.focus();
+  }
+  function closePalette() {
+    var modal = byId("command-palette");
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    if (paletteLastFocus && paletteLastFocus.focus) paletteLastFocus.focus();
+  }
+  function setupPalette() {
+    var modal = byId("command-palette");
+    if (!modal) return;
+    var input = byId("command-input");
+    var openBtn = byId("command-open");
+    if (openBtn) openBtn.addEventListener("click", openPalette);
+    input.addEventListener("input", function () { paletteIndex = 0; paletteRender(); });
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        if (paletteResults.length) { paletteIndex = (paletteIndex + 1) % paletteResults.length; paletteRender(); }
+        return;
+      }
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        if (paletteResults.length) { paletteIndex = (paletteIndex - 1 + paletteResults.length) % paletteResults.length; paletteRender(); }
+        return;
+      }
+      if (event.key === "Enter") {
+        event.preventDefault();
+        if (paletteResults[paletteIndex]) runCommand(paletteResults[paletteIndex].id);
+        return;
+      }
+      if (event.key === "Escape") { event.preventDefault(); closePalette(); return; }
+      if (event.key === "Tab") {
+        var focusables = modal.querySelectorAll("input, button:not(:disabled)");
+        if (!focusables.length) return;
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
+    });
+    modal.addEventListener("click", function (event) { if (event.target === modal) closePalette(); });
+  }
+
+  var THEME_KEY = "architect-theme";
+  function currentTheme() {
+    return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  }
+  function applyTheme(theme) {
+    var light = theme === "light";
+    document.documentElement.setAttribute("data-theme", light ? "light" : "dark");
+    var toggle = byId("theme-toggle");
+    if (toggle) toggle.setAttribute("aria-pressed", light ? "true" : "false");
+  }
+  function toggleTheme() {
+    var next = currentTheme() === "light" ? "dark" : "light";
+    applyTheme(next);
+    try { window.localStorage.setItem(THEME_KEY, next); } catch (error) { /* private mode */ }
+  }
+  function setupTheme() {
+    var saved = null;
+    try { saved = window.localStorage.getItem(THEME_KEY); } catch (error) { saved = null; }
+    if (saved !== "light" && saved !== "dark") {
+      var prefersLight = false;
+      try { prefersLight = Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches); } catch (error) { prefersLight = false; }
+      saved = prefersLight ? "light" : "dark";
+    }
+    applyTheme(saved);
+    var toggle = byId("theme-toggle");
+    if (toggle) toggle.addEventListener("click", toggleTheme);
+  }
+
+  var TOUR_KEY = "architect-canvas-tour";
+  var TOUR_STEPS = [
+    { title: "Tuval", body: "Düğümleri soldaki listeden ekle; sürükle, bağla, adını ve türünü sağdaki panelden değiştir." },
+    { title: "Kütüphane", body: "Üstteki Kütüphane düğmesi desen ve teknoloji kartlarını açar. Karta tıkla, Tuvale ekle ile görünür ortaya koy." },
+    { title: "Komut paleti", body: "Ctrl+K (Cmd+K) ile komut ara: otomatik yerleşim, dışa aktarma, tema ve kısayollar burada." },
+    { title: "Dışa aktarma", body: "Tuvali PNG, SVG veya JSON olarak indir. Dosya adı proje adı ve tarihten gelir." },
+  ];
+  var tourStep = 0;
+  var tourLastFocus = null;
+  function renderTour() {
+    var step = TOUR_STEPS[tourStep];
+    byId("tour-step-title").textContent = step.title;
+    byId("tour-step-body").textContent = step.body;
+    var dots = byId("tour-steps");
+    dots.textContent = "";
+    TOUR_STEPS.forEach(function (_item, index) {
+      var li = document.createElement("li");
+      if (index === tourStep) li.setAttribute("aria-current", "step");
+      dots.appendChild(li);
+    });
+    byId("tour-back").disabled = tourStep === 0;
+    byId("tour-next").textContent = tourStep === TOUR_STEPS.length - 1 ? "Bitti" : "İleri";
+    byId("tour-count").textContent = String(tourStep + 1) + " / " + String(TOUR_STEPS.length);
+  }
+  function openTour() {
+    var dialog = byId("tour-dialog");
+    if (!dialog) return;
+    tourLastFocus = document.activeElement;
+    tourStep = 0;
+    renderTour();
+    dialog.hidden = false;
+    byId("tour-next").focus();
+  }
+  function closeTour() {
+    var dialog = byId("tour-dialog");
+    if (!dialog) return;
+    dialog.hidden = true;
+    try { window.localStorage.setItem(TOUR_KEY, "1"); } catch (error) { /* private mode */ }
+    if (tourLastFocus && tourLastFocus.focus) tourLastFocus.focus();
+  }
+  function setupTour() {
+    var seen = false;
+    try { seen = window.localStorage.getItem(TOUR_KEY) === "1"; } catch (error) { seen = false; }
+    byId("tour-skip").addEventListener("click", closeTour);
+    byId("tour-back").addEventListener("click", function () { if (tourStep > 0) { tourStep -= 1; renderTour(); } });
+    byId("tour-next").addEventListener("click", function () {
+      if (tourStep < TOUR_STEPS.length - 1) { tourStep += 1; renderTour(); } else closeTour();
+    });
+    var dialog = byId("tour-dialog");
+    dialog.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") { event.preventDefault(); closeTour(); return; }
+      if (event.key !== "Tab") return;
+      var focusables = dialog.querySelectorAll("button:not(:disabled)");
+      if (!focusables.length) return;
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+    if (!seen) openTour();
+  }
+
+  function updateUsage(data) {
+    var chip = byId("usage-ring");
+    if (!chip) return;
+    if (GUEST || !data || !data.user) { chip.hidden = true; return; }
+    chip.hidden = false;
+    var textEl = byId("usage-ring-text");
+    var plan = String(data.user.plan || "free");
+    var label = plan.charAt(0).toLocaleUpperCase("tr-TR") + plan.slice(1);
+    if (textEl) textEl.textContent = label;
+    request("GET", "/api/quota").then(function (res) {
+      if (!res.ok || !res.data || !res.data.quota || !res.data.quota.generate) return;
+      var quota = res.data.quota.generate;
+      var used = Number(quota.used) || 0;
+      var limit = Number(quota.limit) || 0;
+      var ratio = limit > 0 ? Math.max(0, Math.min(1, used / limit)) : 0;
+      var fill = byId("usage-ring-fill");
+      if (fill) {
+        var circumference = 2 * Math.PI * 14;
+        fill.setAttribute("stroke-dasharray", String(circumference));
+        fill.style.strokeDashoffset = String(circumference * (1 - ratio));
+      }
+      if (textEl) textEl.textContent = label + " " + used + "/" + limit;
+      chip.setAttribute("title", "Plan: " + label + " · üretim kotası " + used + " / " + limit);
+    }).catch(function () { /* silent */ });
+  }
+
+  function minimapBounds() {
+    var maxX = 0;
+    var maxY = 0;
+    state.nodes.forEach(function (node) {
+      maxX = Math.max(maxX, (Number(node.props.x) || 0) + 200);
+      maxY = Math.max(maxY, (Number(node.props.y) || 0) + 96);
+    });
+    return { width: Math.max(480, maxX + 200), height: Math.max(320, maxY + 160) };
+  }
+  function minimapGo(clientX, clientY) {
+    var map = byId("minimap");
+    if (!map) return;
+    var rect = map.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var bounds = minimapBounds();
+    var fx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    var fy = Math.max(0, Math.min(1, (clientY - rect.top - 16) / Math.max(1, rect.height - 20)));
+    panX = (canvas.clientWidth || 640) / 2 - fx * bounds.width * zoom;
+    panY = (canvas.clientHeight || 420) / 2 - fy * bounds.height * zoom;
+    applyTransform();
+  }
+  function setupMinimap() {
+    var map = byId("minimap");
+    if (!map) return;
+    map.addEventListener("click", function (event) { minimapGo(event.clientX, event.clientY); });
+    map.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        var rect = map.getBoundingClientRect();
+        minimapGo(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      }
+    });
+  }
+
+  function setupTools() {
+    var undoBtn = byId("undo");
+    var redoBtn = byId("redo");
+    var layoutBtn = byId("auto-layout");
+    var pngBtn = byId("export-png");
+    var edgeDeleteBtn = byId("edge-delete");
+    if (undoBtn) undoBtn.addEventListener("click", undo);
+    if (redoBtn) redoBtn.addEventListener("click", redo);
+    if (layoutBtn) layoutBtn.addEventListener("click", runAutoLayout);
+    if (pngBtn) pngBtn.addEventListener("click", function () { exportCanvas("png"); });
+    if (edgeDeleteBtn) edgeDeleteBtn.addEventListener("click", deleteSelectedEdge);
+  }
+
   function runModeFromUrl() {
     var match = /[?&]mod=(preview|generate)/.exec(window.location.search || "");
     return match ? match[1] : null;
@@ -2612,6 +3490,13 @@ window.__GUEST__ = ${guest ? "true" : "false"};
   function boot() {
     setupTabs();
     setupShortcuts();
+    setupLibrary();
+    setupPalette();
+    setupTheme();
+    setupTour();
+    setupMinimap();
+    setupTools();
+    updateHistoryButtons();
     if (GUEST) {
       // Browser-only canvas: no API call, no project, no save.
       guestBar.hidden = false;
@@ -2640,6 +3525,7 @@ window.__GUEST__ = ${guest ? "true" : "false"};
     var step = request("GET", "/api/me")
       .then(function (me) {
         if (me.ok && me.data && me.data.csrfToken) csrf = me.data.csrfToken;
+        updateUsage(me.ok ? me.data : null);
       })
       .catch(function () { return null; })
       .then(function () {

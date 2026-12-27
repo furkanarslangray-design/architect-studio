@@ -896,3 +896,180 @@ describe("run flow", () => {
     dom.window.close();
   });
 });
+
+describe("canvas library drawer and extras", () => {
+  it("opens the library, filters/searches, adds the selected card to the canvas centre and closes with Esc", async () => {
+    const { dom } = renderCanvas({ storage: { "architect-canvas-tour": "1" } });
+    const { window } = dom;
+    await wait();
+
+    const drawer = window.document.getElementById("library-drawer") as HTMLElement;
+    const open = window.document.getElementById("library-open") as HTMLButtonElement;
+    expect(drawer.hidden).toBe(true);
+    open.click();
+    expect(drawer.hidden).toBe(false);
+    const chips = [...drawer.querySelectorAll<HTMLButtonElement>(".filter-chip")];
+    expect(chips.map((chip) => chip.textContent)).toEqual(["Tümü", "Desenler", "Teknoloji", "Veri", "İstemci"]);
+    const total = drawer.querySelectorAll(".library-card-btn").length;
+    expect(total).toBeGreaterThanOrEqual(24);
+
+    chips.find((chip) => chip.textContent === "İstemci")?.click();
+    const clientCards = drawer.querySelectorAll(".library-card-btn");
+    expect(clientCards.length).toBeGreaterThan(0);
+    expect(clientCards.length).toBeLessThan(total);
+
+    chips[0].click();
+    const search = window.document.getElementById("library-search") as HTMLInputElement;
+    search.value = "redis";
+    search.dispatchEvent(new window.Event("input", { bubbles: true }));
+    const filtered = drawer.querySelectorAll<HTMLButtonElement>(".library-card-btn");
+    expect(filtered.length).toBeGreaterThan(0);
+    filtered[0].click();
+    expect(window.document.getElementById("library-detail")?.hidden).toBe(false);
+    expect(window.document.getElementById("library-detail-name")?.textContent).toBeTruthy();
+    expect(window.document.querySelectorAll("#library-detail-items li").length).toBeGreaterThan(0);
+
+    (window.document.getElementById("library-add") as HTMLButtonElement).click();
+    expect(drawer.hidden).toBe(true);
+    expect(window.document.querySelectorAll(".node")).toHaveLength(1);
+    const card = window.document.querySelector(".node") as HTMLElement;
+    expect(card.style.left).toBe("220px");
+    expect(card.style.top).toBe("162px");
+
+    open.click();
+    expect(drawer.hidden).toBe(false);
+    drawer.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(drawer.hidden).toBe(true);
+    dom.window.close();
+  });
+
+  it("moves focus through the library cards with the arrow keys", async () => {
+    const { dom } = renderCanvas({ storage: { "architect-canvas-tour": "1" } });
+    const { window } = dom;
+    await wait();
+    (window.document.getElementById("library-open") as HTMLButtonElement).click();
+    const list = window.document.getElementById("library-list") as HTMLElement;
+    const cards = [...list.querySelectorAll<HTMLButtonElement>(".library-card-btn")];
+    cards[0].focus();
+    list.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    expect(window.document.activeElement).toBe(cards[1]);
+    list.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    expect(window.document.activeElement).toBe(cards[0]);
+    dom.window.close();
+  });
+
+  it("undoes and redoes node edits with Ctrl+Z / Ctrl+Shift+Z", async () => {
+    const { dom } = renderCanvas({ storage: { "architect-canvas-tour": "1" } });
+    const { window } = dom;
+    await wait();
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    expect(window.document.querySelectorAll(".node")).toHaveLength(1);
+
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(window.document.querySelectorAll(".node")).toHaveLength(0);
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Z", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    expect(window.document.querySelectorAll(".node")).toHaveLength(1);
+
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "z", metaKey: true, bubbles: true, cancelable: true }));
+    expect(window.document.querySelectorAll(".node")).toHaveLength(0);
+    dom.window.close();
+  });
+
+  it("opens the command palette with Ctrl+K, filters, runs with Enter and closes with Esc", async () => {
+    const { dom } = renderCanvas({ storage: { "architect-canvas-tour": "1", "architect-theme": "dark" } });
+    const { window } = dom;
+    await wait();
+    const palette = window.document.getElementById("command-palette") as HTMLElement;
+    expect(palette.hidden).toBe(true);
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(palette.hidden).toBe(false);
+
+    const input = window.document.getElementById("command-input") as HTMLInputElement;
+    input.value = "tema";
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    const options = palette.querySelectorAll("#command-list button");
+    expect(options.length).toBe(1);
+    expect(options[0].textContent).toContain("Tema");
+    input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(palette.hidden).toBe(true);
+    expect(window.document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(window.localStorage.getItem("architect-theme")).toBe("light");
+
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true }));
+    input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    expect(palette.hidden).toBe(true);
+    dom.window.close();
+  });
+
+  it("runs auto layout from the toolbar and orders layers left to right", async () => {
+    const { dom } = renderCanvas({ path: "/canvas?pattern=monolith", storage: { "architect-canvas-tour": "1" } });
+    const { window } = dom;
+    await wait();
+    // Move every node to the same spot first, then let the layout place them.
+    const cards = [...window.document.querySelectorAll<HTMLElement>(".node")];
+    expect(cards).toHaveLength(3);
+    (window.document.getElementById("auto-layout") as HTMLButtonElement).click();
+    const lefts = [...window.document.querySelectorAll<HTMLElement>(".node")].map((card) => parseInt(card.style.left, 10));
+    expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
+    expect(new Set(lefts).size).toBe(3);
+    dom.window.close();
+  });
+
+  it("toggles the theme and remembers the choice in localStorage", async () => {
+    const { dom } = renderCanvas({ storage: { "architect-canvas-tour": "1", "architect-theme": "dark" } });
+    const { window } = dom;
+    await wait();
+    expect(window.document.documentElement.getAttribute("data-theme")).toBe("dark");
+    const toggle = window.document.getElementById("theme-toggle") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    toggle.click();
+    expect(window.document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(window.localStorage.getItem("architect-theme")).toBe("light");
+    dom.window.close();
+  });
+
+  it("shows the four-step tour once and remembers Atla", async () => {
+    const first = renderCanvas();
+    const firstWindow = first.dom.window;
+    await wait();
+    const dialog = firstWindow.document.getElementById("tour-dialog") as HTMLElement;
+    expect(dialog.hidden).toBe(false);
+    expect(firstWindow.document.getElementById("tour-step-title")?.textContent).toBe("Tuval");
+    expect(firstWindow.document.querySelectorAll("#tour-steps li")).toHaveLength(4);
+    (firstWindow.document.getElementById("tour-next") as HTMLButtonElement).click();
+    expect(firstWindow.document.getElementById("tour-step-title")?.textContent).toBe("Kütüphane");
+    (firstWindow.document.getElementById("tour-skip") as HTMLButtonElement).click();
+    expect(dialog.hidden).toBe(true);
+    expect(firstWindow.localStorage.getItem("architect-canvas-tour")).toBe("1");
+    first.dom.window.close();
+
+    const second = renderCanvas({ storage: { "architect-canvas-tour": "1" } });
+    await wait();
+    expect(second.dom.window.document.getElementById("tour-dialog")?.hidden).toBe(true);
+    second.dom.window.close();
+  });
+
+  it("shows the usage ring for a signed-in account and hides it from guests", async () => {
+    const signedIn = renderCanvas({
+      storage: { "architect-canvas-tour": "1" },
+      routes: {
+        "GET /api/quota": () =>
+          response(200, {
+            plan: "free",
+            quota: { generate: { limit: 10, used: 3, remaining: 7 } },
+          }),
+      },
+    });
+    await wait(80);
+    const chip = signedIn.dom.window.document.getElementById("usage-ring") as HTMLElement;
+    expect(chip.hidden).toBe(false);
+    expect(signedIn.dom.window.document.getElementById("usage-ring-text")?.textContent).toContain("Pro 3/10");
+    signedIn.dom.window.close();
+
+    const guest = renderCanvas({ html: renderCanvasPage("tr", { guest: true }), storage: { "architect-canvas-tour": "1" } });
+    await wait();
+    expect(guest.dom.window.document.getElementById("usage-ring")?.hidden).toBe(true);
+    guest.dom.window.close();
+  });
+});
