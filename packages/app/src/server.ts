@@ -29,7 +29,8 @@ import {
   type ReverseOptions,
 } from "@architect-studio/reverse";
 import { createJobStore, ReverseJobLimitError, type ReverseJob } from "./jobs";
-import { reversePayload, streamJobEvents } from "./reverse-jobs-http";
+import { reversePayload, streamJobEvents, streamQueueJobEvents } from "./reverse-jobs-http";
+import { createJobWorker } from "./job-worker";
 import { UPLOAD_LIMITS, assertCanvasLimits } from "./limits";
 import {
   createStoreFromEnv as createObjectStoreFromEnv,
@@ -52,7 +53,7 @@ import {
   sendHtml,
   sendJson,
 } from "./http";
-import type { AuthStore, TenantProjectStore } from "@architect-studio/db";
+import { createPostgresJobQueue, type AuthStore, type JobQueue, type TenantProjectStore } from "@architect-studio/db";
 import { architectChat } from "./chat";
 import { renderApiDocsPage } from "./api-docs";
 import {
@@ -111,7 +112,7 @@ import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
 import { createSessionService, parseCookies, tokensEqual, type SessionService } from "./sessions";
 import { createGuestService, type GuestService } from "./guest";
 
-export const APP_VERSION = "2.9.0";
+export const APP_VERSION = "2.10.0";
 
 type BuiltPackage = PackageResult & {
   state: ArchState;
@@ -254,6 +255,12 @@ export interface ServerOptions {
   mail?: MailSender;
   /** Overrides error reporting (tests can inject a recorder). */
   captureError?: ErrorReporter;
+  /** Overrides the durable reverse job queue (tests); Postgres builds one when the store is Postgres. */
+  jobQueue?: JobQueue;
+  /** Delay between durable worker polls (tests); default 1000 ms. */
+  jobPollMs?: number;
+  /** Lease length for durable worker claims; default 30 s. */
+  jobLeaseMs?: number;
 }
 
 export interface ServerAuthOptions {
@@ -399,6 +406,14 @@ export function createServer(options: ServerOptions = {}) {
   const presignSeconds = presignTtlSeconds();
   // `POLAR_WEBHOOK_SECRET` enables the webhook; without it the route is closed.
   const billing = options.billing ?? createBillingFromEnv(process.env, { connectionString: appConnectionString });
+  // Durable reverse jobs live in Postgres when the app already uses Postgres;
+  // embedding and tests can inject a queue. Without one the in-memory store
+  // below stays the default (local and sqlite mode).
+  const ownedJobQueue =
+    !options.jobQueue && projectStore.kind === "postgres" && appConnectionString
+      ? createPostgresJobQueue({ connectionString: appConnectionString })
+      : undefined;
+  const jobQueue: JobQueue | undefined = options.jobQueue ?? ownedJobQueue;
   const reverseCacheDir = options.reverseCacheDir;
   const listenHost = options.host ?? resolveListenHost(process.env);
 
@@ -492,6 +507,55 @@ export function createServer(options: ServerOptions = {}) {
         onFailed?.();
       });
   };
+  const jobWorker = jobQueue
+    ? createJobWorker({
+        queue: jobQueue,
+        workerId: `architect-${process.pid}-${randomUUID().slice(0, 8)}`,
+        ...(options.jobLeaseMs !== undefined ? { leaseMs: options.jobLeaseMs } : {}),
+        ...(options.jobPollMs !== undefined ? { pollMs: options.jobPollMs } : {}),
+        async execute(job, emit) {
+          const payload = job.payload ?? {};
+          const pathValue = typeof payload.path === "string" ? payload.path.trim() : "";
+          if (!pathValue) throw new Error("Queued reverse job has no path.");
+          const target = resolveReversePath(pathValue, reverseRoots);
+          const reverseOptions = {
+            ...reverseOptionsFrom(payload, reverseQueue.timeoutMs, reverseCacheDir),
+            onPhase: (phase: ReversePhase) => {
+              if (phase === "scan" || phase === "done") return;
+              void emit(phase).catch(() => undefined);
+            },
+            onModelPaths: (paths: string[]) => {
+              logger.info({ paths }, "reverse scan paths sent to model");
+            },
+          };
+          const result = await reverseQueue.run(() => repoToStateCached(target, reverseOptions), {
+            jobId: job.id,
+          });
+          void billing
+            .record(job.userId, "architect_reverse_engineer", { source: "reverse_job" })
+            .catch(() => undefined);
+          return reversePayload(result);
+        },
+        onError(error, job) {
+          if (job && job.attempts >= job.maxAttempts) {
+            void billing
+              .record(job.userId, "architect_reverse_engineer", {
+                failed: true,
+                reason: "killed_or_failed",
+                source: "reverse_job",
+              })
+              .catch(() => undefined);
+          }
+          void reportError(error, {
+            ...(job ? { jobId: job.id } : {}),
+            route: "/api/reverse/jobs",
+            method: "POST",
+            statusCode: 500,
+            source: "reverse_job",
+          });
+        },
+      })
+    : undefined;
   // An unauthenticated path reader must never be reachable from the network
   // without an allowlist: no roots + a wide bind is a misconfiguration, not a
   // warning.
@@ -1759,6 +1823,34 @@ export function createServer(options: ServerOptions = {}) {
           });
         }
 
+        if (jobQueue) {
+          const queueUser = postgresTenantId(context!.userId);
+          if (authStore && !ensuredTenants.has(queueUser)) {
+            await authStore.ensureUser(queueUser);
+            addBounded(ensuredTenants, queueUser);
+          }
+          const active = (await jobQueue.list(queueUser, 200)).filter(
+            (row) => row.state === "queued" || row.state === "running",
+          ).length;
+          if (active >= 3) {
+            throw new HttpError(429, {
+              key: "error.rateLimited",
+              code: "reverse_busy",
+              headers: { "Retry-After": "1" },
+            });
+          }
+          const queued = await jobQueue.enqueue({
+            userId: queueUser,
+            payload: { ...body, path: pathValue, baseUrl: body.baseUrl },
+            maxAttempts: 3,
+          });
+          sendJson(response, 202, {
+            jobId: queued.id,
+            status: `/api/reverse/jobs/${queued.id}`,
+            events: `/api/reverse/jobs/${queued.id}/events`,
+          });
+          return;
+        }
         const job = (() => {
           try {
             return jobs.create(context!.userId, { maxRunning: 3 });
@@ -1795,6 +1887,10 @@ export function createServer(options: ServerOptions = {}) {
 
       if (request.method === "GET" && request.url === "/api/reverse/jobs") {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
+        if (jobQueue) {
+          sendJson(response, 200, { jobs: await jobQueue.list(postgresTenantId(context.userId), 50) });
+          return;
+        }
         sendJson(response, 200, { jobs: jobs.list(context.userId) });
         return;
       }
@@ -1806,7 +1902,28 @@ export function createServer(options: ServerOptions = {}) {
         if (!match) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         // Another account's job is 404, exactly like an unknown id: existence
         // must not leak. `get` and `subscribe` both take the caller's id.
-        const job = jobs.get(decodeURIComponent(match[1]), context.userId);
+        const jobId = decodeURIComponent(match[1]);
+        if (jobQueue) {
+          const queueUser = postgresTenantId(context.userId);
+          if (missingShape(jobId)) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+          const row = await jobQueue.get(queueUser, jobId);
+          if (!row) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
+          if (!match[2]) {
+            sendJson(response, 200, {
+              jobId: row.id,
+              state: row.state,
+              createdAt: row.createdAt,
+              events: row.events,
+            });
+            return;
+          }
+          const rawCursor = request.headers["last-event-id"] ?? jobUrl.searchParams.get("after");
+          const cursorText = Array.isArray(rawCursor) ? rawCursor[0] : rawCursor;
+          const afterQueue = cursorText && /^\d+$/.test(cursorText.trim()) ? Number(cursorText.trim()) : 0;
+          streamQueueJobEvents(response, jobQueue, queueUser, jobId, { after: afterQueue });
+          return;
+        }
+        const job = jobs.get(jobId, context.userId);
         if (!job) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         if (!match[2]) {
           sendJson(response, 200, {
@@ -2074,10 +2191,13 @@ export function createServer(options: ServerOptions = {}) {
   server.on("close", () => {
     if (projectStore.kind === "postgres") void projectStore.store.close().catch(() => undefined);
     else projectStore.store.close();
+    void jobWorker?.stop().catch(() => undefined);
+    void ownedJobQueue?.close().catch(() => undefined);
     void authStore?.close().catch(() => undefined);
     void billing?.close().catch(() => undefined);
     void flushLogger().catch(() => undefined);
   });
+  jobWorker?.start();
   return server;
 }
 

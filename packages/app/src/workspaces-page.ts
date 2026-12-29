@@ -23,7 +23,7 @@ function renderLibrarySection(): string {
       <h3 class="card-title">${escapeLibraryHtml(card.name)}</h3>
       <p>${escapeLibraryHtml(card.summary)}</p>
       <div class="card-tags">${tags}</div>
-      <button class="btn btn-secondary btn-sm library-open ui-btn focus-ring" type="button" data-slug="${escapeLibraryHtml(card.slug)}" aria-label="${escapeLibraryHtml(card.name)} detayını aç" data-design="D26">Detayı aç</button>
+      <button class="btn btn-secondary btn-sm library-open ui-btn focus-ring" type="button" data-slug="${escapeLibraryHtml(card.slug)}" aria-label="${escapeLibraryHtml(card.name)} — Detayı aç" data-design="D26">Detayı aç</button>
     </article>`;
   }).join("\n    ");
   const tabs = LIBRARY_FILTERS.map(
@@ -85,8 +85,8 @@ const WORKSPACES_BODY = `
   <div class="banner-body"><span class="banner-text">Bu sunucuda geçmiş kalıcı değil (mode: memory). Kayıt yine de revizyon olarak gönderilir.</span></div>
 </div>
 
-<div class="row-between" style="margin-bottom:16px">
-  <div class="field" style="margin:0;flex:1 1 240px;max-width:420px">
+<div class="row-between u-mb-16px">
+  <div class="field u-m-0 u-flex-1-240 u-max-w-420">
     <label for="workspace-search">Workspace ara</label>
     <input class="input ui-input focus-ring" id="workspace-search" type="search" placeholder="Ad ile ara…" autocomplete="off">
   </div>
@@ -158,7 +158,7 @@ __LIBRARY_SECTION__
 <div class="modal-backdrop" id="library-dialog" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="library-dialog-title" data-design="D26">
     <span class="badge" id="library-dialog-kind">kütüphane</span>
-    <h2 id="library-dialog-title" style="margin-top:var(--space-2)">Kart</h2>
+    <h2 id="library-dialog-title" class="u-mt-space-2">Kart</h2>
     <p id="library-dialog-text"></p>
     <ul class="detail-steps" id="library-dialog-details"></ul>
     <div class="dialog-actions">

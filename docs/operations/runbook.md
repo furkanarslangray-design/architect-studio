@@ -7,7 +7,7 @@ Short, copy-ready routines for a hosted instance (Render + Neon + S3/R2). Pair t
 ## 1. Health and version
 
 ```bash
-curl -s https://architect-studio.onrender.com/api/health    # {"ok":true,"version":"2.9.0"}
+curl -s https://architect-studio.onrender.com/api/health    # {"ok":true,"version":"2.10.0"}
 curl -s https://architect-studio.onrender.com/api/version   # tokenizer + languages
 ```
 

@@ -3,7 +3,7 @@
   "specVersion": "1.5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-29T15:31:16.343Z",
+    "timestamp": "2026-12-29T16:31:39.577Z",
     "tools": [
       {
         "vendor": "architect-studio",
@@ -14,8 +14,8 @@
     "component": {
       "type": "application",
       "name": "architect-studio-monorepo",
-      "version": "2.9.0",
-      "bom-ref": "architect-studio-monorepo@2.9.0"
+      "version": "2.10.0",
+      "bom-ref": "architect-studio-monorepo@2.10.0"
     }
   },
   "components": [
@@ -1743,6 +1743,13 @@
     },
     {
       "type": "library",
+      "name": "axe-core",
+      "version": "4.14.1",
+      "purl": "pkg:npm/axe-core@4.14.1",
+      "bom-ref": "pkg:npm/axe-core@4.14.1"
+    },
+    {
+      "type": "library",
       "name": "balanced-match",
       "version": "4.0.3",
       "purl": "pkg:npm/balanced-match@4.0.3",
@@ -3336,6 +3343,20 @@
       "version": "5.0.1",
       "purl": "pkg:npm/pkce-challenge@5.0.1",
       "bom-ref": "pkg:npm/pkce-challenge@5.0.1"
+    },
+    {
+      "type": "library",
+      "name": "playwright-core",
+      "version": "1.66.1",
+      "purl": "pkg:npm/playwright-core@1.66.1",
+      "bom-ref": "pkg:npm/playwright-core@1.66.1"
+    },
+    {
+      "type": "library",
+      "name": "playwright",
+      "version": "1.66.1",
+      "purl": "pkg:npm/playwright@1.66.1",
+      "bom-ref": "pkg:npm/playwright@1.66.1"
     },
     {
       "type": "library",
