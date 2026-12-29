@@ -51,7 +51,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `FRONTEND.md` | Güncel arayüz sözleşmesi: ekranlar, yollar, uçlar, erişilebilirlik | Tuval/arayüz veya HTTP sözleşmesi işinde |
 | `FRONTEND_SPEC.md` | Eski web arayüzü spesifikasyonu (tarihsel) | Yalnız geçmiş bağlamı okunurken |
 | `STATE.md` | S4 sandbox sınırları için kısa devir notu | S4 işine devam ederken |
-| `CHANGELOG.md` | Sürüm sürüm değişiklikler; en üst 2.9.0 | Sürüm ve release işinde |
+| `CHANGELOG.md` | Sürüm sürüm değişiklikler; en üst 2.10.0 | Sürüm ve release işinde |
 | `LICENSE` | Apache-2.0 lisansı | Lisans/atıf işinde |
 | `SECURITY.md`, `SUPPORT.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` | Güvenlik, destek, katkı ve davranış kuralları | Süreç veya politika sorusunda |
 | `examples/` | Örnek `ArchState`, corpus, eval girdileri ve çalışan CLI/HTTP/MCP örnekleri (`cli/run.sh`, `http-api/run.mjs`, `mcp/run.mjs`) | State örneği veya eval işinde |
@@ -89,6 +89,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `modernize.mjs` (`modernize.d.mts`) | Mekanik arayüz modernizasyonu: `--check` (yazmaz, eksik varsa 1) / `--write` / `--only=<kural>`; 6 kural (color-token, spacing-scale, component-markup, icon-a11y, focus-visible, reduced-motion), eşleme `design/tokens.json`'dan; idempotent; `packages/app/tests/modernize.test.ts` | Renk/boşluk/işaretleme modernizasyonu veya kural eklerken |
 | `render-tokens.mjs` (`render-tokens.d.mts`) | `design/tokens.json` → `packages/app/src/tokens.ts` tek kaynak üretimi (`--write` / `--check`); testi `modernize.test.ts` içinde | Token eklerken veya değiştirirken |
 | `sbom.mjs` | `pnpm-lock.yaml` → CycloneDX 1.5 `sbom.cdx.json` (`pnpm sbom`) | SBOM/tedarik zinciri işinde |
+| `a11y.mjs` | Playwright (Chromium) + axe-core ile `/giris`, `/workspace`, `/canvas` erişilebilirlik taraması (kontrast, aria, klavye odağı); kritik/ciddi ihlalde çıkış 1; `pnpm a11y [--url=] [--json]`. Playwright/axe yalnız `devDependencies`, tarayıcı indirmez (kurulu Chromium önbelleği veya `PLAYWRIGHT_CHROMIUM_PATH`); CI'da koşmaz | Erişilebilirlik denetimi/ihlali düzeltirken |
 | `brand-leak.mjs` | Marka sonrası eski ad ("Morluto", eski marka) kalıntısını `brand/generated`, `brand.ts`, `site/` içinde arar (LICENSE/NOTICE hariç) | Whitelabel doğrulaması |
 | `design.mjs` (`design.d.mts`) | Tasarım defteri CLI: `list`, `bind <sayfa> <D..>`, `check`, `apply <sayfa>` (şimdilik iskelet); `--dir=` ile dizin; `PAGE_FILES` sayfa→kaynak eşlemesi; `design.test.ts` | Deftere numara bağlarken/denetlerken |
 | `text.mjs` | Docs scriptleri için `escapeHtml`, `stripTags`, `headingSlug` | Docs renderer/başlık çapası |
@@ -105,7 +106,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `packages/mcp` | Dört MCP aracı (stdio + HTTP); `src/index.ts`, `src/tools.ts`, `src/security.ts` | MCP araç/güvenlik işlerinde |
 | `packages/nx-plugin` | Yerel Nx paket üreticisi; `src/index.ts`, `generators/package/generator.ts` | Yeni workspace paketi üretirken |
 | `packages/packager` | Deterministik ZIP paketi ve rapor; `src/index.ts`, `src/build-package.ts` | Paket çıktısı/reproducibility |
-| `packages/reverse` | Depo analizi, REA köprüsü, clone, disk önbelleği (model yanıtları önbelleğe yazılmaz); `src/index.ts` | Tersine mühendislik işlerinde |
+| `packages/reverse` | Depo analizi, REA köprüsü (`src/rea.ts`; türler `rea-types.ts`, bulgu üreteci `rea-findings.ts`, çıktı normalizasyonu `rea-output.ts`), clone, disk önbelleği (model yanıtları önbelleğe yazılmaz); `src/index.ts` | Tersine mühendislik işlerinde |
 | `packages/sandbox` | Sandbox sürücüleri (temp-dir/bwrap/podman/docker/firejail/systemd-run); `src/index.ts` sabit container bayrakları, AbortSignal zaman aşımı, kaynak limiti hataları | Çalıştırma/doğrulama işlerinde |
 | `packages/test-utils` | Testler için ortak yardımcılar ve fikstürler; `src/index.ts` | Test altyapısı işlerinde |
 | `packages/validators` | Çıktı doğrulama ve self-heal; `src/index.ts`, `src/self-heal.ts` | Doğrulama kuralları işlerinde |
@@ -126,7 +127,8 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `accounts.ts`, `auth-store.ts`, `sessions.ts`, `oauth.ts`, `api-keys.ts` | Kayıt/giriş, profil adı/e-postası, oturum listeleme/sonlandırma, store seçimi, imzalı oturum çerezi, OAuth 2.1, kişisel anahtarlar | Hesap/oturum/ayarlar |
 | `guest.ts` | Misafir oturumu: imzalı `architect_guest` çerezi (24 saat, hesap/tenant yetkisi yok); hosted `/canvas` girişsiz açılınca ve `POST /api/guest/session` ile verilir; `guest.test.ts` | Misafir/açık tuval işinde |
 | `web-search.ts` | Tavily/Brave anahtarlı arama, anahtarsız DuckDuckGo yedeği | Web araması değişince |
-| `jobs.ts` | Tersine mühendislik iş deposu ve SSE ilerleme akışı; `ReverseJob.userId` sahipliği (`create(userId)`, `list/get/subscribe(userId)`), kullanıcı başına `maxRunning` (3, aşımda 429 `reverse_busy`), prune çalışan işi silmez (bitmiş sınırı 50) | `/api/reverse/jobs` işlerinde |
+| `layout-utilities.ts` | Sayfalarda `style="..."` yerine kullanılan küçük hizalama sınıfları (`u-*`, `dot-*`); `UI_CSS` ve `CANVAS_CSS` içine girer, CSP `style-src` yalnız nonce kabul eder | Satır içi stil/CSP değişince |
+| `jobs.ts` | Bellek içi tersine mühendislik iş deposu ve SSE ilerleme akışı (Postgres modunda uç yerine `reverse_jobs` kuyruğu ve `streamQueueJobEvents` kullanılır); `ReverseJob.userId` sahipliği (`create(userId)`, `list/get/subscribe(userId)`), kullanıcı başına `maxRunning` (3, aşımda 429 `reverse_busy`), prune çalışan işi silmez (bitmiş sınırı 50) | `/api/reverse/jobs` işlerinde |
 | `reverse-queue.ts`, `reverse-guard.ts` | Sınırlı FIFO eşzamanlılık; `REVERSE_ROOTS` yol koruması | Tersine mühendislik sınırları |
 | `mcp-http.ts` | `/mcp` üzerinden durumsuz Streamable HTTP taşıması | MCP HTTP uç noktası |
 | `config.ts`, `listen-host.ts` | Üretim zorunlu env denetimi; `invalidRateLimitEnv`/`assertRateLimitEnv` (geçersiz `RATE_LIMIT_*` üretimde boot hatası); loopback/HOST politikası | Production/env güvenliği |

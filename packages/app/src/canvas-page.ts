@@ -54,8 +54,8 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
     <a href="/hesap/ayarlar" class="focus-ring">${tr("nav.settings")}</a>
   </nav>
   <div class="top-actions">
-    <button class="btn ui-btn focus-ring" id="library-open" type="button" aria-label="Kütüphaneyi aç" title="Kütüphane" data-design="D31">Kütüphane</button>
-    <button class="btn btn-sm ui-btn focus-ring" id="command-open" type="button" aria-label="Komut paleti (Ctrl+K)" title="Komut paleti (Ctrl+K)" data-design="D32">⌘K</button>
+    <button class="btn ui-btn focus-ring" id="library-open" type="button" title="Kütüphaneyi aç" data-design="D31">Kütüphane</button>
+    <button class="btn btn-sm ui-btn focus-ring" id="command-open" type="button" aria-label="Komut paleti (Ctrl+K) ⌘K" title="Komut paleti (Ctrl+K)" data-design="D32">⌘K</button>
     <button class="btn btn-sm ui-btn focus-ring" id="theme-toggle" type="button" aria-label="Temayı değiştir" aria-pressed="false" title="Tema" data-design="D34">◐</button>
     <div class="usage-chip" id="usage-ring" hidden data-design="D35" title="Plan ve kota">
       <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="usage-track" cx="18" cy="18" r="14"></circle><circle class="usage-fill" id="usage-ring-fill" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"></circle></svg>
@@ -71,14 +71,14 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
   <aside class="palette" aria-label="${tr("canvas.palette")}">
     <h2 id="palette-title">${tr("canvas.nodes")}</h2>
     <ul id="palette" aria-labelledby="palette-title">
-      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-label="${tr("palette.service")}"><span class="dot" style="background:var(--accent)" aria-hidden="true"></span>${tr("palette.service")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="database" data-label="${tr("palette.database")}"><span class="dot" style="background:var(--success)" aria-hidden="true"></span>${tr("palette.database")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="queue" data-label="${tr("palette.queue")}"><span class="dot" style="background:var(--warning)" aria-hidden="true"></span>${tr("palette.queue")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-role="gateway" data-label="${tr("palette.gateway")}"><span class="dot" style="background:var(--purple)" aria-hidden="true"></span>${tr("palette.gateway")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-role="worker" data-label="${tr("palette.worker")}"><span class="dot" style="background:var(--cyan)" aria-hidden="true"></span>${tr("palette.worker")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="database" data-role="cache" data-label="${tr("palette.cache")}"><span class="dot" style="background:var(--muted)" aria-hidden="true"></span>${tr("palette.cache")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-label="${tr("palette.service")}"><span class="dot dot-accent" aria-hidden="true"></span>${tr("palette.service")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="database" data-label="${tr("palette.database")}"><span class="dot dot-success" aria-hidden="true"></span>${tr("palette.database")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="queue" data-label="${tr("palette.queue")}"><span class="dot dot-warning" aria-hidden="true"></span>${tr("palette.queue")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-role="gateway" data-label="${tr("palette.gateway")}"><span class="dot dot-purple" aria-hidden="true"></span>${tr("palette.gateway")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-role="worker" data-label="${tr("palette.worker")}"><span class="dot dot-cyan" aria-hidden="true"></span>${tr("palette.worker")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="database" data-role="cache" data-label="${tr("palette.cache")}"><span class="dot dot-muted" aria-hidden="true"></span>${tr("palette.cache")}<span class="plus" aria-hidden="true">+</span></button></li>
     </ul>
-    <h2 id="layers-title" style="margin-top:24px">${tr("canvas.layers")}</h2>
+    <h2 id="layers-title" class="u-mt-24px">${tr("canvas.layers")}</h2>
     <ul class="layers" id="layers" aria-labelledby="layers-title"></ul>
   </aside>
 
@@ -103,7 +103,7 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
       <button class="btn btn-sm ui-btn focus-ring" id="zoom-out" type="button" aria-label="${tr("canvas.zoomOut")}" title="${tr("canvas.zoomOut")}">−</button>
       <span class="zoom-label" id="zoom-level" aria-live="polite">100%</span>
       <button class="btn btn-sm ui-btn focus-ring" id="zoom-in" type="button" aria-label="${tr("canvas.zoomIn")}" title="${tr("canvas.zoomIn")}">+</button>
-      <button class="btn btn-sm ui-btn focus-ring" id="zoom-reset" type="button" aria-label="${tr("canvas.zoomReset")}" title="${tr("canvas.zoomReset")}">1:1</button>
+      <button class="btn btn-sm ui-btn focus-ring" id="zoom-reset" type="button" aria-label="${tr("canvas.zoomReset")} 1:1" title="${tr("canvas.zoomReset")}">1:1</button>
       <button class="btn btn-sm ui-btn focus-ring" id="auto-layout" type="button" aria-label="Otomatik yerleşim" title="Otomatik yerleşim" data-design="D37">⤢</button>
       <button class="btn btn-sm ui-btn focus-ring" id="export-png" type="button" aria-label="PNG olarak dışa aktar" title="PNG olarak dışa aktar">PNG</button>
       <span class="spacer" aria-hidden="true"></span>
@@ -118,7 +118,7 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
       <p class="empty" id="empty">${tr("canvas.empty")}</p>
       <div class="skeleton" id="loading"><span></span><span></span><span></span></div>
     </div>
-    <div class="minimap" id="minimap" role="button" tabindex="0" aria-label="Tuval mini haritası; tıkla ve o bölgeye git" data-design="D24 D33">
+    <div class="minimap" id="minimap" role="button" tabindex="0" aria-label="Mini harita — tıkla ve o bölgeye git" data-design="D24 D33">
       <span class="minimap-label" aria-hidden="true">Mini harita</span>
       <div id="minimap-nodes" aria-hidden="true"></div>
     </div>
@@ -206,7 +206,7 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
         </select>
       </div>
       <div class="field">
-        <span class="field-label" id="node-port-label" style="display:block;font-size:11px;color:var(--muted);margin-bottom:var(--space-1)">${tr("canvas.port")}</span>
+        <span class="field-label u-field-label-block" id="node-port-label">${tr("canvas.port")}</span>
         <p class="readonly" id="node-port" aria-labelledby="node-port-label">—</p>
       </div>
       <h3>${tr("canvas.connections")}</h3>
@@ -220,7 +220,7 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
 <main id="run-view" class="view" hidden>
   <aside class="steps" aria-label="${tr("run.steps")}">
     <h2>${tr("run.steps")}</h2>
-    <ol id="steps" style="list-style:none;margin:0;padding:0"></ol>
+    <ol id="steps" class="u-list-none u-m-0 u-p-0"></ol>
   </aside>
   <section class="run-body">
     <div class="run-head">

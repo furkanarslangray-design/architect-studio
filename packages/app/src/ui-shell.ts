@@ -2,6 +2,7 @@ import { messagesFor, t, type AnyMessageKey, type Locale } from "@architect-stud
 
 import { SITE_HEAD_TAGS } from "./site-assets";
 import { TOKENS_CSS } from "./tokens";
+import { UTILITY_CSS } from "./layout-utilities";
 
 /**
  * Shared HTML shell, design tokens and browser helpers for the app screens
@@ -14,6 +15,7 @@ import { TOKENS_CSS } from "./tokens";
 
 export const UI_CSS = `
 ${TOKENS_CSS}
+${UTILITY_CSS}
 
     * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -826,7 +828,7 @@ function sidebarNav(active: Active, locale: Locale): string {
 
 export function appHeader(active: Active, locale: Locale = "tr"): string {
   return `<header class="app-header">
-  <a class="brand focus-ring" href="/workspace" aria-label="${t(locale, "app.homeLabel")}">
+  <a class="brand focus-ring" href="/workspace">
     <span class="logo" aria-hidden="true">A</span>
     <span class="brand-text">architect-studio</span>
   </a>
@@ -836,7 +838,7 @@ export function appHeader(active: Active, locale: Locale = "tr"): string {
       <span class="badge" id="header-plan">plan</span>
       <span class="user-email" id="header-email"></span>
     </div>
-    <button class="icon-btn ui-btn focus-ring" id="command-open" type="button" aria-label="${locale === "tr" ? "Komut paleti" : "Command palette"}" title="${locale === "tr" ? "Komut paleti (Ctrl+K)" : "Command palette (Ctrl+K)"}"><span aria-hidden="true">⌘K</span></button>
+    <button class="icon-btn ui-btn focus-ring" id="command-open" type="button" aria-label="${locale === "tr" ? "Komut paleti (Ctrl+K) ⌘K" : "Command palette (Ctrl+K) ⌘K"}" title="${locale === "tr" ? "Komut paleti (Ctrl+K)" : "Command palette (Ctrl+K)"}"><span aria-hidden="true">⌘K</span></button>
     <button class="icon-btn ui-btn focus-ring" id="theme-toggle" type="button" aria-label="${locale === "tr" ? "Temayı değiştir" : "Toggle theme"}" aria-pressed="false" title="${locale === "tr" ? "Tema" : "Theme"}"><span aria-hidden="true">◐</span></button>
   </div>
 </header>`;
@@ -846,7 +848,7 @@ export function appSidebar(active: Active, locale: Locale = "tr"): string {
   return `<aside class="sidebar" aria-label="${t(locale, "sidebar.label")}">
   <div class="sidebar-group">
     <span class="sidebar-label">${t(locale, "sidebar.group")}</span>
-    <nav class="stack" style="gap:4px" aria-label="${t(locale, "sidebar.screens")}">${sidebarNav(active, locale)}</nav>
+    <nav class="stack u-gap-4px" aria-label="${t(locale, "sidebar.screens")}">${sidebarNav(active, locale)}</nav>
   </div>
   <div class="sidebar-foot">
     <p class="hint" id="sidebar-plan">${t(locale, "sidebar.planLoading")}</p>

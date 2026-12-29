@@ -585,7 +585,7 @@ sequenceDiagram
     participant A as Kodlama ajanı / tarayıcı
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.9.0), capabilities
+    M-->>A: serverInfo (2.10.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -915,9 +915,9 @@ README koddan güncellenir, tersi değil:
 
 | Yer | Değer | Kural |
 |---|---|---|
-| `package.json` → `version` | `2.9.0` | Tek kaynak |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.9.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.9.0` | MCP el sıkışmasında bildirilir |
+| `package.json` → `version` | `2.10.0` | Tek kaynak |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.10.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.10.0` | MCP el sıkışmasında bildirilir |
 | Bu README başlığı, rozetler ve [Testler](#testler) tablosu | kodu izler | Bağımsız sürüm numarası yok |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Özel workspace paketleri; yayınlanmaz, sürüm numarası değildir |
 
@@ -949,9 +949,8 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
 - **Bazı sertleştirmeler şimdilik bilerek açık.** Kalıcı `reverse_jobs` kuyruğu ve
   worker'ı var (`0011_jobs.sql`, `packages/db/src/job-queue.ts`,
   `packages/app/src/job-worker.ts`) ama `POST /api/reverse/jobs` hâlâ süreç içi koşucuyu
-  kullanıyor; yeniden başlatma uçuştaki işleri düşürür. Sayfalar hâlâ satır içi stil ve
-  `style-src 'unsafe-inline'` kullanıyor; Playwright/axe kontrolleri yalnız yerelde,
-  CI'da değil; `canvas-tools` tarayıcı kopyasını `canvas-script.ts` içinde tutuyor.
+  kullanıyor; yeniden başlatma uçuştaki işleri düşürür. Playwright/axe kontrolleri yalnız yerelde
+  (`pnpm a11y`), CI'da değil; `server.ts` uç grupları henüz bölünmedi.
   Ayrıntı: [`docs/plan/audit-deferred.md`](docs/plan/audit-deferred.md).
 - **Beyaz etiket kaynaktan derlenir.** `brand/brand.json` ve `scripts/brand.mjs` ad, logo,
   favicon, renk ve kökeni değiştirir; müşteri imajı yeniden derler; `LICENSE`/`NOTICE`

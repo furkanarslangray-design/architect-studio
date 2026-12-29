@@ -31,16 +31,16 @@ const PLAN_BODY = `
 
 <div class="stack-lg" id="plan-content" hidden>
   <section class="panel plan-hero" aria-labelledby="plan-hero-title">
-    <div class="row-between" style="align-items:flex-start;gap:var(--space-4)">
-      <div style="min-width:0">
+    <div class="row-between u-row-start-gap-16">
+      <div class="u-min-w-0">
         <p class="label" id="plan-hero-title">Plan</p>
-        <div class="row" style="gap:var(--space-2);margin-bottom:var(--space-1)">
-          <h2 id="plan-name" style="font-size:24px;margin:0;letter-spacing:-0.02em">—</h2>
+        <div class="row u-row-gap-8-mb-4">
+          <h2 id="plan-name" class="u-plan-title">—</h2>
           <span class="badge" id="plan-badge">—</span>
         </div>
-        <p class="muted" id="plan-period" style="margin:0 0 4px"></p>
-        <p class="hint" id="plan-resets" style="margin:0"></p>
-        <div class="usage-ring" id="usage-ring" data-design="D17" style="margin-top:16px">
+        <p class="muted u-mb-4px" id="plan-period"></p>
+        <p class="hint u-m-0" id="plan-resets"></p>
+        <div class="usage-ring u-mt-16px" id="usage-ring" data-design="D17">
           <svg viewBox="0 0 92 92" role="img" aria-label="Aylık üretim kotası kullanım halkası">
             <circle class="ring-track" cx="46" cy="46" r="38"></circle>
             <circle class="ring-fill" id="usage-ring-fill" cx="46" cy="46" r="38" stroke-dasharray="238.76" stroke-dashoffset="238.76"></circle>
@@ -56,14 +56,14 @@ const PLAN_BODY = `
         <button class="btn btn-secondary btn-lg ui-btn focus-ring" id="upgrade-button" type="button">Planı yükselt</button>
       </div>
     </div>
-    <p class="hint" id="start-reason" style="color:var(--amber);margin-top:var(--space-2)" hidden></p>
+    <p class="hint u-amber-note" id="start-reason" hidden></p>
   </section>
 
   <div class="grid-stats">
     <section class="card" aria-labelledby="generate-title">
       <p class="stat-label" id="generate-title">Bu ay kullanılan · üretim</p>
       <p class="stat-value" id="quota-generate-value">—</p>
-      <div class="progress" id="quota-generate-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Üretim kotası kullanımı"><span id="quota-generate-bar" style="width:0%"></span></div>
+      <div class="progress" id="quota-generate-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Üretim kotası kullanımı"><span id="quota-generate-bar" class="u-progress-zero"></span></div>
       <p class="stat-note" id="quota-generate-note">—</p>
     </section>
     <section class="card" aria-labelledby="credits-title">
@@ -84,18 +84,18 @@ const PLAN_BODY = `
   </div>
 
   <section class="panel" aria-labelledby="quota-actions-title">
-    <div class="row-between" style="margin-bottom:var(--space-3)">
-      <h2 id="quota-actions-title" style="margin:0">Kota hakları</h2>
-      <span class="hint" id="quota-actions-note" style="margin:0">Kalan hak sunucudan okunur; uydurulmaz.</span>
+    <div class="row-between u-mb-space-3">
+      <h2 id="quota-actions-title" class="u-m-0">Kota hakları</h2>
+      <span class="hint u-m-0" id="quota-actions-note">Kalan hak sunucudan okunur; uydurulmaz.</span>
     </div>
     <div class="stack" id="quota-actions"></div>
   </section>
 
   <section class="panel" id="trial-card" aria-labelledby="trial-title">
-    <div class="row-between" style="gap:16px">
+    <div class="row-between u-gap-16px">
       <div>
         <p class="label" id="trial-title">Deneme</p>
-        <p id="trial-text" style="margin:0">—</p>
+        <p id="trial-text" class="u-m-0">—</p>
       </div>
       <button class="btn btn-secondary ui-btn focus-ring" id="start-trial" type="button" hidden>14 günlük denemeyi başlat</button>
     </div>

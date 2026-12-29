@@ -1,6 +1,8 @@
 // @vitest-environment node
+import { existsSync, readdirSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
+import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -18,6 +20,7 @@ import { createServer } from "../src/server";
 
 interface Chromium {
   launch(options: Record<string, unknown>): Promise<Browser>;
+  executablePath?(): string;
 }
 
 interface Page {
@@ -52,8 +55,21 @@ async function loadChromium(): Promise<Chromium | undefined> {
   return undefined;
 }
 
+function findInstalledChromium(): string | undefined {
+  const cache = process.env.PLAYWRIGHT_BROWSERS_PATH || join(process.env.HOME ?? "", ".cache", "ms-playwright");
+  if (!existsSync(cache)) return undefined;
+  const dirs = readdirSync(cache).filter((name) => name.startsWith("chromium-")).sort().reverse();
+  for (const dir of dirs) {
+    for (const rel of ["chrome-linux64/chrome", "chrome-linux/chrome", "chrome-headless-shell-linux64/chrome-headless-shell"]) {
+      const candidate = join(cache, dir, rel);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return undefined;
+}
+
 function launchOptions(): Record<string, unknown> {
-  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH?.trim();
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH?.trim() || findInstalledChromium();
   return { headless: true, ...(executablePath ? { executablePath } : {}) };
 }
 
@@ -121,6 +137,13 @@ describe("390px screens with Playwright", () => {
 
   beforeAll(async () => {
     chromium = await loadChromium();
+    // A resolvable package is not enough: CI has Playwright but no browser
+    // binary, and this suite must skip there instead of failing the coverage job.
+    if (chromium) {
+      const configured = launchOptions().executablePath as string | undefined;
+      const executable = configured ?? chromium.executablePath?.();
+      if (!executable || !existsSync(executable)) chromium = undefined;
+    }
     local = createServer({ rateLimitPerMinute: 0 });
     await new Promise<void>((resolve) => local.listen(0, "127.0.0.1", () => resolve()));
     localUrl = `http://127.0.0.1:${(local.address() as AddressInfo).port}`;

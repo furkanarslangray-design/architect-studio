@@ -22,13 +22,13 @@ const SETTINGS_BODY = `
 
 <div class="stack-lg">
   <section class="panel" id="language-section" aria-labelledby="language-title">
-    <div class="row-between" style="margin-bottom:var(--space-3)">
+    <div class="row-between u-mb-space-3">
       <div>
-        <h2 id="language-title" style="margin:0" data-i18n="settings.language">Dil</h2>
-        <p class="hint" style="margin:var(--space-0) 0 0" data-i18n="settings.languageHint">Arayüz, sayfa başlıkları ve üretilen belgeler bu dili kullanır.</p>
+        <h2 id="language-title" class="u-m-0" data-i18n="settings.language">Dil</h2>
+        <p class="hint u-hint-flush" data-i18n="settings.languageHint">Arayüz, sayfa başlıkları ve üretilen belgeler bu dili kullanır.</p>
       </div>
     </div>
-    <div class="field" style="margin:0;max-width:320px">
+    <div class="field u-m-0 u-max-w-320">
       <label for="language-select" data-i18n="settings.languageLabel">Arayüz dili</label>
       <select class="input focus-ring" id="language-select">__LANGUAGE_OPTIONS__</select>
     </div>
@@ -36,17 +36,17 @@ const SETTINGS_BODY = `
   </section>
 
   <section class="panel" id="profile-section" aria-labelledby="profile-title">
-    <div class="row-between" style="margin-bottom:var(--space-3)">
+    <div class="row-between u-mb-space-3">
       <div>
-        <h2 id="profile-title" style="margin:0" data-i18n="page.settings.profile">Profil</h2>
-        <p class="hint" style="margin:var(--space-0) 0 0">Girişte ve bildirimlerde kullanılan ad ve e-posta.</p>
+        <h2 id="profile-title" class="u-m-0" data-i18n="page.settings.profile">Profil</h2>
+        <p class="hint u-hint-flush">Girişte ve bildirimlerde kullanılan ad ve e-posta.</p>
       </div>
       <span class="badge" id="profile-plan">plan</span>
     </div>
     <div class="skeleton" id="profile-loading" aria-hidden="true"><span></span><span></span><span></span></div>
     <form id="profile-form" hidden novalidate>
       <p class="form-error" id="profile-error" role="alert" hidden></p>
-      <div class="grid-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space-3)">
+      <div class="grid-form u-grid-auto-220">
         <div class="field">
           <label for="profile-name">Görünen ad</label>
           <input class="input ui-input focus-ring" id="profile-name" name="name" type="text" maxlength="80" autocomplete="name" aria-describedby="profile-error">
@@ -56,22 +56,22 @@ const SETTINGS_BODY = `
           <input class="input ui-input focus-ring" id="profile-email" name="email" type="email" autocomplete="email" aria-describedby="profile-error">
         </div>
       </div>
-      <div class="row-between" style="margin-top:4px">
-        <p class="hint" style="margin:0">E-posta küçük harfe çevrilir; başka hesapta kullanılıyorsa kayıt reddedilir.</p>
+      <div class="row-between u-mt-4px">
+        <p class="hint u-m-0">E-posta küçük harfe çevrilir; başka hesapta kullanılıyorsa kayıt reddedilir.</p>
         <button class="btn btn-primary ui-btn focus-ring" id="profile-save" type="submit">Kaydet</button>
       </div>
     </form>
   </section>
 
   <section class="panel" id="keys-section" aria-labelledby="keys-title">
-    <div class="row-between" style="margin-bottom:var(--space-3)">
+    <div class="row-between u-mb-space-3">
       <div>
-        <h2 id="keys-title" style="margin:0" data-i18n="page.settings.keys">API anahtarları</h2>
-        <p class="hint" style="margin:var(--space-0) 0 0">Düz anahtar yalnız oluşturma anında bir kez gösterilir; sunucu yalnızca ön eki saklar.</p>
+        <h2 id="keys-title" class="u-m-0" data-i18n="page.settings.keys">API anahtarları</h2>
+        <p class="hint u-hint-flush">Düz anahtar yalnız oluşturma anında bir kez gösterilir; sunucu yalnızca ön eki saklar.</p>
       </div>
     </div>
-    <form id="key-form" class="row" style="align-items:flex-end;margin-bottom:var(--space-3)" novalidate>
-      <div class="field" style="margin:0;flex:1 1 220px">
+    <form id="key-form" class="row u-items-end u-mb-space-3" novalidate>
+      <div class="field u-m-0 u-flex-1-220">
         <label for="key-name">Anahtar adı</label>
         <input class="input ui-input focus-ring" id="key-name" type="text" maxlength="80" placeholder="örn. CI token" autocomplete="off">
       </div>
@@ -88,14 +88,14 @@ const SETTINGS_BODY = `
   </section>
 
   <section class="panel" id="sessions-section" aria-labelledby="sessions-title">
-    <div class="row-between" style="margin-bottom:var(--space-3)">
+    <div class="row-between u-mb-space-3">
       <div>
-        <h2 id="sessions-title" style="margin:0" data-i18n="page.settings.sessions">Oturumlar</h2>
-        <p class="hint" style="margin:var(--space-0) 0 0">Bu cihazda açık oturumları gör; tek oturumu ya da diğer tüm oturumları sonlandır.</p>
+        <h2 id="sessions-title" class="u-m-0" data-i18n="page.settings.sessions">Oturumlar</h2>
+        <p class="hint u-hint-flush">Bu cihazda açık oturumları gör; tek oturumu ya da diğer tüm oturumları sonlandır.</p>
       </div>
       <button class="btn btn-danger ui-btn focus-ring" id="revoke-others" type="button">Diğer oturumları sonlandır</button>
     </div>
-    <p class="hint" id="revoke-others-reason" hidden style="margin:-6px 0 12px">Başka etkin oturum yok.</p>
+    <p class="hint u-mt-neg6-mb12" id="revoke-others-reason" hidden>Başka etkin oturum yok.</p>
     <div class="skeleton" id="sessions-loading" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="empty-state" id="sessions-empty" hidden>
       <h2>Oturum bilgisi yok</h2>

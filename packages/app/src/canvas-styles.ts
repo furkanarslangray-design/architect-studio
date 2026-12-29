@@ -1,7 +1,9 @@
 import { TOKENS_CSS } from "./tokens";
+import { UTILITY_CSS } from "./layout-utilities";
 
 /** Canvas page CSS; `TOKENS_CSS` is the shared design-token sheet. */
 export const CANVAS_CSS = `${TOKENS_CSS}
+${UTILITY_CSS}
 
   
   * { box-sizing: border-box; }

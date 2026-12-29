@@ -120,5 +120,13 @@ export const TOKENS_CSS = `/* Generated from design/tokens.json by scripts/rende
   --glass-highlight: rgba(11, 31, 26, 0.04);
   --accent-soft: rgba(15, 118, 110, 0.12);
   --accent-soft-strong: rgba(15, 118, 110, 0.2);
+  --text-primary: #0B1F1A;
+  --text-secondary: #456B60;
+  --text-tertiary: #5C7F74;
+  --focus-ring: #0F766E;
+  --surface-raised: #FFFFFF;
+  --border-subtle: #C8DCD4;
+  --border-strong: #9FC1B6;
+  --border-glass: rgba(15, 118, 110, 0.22);
 }
 `;

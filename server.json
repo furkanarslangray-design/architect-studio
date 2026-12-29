@@ -3,7 +3,7 @@
   "name": "io.github.furkanarslangray-design/archstudio",
   "title": "Architect Studio",
   "description": "Architecture compiler: idea or repo to a verified agent package, with a canvas and API.",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "repository": {
     "url": "https://github.com/furkanarslangray-design/architect-studio",
     "source": "github"
