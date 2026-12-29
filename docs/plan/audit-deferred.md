@@ -43,3 +43,7 @@ Yeni ertelenen işler bu dosyaya tarih başlığıyla eklenir.
 - CSP `style-src` yalnız `'self'` + istek başına nonce; sayfalardaki 46 satır içi stil `layout-utilities.ts` sınıflarına çevrildi.
 - `rea.ts` türler, bulgular ve çıktı normalizasyonu olarak üç dosyaya ayrıldı; dışa aktarım aynı.
 - `server.ts` uç gruplara bölünmesi hâlâ açık; kapsamı ve riski büyük olduğu için ayrı işe bırakıldı.
+
+## Borç (29 Aralık 2026): AWS SDK / Smithy tip uyumsuzluğu
+
+`packages/cloud/src/index.ts:186` satırında `S3Client`, `@smithy`'nin `Client` tipine atanamıyor; bu yüzden `dependabot/npm_and_yarn/npm-minor-and-patch-3a5505f4a3` PR'ındaki Node 22, Node 24 ve verify adımları typecheck'te düşüyor. Sorun tek bir küçük paket uyumsuzluğu değil; `@aws-sdk/client-s3`, `s3-request-presigner` ve `@smithy/*` paketlerinin aynı sürüm hizasına getirilmesi gerekiyor. Düzeltme ayrı bir iş olarak planlanmalı; o zamana kadar bu PR merge edilmemeli.
