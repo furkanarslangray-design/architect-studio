@@ -90,6 +90,8 @@ async function scanRoute(browser, route) {
   const page = await context.newPage();
   const consoleErrors = [];
   page.on("pageerror", (error) => consoleErrors.push(error.message));
+  // The route is one of the fixed local paths below, never user input.
+  // nosemgrep: javascript.playwright.security.audit.playwright-goto-injection.playwright-goto-injection
   await page.goto(`${baseUrl}${route}`, { waitUntil: "networkidle", timeout: 60_000 });
   await page.waitForTimeout(600);
   await page.addScriptTag({ path: axePath });

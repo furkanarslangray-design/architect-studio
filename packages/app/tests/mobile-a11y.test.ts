@@ -20,6 +20,7 @@ import { createServer } from "../src/server";
 
 interface Chromium {
   launch(options: Record<string, unknown>): Promise<Browser>;
+  executablePath?(): string;
 }
 
 interface Page {
@@ -136,6 +137,13 @@ describe("390px screens with Playwright", () => {
 
   beforeAll(async () => {
     chromium = await loadChromium();
+    // A resolvable package is not enough: CI has Playwright but no browser
+    // binary, and this suite must skip there instead of failing the coverage job.
+    if (chromium) {
+      const configured = launchOptions().executablePath as string | undefined;
+      const executable = configured ?? chromium.executablePath?.();
+      if (!executable || !existsSync(executable)) chromium = undefined;
+    }
     local = createServer({ rateLimitPerMinute: 0 });
     await new Promise<void>((resolve) => local.listen(0, "127.0.0.1", () => resolve()));
     localUrl = `http://127.0.0.1:${(local.address() as AddressInfo).port}`;

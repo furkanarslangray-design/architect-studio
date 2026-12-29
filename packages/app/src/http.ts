@@ -147,8 +147,8 @@ export function sendHtml(response: ServerResponse, status: number, body: string)
   const nonce = randomBytes(16).toString("base64");
   // The nonce is 16 bytes from the CSPRNG, base64 encoded, and never
   // leaves this function: it cannot be attacker controlled.
-  // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag
   const html = body
+    // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag
     .replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`)
     .replace(/<style(?=[\s>])/g, `<style nonce="${nonce}"`);
   response.writeHead(status, {

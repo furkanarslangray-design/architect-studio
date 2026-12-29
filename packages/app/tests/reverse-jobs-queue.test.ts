@@ -231,10 +231,10 @@ describe("durable reverse jobs", () => {
         await new Promise((resolve) => setTimeout(resolve, 50));
         row = await queue.get(queued.userId, queued.id);
       }
-      expect(row?.state).toBe("done");
-      const last = (row?.events as Array<{ type: string; payload?: unknown }>).at(-1);
-      expect(last?.type).toBe("done");
-      expect(last?.payload).toHaveProperty("state");
+      expect(row && row.state).toBe("done");
+      const last = ((row && row.events) as Array<{ type: string; payload?: unknown }>).at(-1);
+      expect(last && last.type).toBe("done");
+      expect(last && last.payload).toHaveProperty("state");
       // Unrelated accounts cannot read the row through the API.
       const otherRows = await queue.list("someone-else");
       expect(otherRows).toEqual([]);

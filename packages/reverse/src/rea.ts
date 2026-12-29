@@ -5,7 +5,6 @@ import { delimiter, extname, isAbsolute, join, relative, resolve, sep } from "no
 import { finding, resetFindingSequence } from "./rea-findings";
 import {
   dedupe,
-  deriveApplicationFindings,
   extractReaLimitations,
   normalizeReaOutput,
   parseJsonPayload,
