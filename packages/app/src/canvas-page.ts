@@ -71,14 +71,14 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
   <aside class="palette" aria-label="${tr("canvas.palette")}">
     <h2 id="palette-title">${tr("canvas.nodes")}</h2>
     <ul id="palette" aria-labelledby="palette-title">
-      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-label="${tr("palette.service")}"><span class="dot" style="background:var(--accent)" aria-hidden="true"></span>${tr("palette.service")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="database" data-label="${tr("palette.database")}"><span class="dot" style="background:var(--success)" aria-hidden="true"></span>${tr("palette.database")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="queue" data-label="${tr("palette.queue")}"><span class="dot" style="background:var(--warning)" aria-hidden="true"></span>${tr("palette.queue")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-role="gateway" data-label="${tr("palette.gateway")}"><span class="dot" style="background:var(--purple)" aria-hidden="true"></span>${tr("palette.gateway")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-role="worker" data-label="${tr("palette.worker")}"><span class="dot" style="background:var(--cyan)" aria-hidden="true"></span>${tr("palette.worker")}<span class="plus" aria-hidden="true">+</span></button></li>
-      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="database" data-role="cache" data-label="${tr("palette.cache")}"><span class="dot" style="background:var(--muted)" aria-hidden="true"></span>${tr("palette.cache")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-label="${tr("palette.service")}"><span class="dot dot-accent" aria-hidden="true"></span>${tr("palette.service")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="database" data-label="${tr("palette.database")}"><span class="dot dot-success" aria-hidden="true"></span>${tr("palette.database")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="queue" data-label="${tr("palette.queue")}"><span class="dot dot-warning" aria-hidden="true"></span>${tr("palette.queue")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-role="gateway" data-label="${tr("palette.gateway")}"><span class="dot dot-purple" aria-hidden="true"></span>${tr("palette.gateway")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="service" data-role="worker" data-label="${tr("palette.worker")}"><span class="dot dot-cyan" aria-hidden="true"></span>${tr("palette.worker")}<span class="plus" aria-hidden="true">+</span></button></li>
+      <li><button class="palette-row ui-btn focus-ring" type="button" data-kind="database" data-role="cache" data-label="${tr("palette.cache")}"><span class="dot dot-muted" aria-hidden="true"></span>${tr("palette.cache")}<span class="plus" aria-hidden="true">+</span></button></li>
     </ul>
-    <h2 id="layers-title" style="margin-top:24px">${tr("canvas.layers")}</h2>
+    <h2 id="layers-title" class="u-mt-24px">${tr("canvas.layers")}</h2>
     <ul class="layers" id="layers" aria-labelledby="layers-title"></ul>
   </aside>
 
@@ -206,7 +206,7 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
         </select>
       </div>
       <div class="field">
-        <span class="field-label" id="node-port-label" style="display:block;font-size:11px;color:var(--muted);margin-bottom:var(--space-1)">${tr("canvas.port")}</span>
+        <span class="field-label u-field-label-block" id="node-port-label">${tr("canvas.port")}</span>
         <p class="readonly" id="node-port" aria-labelledby="node-port-label">—</p>
       </div>
       <h3>${tr("canvas.connections")}</h3>
@@ -220,7 +220,7 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
 <main id="run-view" class="view" hidden>
   <aside class="steps" aria-label="${tr("run.steps")}">
     <h2>${tr("run.steps")}</h2>
-    <ol id="steps" style="list-style:none;margin:0;padding:0"></ol>
+    <ol id="steps" class="u-list-none u-m-0 u-p-0"></ol>
   </aside>
   <section class="run-body">
     <div class="run-head">

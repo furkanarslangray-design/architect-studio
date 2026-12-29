@@ -3,127 +3,15 @@
  * `renderPage` prepends the per-request boot block (theme, locale, messages,
  * seed data) and embeds this text in one `<script>` tag.
  */
-export const CANVAS_CLIENT_SCRIPT = `  // Pure helpers mirror packages/app/src/canvas-tools.ts (tested there).
-  function autoLayout(state) {
-    var NODE_W = 200;
-    var NODE_H = 96;
-    var GAP_X = 80;
-    var GAP_Y = 52;
-    var PAD = 24;
-    var clone = JSON.parse(JSON.stringify(state));
-    var nodes = clone.nodes || [];
-    var edges = clone.edges || [];
-    var index = {};
-    nodes.forEach(function (node, i) { index[node.id] = i; });
-    var layer = nodes.map(function () { return 0; });
-    var incoming = nodes.map(function () { return 0; });
-    edges.forEach(function (edge) {
-      if (edge.from === edge.to) return;
-      if (index[edge.from] === undefined || index[edge.to] === undefined) return;
-      incoming[index[edge.to]] += 1;
-    });
-    var queue = [];
-    nodes.forEach(function (_node, i) { if (incoming[i] === 0) queue.push(i); });
-    var seen = {};
-    while (queue.length) {
-      var i = queue.shift();
-      if (seen[i]) continue;
-      seen[i] = true;
-      edges.forEach(function (edge) {
-        if (index[edge.from] !== i) return;
-        var j = index[edge.to];
-        if (j === undefined || j === i || seen[j]) return;
-        if (layer[j] < layer[i] + 1) layer[j] = layer[i] + 1;
-        incoming[j] -= 1;
-        if (incoming[j] <= 0) queue.push(j);
-      });
-    }
-    nodes.forEach(function (_node, i) {
-      if (seen[i]) return;
-      var max = 0;
-      edges.forEach(function (edge) {
-        if (index[edge.to] === i && index[edge.from] !== undefined && index[edge.from] !== i) {
-          max = Math.max(max, layer[index[edge.from]] + 1);
-        }
-      });
-      layer[i] = max;
-    });
-    var rows = {};
-    nodes.forEach(function (node, i) {
-      var l = layer[i];
-      var row = rows[l] || 0;
-      rows[l] = row + 1;
-      node.props = node.props && typeof node.props === "object" ? node.props : {};
-      node.props.x = PAD + l * (NODE_W + GAP_X);
-      node.props.y = PAD + row * (NODE_H + GAP_Y);
-    });
-    return clone;
-  }
-  function exportFileName(projectName, date, ext) {
-    var ascii = String(projectName || "").trim()
-      .replace(/ı/g, "i").replace(/İ/g, "i").replace(/ş/g, "s").replace(/Ş/g, "s")
-      .replace(/ğ/g, "g").replace(/Ğ/g, "g").replace(/ç/g, "c").replace(/Ç/g, "c")
-      .replace(/ö/g, "o").replace(/Ö/g, "o").replace(/ü/g, "u").replace(/Ü/g, "u")
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    var day = date instanceof Date
-      ? date.toISOString().slice(0, 10)
-      : /^\\d{4}-\\d{2}-\\d{2}$/.test(String(date || "")) ? String(date) : new Date().toISOString().slice(0, 10);
-    var suffix = String(ext || "txt").replace(/^\\.+/, "").toLowerCase();
-    return (ascii || "architect-canvas") + "-" + day + "." + suffix;
-  }
-  function canvasJson(state) {
-    return JSON.stringify(state, null, 2) + "\\n";
-  }
-  function canvasToSvg(state, title) {
-    var nodes = (state && state.nodes) || [];
-    var edges = (state && state.edges) || [];
-    var maxX = 0;
-    var maxY = 0;
-    nodes.forEach(function (node) {
-      maxX = Math.max(maxX, Number(node.props && node.props.x) || 0);
-      maxY = Math.max(maxY, Number(node.props && node.props.y) || 0);
-    });
-    var width = Math.max(480, maxX + 200 + 60);
-    var height = Math.max(280, maxY + 96 + 60);
-    function esc(value) {
-      return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
-    var pos = {};
-    nodes.forEach(function (node) {
-      pos[node.id] = { x: 30 + (Number(node.props && node.props.x) || 0), y: 30 + (Number(node.props && node.props.y) || 0) };
-    });
-    var lines = edges.map(function (edge) {
-      var a = pos[edge.from];
-      var b = pos[edge.to];
-      if (!a || !b || edge.from === edge.to) return "";
-      return '<line x1="' + (a.x + 200) + '" y1="' + (a.y + 48) + '" x2="' + b.x + '" y2="' + (b.y + 48) + '" stroke="#5EEAD4" stroke-width="2" />';
-    }).join("");
-    var boxes = nodes.map(function (node) {
-      var p = pos[node.id];
-      var label = esc(String(node.name || "").slice(0, 26));
-      var kind = esc(node.props && node.props.role ? node.props.role : node.kind);
-      return '<g><rect x="' + p.x + '" y="' + p.y + '" width="200" height="96" rx="16" fill="#10231D" stroke="#1E3D34" />' +
-        '<text x="' + (p.x + 16) + '" y="' + (p.y + 40) + '" fill="#E6F4EF" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600">' + label + '</text>' +
-        '<text x="' + (p.x + 16) + '" y="' + (p.y + 64) + '" fill="#93B4AA" font-family="Inter, system-ui, sans-serif" font-size="11">' + kind + '</text></g>';
-    }).join("");
-    var heading = title ? '<title>' + esc(title) + '</title>' : "";
-    return '<?xml version="1.0" encoding="UTF-8"?>\\n<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">' + heading + '<rect width="' + width + '" height="' + height + '" fill="#06120F" />' + lines + boxes + '</svg>\\n';
-  }
-  function pushHistory(stack, snapshot, limit) {
-    var max = typeof limit === "number" && limit > 0 ? limit : 50;
-    var next = (stack || []).concat([snapshot]);
-    return next.length > max ? next.slice(next.length - max) : next;
-  }
-  function commandSearch(commands, query) {
-    var needle = String(query || "").trim().toLocaleLowerCase("tr-TR");
-    if (!needle) return (commands || []).slice();
-    var words = needle.split(/\\s+/);
-    return (commands || []).filter(function (command) {
-      var haystack = [command.label, command.hint || "", command.id].join(" ").toLocaleLowerCase("tr-TR");
-      return words.every(function (word) { return haystack.indexOf(word) !== -1; });
-    });
-  }
+import { autoLayout, canvasJson, canvasToSvg, commandSearch, exportFileName, pushHistory } from "./canvas-tools";
+
+/** The single-source helpers serialized for the browser (types are erased by the build). */
+export const CANVAS_TOOLS_SOURCE = [autoLayout, canvasJson, canvasToSvg, commandSearch, exportFileName, pushHistory]
+  .map((fn) => fn.toString().replace(/^export\s+/, ""))
+  .join("\n\n");
+
+export const CANVAS_CLIENT_SCRIPT = `  // Pure helpers come from packages/app/src/canvas-tools.ts (single source).
+${CANVAS_TOOLS_SOURCE}
   var STORE = "architect-studio:canvas:";
   var COLORS = { service: "var(--accent)", database: "var(--success)", queue: "var(--warning)", external: "var(--purple)", ui: "var(--cyan)" };
   var ROLE_COLORS = { gateway: "var(--purple)", worker: "var(--cyan)", cache: "var(--muted)" };

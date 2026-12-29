@@ -36,3 +36,10 @@ güncellendi. Kapatılanlar listeden çıkarılır, kalanlar gerekçesiyle kalı
      uçuştaki işler kaybolur; kuyruk tablosu boş kalır.
 
 Yeni ertelenen işler bu dosyaya tarih başlığıyla eklenir.
+
+## Güncelleme (29 Aralık 2026, Aşama 3)
+
+- `canvas-script.ts` yardımcıları artık `canvas-tools.ts` fonksiyonlarının `toString()` kopyası; elle kopya kaldırıldı.
+- CSP `style-src` yalnız `'self'` + istek başına nonce; sayfalardaki 46 satır içi stil `layout-utilities.ts` sınıflarına çevrildi.
+- `rea.ts` türler, bulgular ve çıktı normalizasyonu olarak üç dosyaya ayrıldı; dışa aktarım aynı.
+- `server.ts` uç gruplara bölünmesi hâlâ açık; kapsamı ve riski büyük olduğu için ayrı işe bırakıldı.

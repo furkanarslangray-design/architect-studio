@@ -90,15 +90,15 @@ const CONTENT_SECURITY_POLICY =
   "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 
 /**
- * The built-in pages are static HTML with one inline script. A per-response
- * nonce lets the script run without `unsafe-inline`, and `style-src` keeps
- * `unsafe-inline` because the markup carries `style` attributes.
+ * The built-in pages are static HTML with one inline script and one inline
+ * stylesheet. A per-response nonce lets both run without `unsafe-inline`; the
+ * markup carries no `style` attributes (layout utilities replaced them).
  */
 function pageCsp(nonce: string): string {
   return [
     "default-src 'none'",
     `script-src 'nonce-${nonce}'`,
-    "style-src 'self' 'unsafe-inline'",
+    `style-src 'self' 'nonce-${nonce}'`,
     "img-src 'self' data: blob:",
     "manifest-src 'self'",
     "connect-src 'self'",
@@ -148,7 +148,9 @@ export function sendHtml(response: ServerResponse, status: number, body: string)
   // The nonce is 16 bytes from the CSPRNG, base64 encoded, and never
   // leaves this function: it cannot be attacker controlled.
   // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag
-  const html = body.replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`);
+  const html = body
+    .replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`)
+    .replace(/<style(?=[\s>])/g, `<style nonce="${nonce}"`);
   response.writeHead(status, {
     "Content-Type": "text/html; charset=utf-8",
     "Content-Length": String(Buffer.byteLength(html)),

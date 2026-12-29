@@ -949,9 +949,8 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
 - **Bazı sertleştirmeler şimdilik bilerek açık.** Kalıcı `reverse_jobs` kuyruğu ve
   worker'ı var (`0011_jobs.sql`, `packages/db/src/job-queue.ts`,
   `packages/app/src/job-worker.ts`) ama `POST /api/reverse/jobs` hâlâ süreç içi koşucuyu
-  kullanıyor; yeniden başlatma uçuştaki işleri düşürür. Sayfalar hâlâ satır içi stil ve
-  `style-src 'unsafe-inline'` kullanıyor; Playwright/axe kontrolleri yalnız yerelde,
-  CI'da değil; `canvas-tools` tarayıcı kopyasını `canvas-script.ts` içinde tutuyor.
+  kullanıyor; yeniden başlatma uçuştaki işleri düşürür. Playwright/axe kontrolleri yalnız yerelde
+  (`pnpm a11y`), CI'da değil; `server.ts` uç grupları henüz bölünmedi.
   Ayrıntı: [`docs/plan/audit-deferred.md`](docs/plan/audit-deferred.md).
 - **Beyaz etiket kaynaktan derlenir.** `brand/brand.json` ve `scripts/brand.mjs` ad, logo,
   favicon, renk ve kökeni değiştirir; müşteri imajı yeniden derler; `LICENSE`/`NOTICE`

@@ -106,7 +106,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `packages/mcp` | Dört MCP aracı (stdio + HTTP); `src/index.ts`, `src/tools.ts`, `src/security.ts` | MCP araç/güvenlik işlerinde |
 | `packages/nx-plugin` | Yerel Nx paket üreticisi; `src/index.ts`, `generators/package/generator.ts` | Yeni workspace paketi üretirken |
 | `packages/packager` | Deterministik ZIP paketi ve rapor; `src/index.ts`, `src/build-package.ts` | Paket çıktısı/reproducibility |
-| `packages/reverse` | Depo analizi, REA köprüsü, clone, disk önbelleği (model yanıtları önbelleğe yazılmaz); `src/index.ts` | Tersine mühendislik işlerinde |
+| `packages/reverse` | Depo analizi, REA köprüsü (`src/rea.ts`; türler `rea-types.ts`, bulgu üreteci `rea-findings.ts`, çıktı normalizasyonu `rea-output.ts`), clone, disk önbelleği (model yanıtları önbelleğe yazılmaz); `src/index.ts` | Tersine mühendislik işlerinde |
 | `packages/sandbox` | Sandbox sürücüleri (temp-dir/bwrap/podman/docker/firejail/systemd-run); `src/index.ts` sabit container bayrakları, AbortSignal zaman aşımı, kaynak limiti hataları | Çalıştırma/doğrulama işlerinde |
 | `packages/test-utils` | Testler için ortak yardımcılar ve fikstürler; `src/index.ts` | Test altyapısı işlerinde |
 | `packages/validators` | Çıktı doğrulama ve self-heal; `src/index.ts`, `src/self-heal.ts` | Doğrulama kuralları işlerinde |
@@ -127,6 +127,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `accounts.ts`, `auth-store.ts`, `sessions.ts`, `oauth.ts`, `api-keys.ts` | Kayıt/giriş, profil adı/e-postası, oturum listeleme/sonlandırma, store seçimi, imzalı oturum çerezi, OAuth 2.1, kişisel anahtarlar | Hesap/oturum/ayarlar |
 | `guest.ts` | Misafir oturumu: imzalı `architect_guest` çerezi (24 saat, hesap/tenant yetkisi yok); hosted `/canvas` girişsiz açılınca ve `POST /api/guest/session` ile verilir; `guest.test.ts` | Misafir/açık tuval işinde |
 | `web-search.ts` | Tavily/Brave anahtarlı arama, anahtarsız DuckDuckGo yedeği | Web araması değişince |
+| `layout-utilities.ts` | Sayfalarda `style="..."` yerine kullanılan küçük hizalama sınıfları (`u-*`, `dot-*`); `UI_CSS` ve `CANVAS_CSS` içine girer, CSP `style-src` yalnız nonce kabul eder | Satır içi stil/CSP değişince |
 | `jobs.ts` | Bellek içi tersine mühendislik iş deposu ve SSE ilerleme akışı (Postgres modunda uç yerine `reverse_jobs` kuyruğu ve `streamQueueJobEvents` kullanılır); `ReverseJob.userId` sahipliği (`create(userId)`, `list/get/subscribe(userId)`), kullanıcı başına `maxRunning` (3, aşımda 429 `reverse_busy`), prune çalışan işi silmez (bitmiş sınırı 50) | `/api/reverse/jobs` işlerinde |
 | `reverse-queue.ts`, `reverse-guard.ts` | Sınırlı FIFO eşzamanlılık; `REVERSE_ROOTS` yol koruması | Tersine mühendislik sınırları |
 | `mcp-http.ts` | `/mcp` üzerinden durumsuz Streamable HTTP taşıması | MCP HTTP uç noktası |

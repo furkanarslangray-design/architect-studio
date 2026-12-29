@@ -2,6 +2,7 @@ import { messagesFor, t, type AnyMessageKey, type Locale } from "@architect-stud
 
 import { SITE_HEAD_TAGS } from "./site-assets";
 import { TOKENS_CSS } from "./tokens";
+import { UTILITY_CSS } from "./layout-utilities";
 
 /**
  * Shared HTML shell, design tokens and browser helpers for the app screens
@@ -14,6 +15,7 @@ import { TOKENS_CSS } from "./tokens";
 
 export const UI_CSS = `
 ${TOKENS_CSS}
+${UTILITY_CSS}
 
     * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -846,7 +848,7 @@ export function appSidebar(active: Active, locale: Locale = "tr"): string {
   return `<aside class="sidebar" aria-label="${t(locale, "sidebar.label")}">
   <div class="sidebar-group">
     <span class="sidebar-label">${t(locale, "sidebar.group")}</span>
-    <nav class="stack" style="gap:4px" aria-label="${t(locale, "sidebar.screens")}">${sidebarNav(active, locale)}</nav>
+    <nav class="stack u-gap-4px" aria-label="${t(locale, "sidebar.screens")}">${sidebarNav(active, locale)}</nav>
   </div>
   <div class="sidebar-foot">
     <p class="hint" id="sidebar-plan">${t(locale, "sidebar.planLoading")}</p>
