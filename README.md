@@ -910,13 +910,13 @@ flowchart LR
 ## Tests
 
 ```bash
-pnpm test        # nx run-many -t test — 870 tests in 128 files (858 passed, 12 skipped)
+pnpm test        # nx run-many -t test — 873 tests in 129 files (861 passed, 12 skipped)
 pnpm typecheck   # nx run-many -t typecheck — 13 projects
 pnpm build       # typecheck + test
 ```
 
-A full `pnpm exec vitest run` on 2026-12-29 reported 128 test files (125 passed, 3 skipped) and
-870 tests (858 passed, 12 skipped). The suites that drive Postgres and an S3-compatible store
+A full `pnpm exec vitest run` on 2026-12-29 reported 129 test files (126 passed, 3 skipped) and
+873 tests (861 passed, 12 skipped). The suites that drive Postgres and an S3-compatible store
 skip locally without `TEST_DATABASE_URL` / `TEST_S3_*`; CI runs them.
 
 | Package | Test files |

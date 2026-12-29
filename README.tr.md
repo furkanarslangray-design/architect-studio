@@ -807,13 +807,13 @@ flowchart LR
 ## Testler
 
 ```bash
-pnpm test        # nx run-many -t test — 128 dosyada 870 test (858 geçti, 12 atlandı)
+pnpm test        # nx run-many -t test — 129 dosyada 873 test (861 geçti, 12 atlandı)
 pnpm typecheck   # nx run-many -t typecheck — 13 proje
 pnpm build       # typecheck + test
 ```
 
-2026-12-29 tarihli tam `pnpm exec vitest run` koşusu 128 test dosyası (125 geçti, 3 atlandı) ve
-870 test (858 geçti, 12 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
+2026-12-29 tarihli tam `pnpm exec vitest run` koşusu 129 test dosyası (126 geçti, 3 atlandı) ve
+873 test (861 geçti, 12 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
 `TEST_DATABASE_URL` / `TEST_S3_*` yokken yerelde atlanır; CI bunları koşar.
 
 | Paket | Test dosyası |
