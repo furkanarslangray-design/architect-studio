@@ -7,20 +7,21 @@
  * mark), reused as a data URI in the manifest so there is one source of truth.
  */
 
-export const PUBLIC_ORIGIN = "https://architect-studio.onrender.com";
+import { BRAND } from "./brand";
+
+export const PUBLIC_ORIGIN = BRAND.publicOrigin;
 
 /** 64x64 emerald tile with the mint "A" mark used in the app header. */
 export const SITE_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">' +
-  '<rect width="64" height="64" rx="14" fill="#06120F"/>' +
-  '<rect x="4" y="4" width="56" height="56" rx="11" fill="#10231D" stroke="#1E3D34"/>' +
-  '<path d="M19 46 L32 16 L45 46 M24.5 36 H39.5" fill="none" stroke="#5EEAD4" stroke-width="5" ' +
-  'stroke-linecap="round" stroke-linejoin="round"/>' +
+  `<rect width="64" height="64" rx="14" fill="${BRAND.logo.background}"/>` +
+  `<rect x="4" y="4" width="56" height="56" rx="11" fill="${BRAND.logo.surface}" stroke="${BRAND.logo.stroke}"/>` +
+  `<text x="32" y="43" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="30" font-weight="700" fill="${BRAND.logo.accent}">${BRAND.logo.mark}</text>` +
   "</svg>";
 
 export const SITE_ICON_DATA_URI = `data:image/svg+xml;base64,${Buffer.from(SITE_ICON_SVG, "utf8").toString("base64")}`;
 
-export const SITE_THEME_COLOR = "#06120F";
+export const SITE_THEME_COLOR = BRAND.colors.bg;
 
 /** Shared `<head>` tags: icon, manifest and theme colour. */
 export const SITE_HEAD_TAGS =
@@ -31,8 +32,8 @@ export const SITE_HEAD_TAGS =
 /** Served at `/manifest.webmanifest`. `scope` is `/`; the start page is sign-in. */
 export const MANIFEST_WEBMANIFEST = `${JSON.stringify(
   {
-    name: "Architect Studio",
-    short_name: "Architect",
+    name: BRAND.name,
+    short_name: BRAND.shortName,
     description: "Architecture canvas, generated packages and API docs.",
     start_url: "/giris",
     scope: "/",

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://architect-studio.onrender.com/brand.schema.json",
+  "title": "Architect Studio white-label brand",
+  "type": "object",
+  "required": ["name", "shortName", "tagline", "domain", "publicOrigin", "supportEmail", "logo", "colors", "legal"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "shortName": { "type": "string", "minLength": 1, "maxLength": 20 },
+    "tagline": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "domain": { "type": "string", "pattern": "^[a-z0-9.-]+$" },
+    "publicOrigin": { "type": "string", "pattern": "^https://[a-z0-9.-]+$" },
+    "supportEmail": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}$" },
+    "logo": {
+      "type": "object",
+      "required": ["mark", "background", "surface", "stroke", "accent"],
+      "additionalProperties": false,
+      "properties": {
+        "mark": { "type": "string", "minLength": 1, "maxLength": 2 },
+        "background": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "surface": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "stroke": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "accent": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+      }
+    },
+    "colors": {
+      "type": "object",
+      "required": ["bg", "surface", "border", "accent", "text", "muted"],
+      "additionalProperties": false,
+      "properties": {
+        "bg": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "surface": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "border": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "accent": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "text": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "muted": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+      }
+    },
+    "legal": {
+      "type": "object",
+      "required": ["license", "company"],
+      "additionalProperties": false,
+      "properties": {
+        "license": { "const": "Apache-2.0" },
+        "company": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

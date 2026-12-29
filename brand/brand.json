@@ -1,0 +1,11 @@
+{
+  "name": "Architect Studio",
+  "shortName": "Architect",
+  "tagline": "Architecture compiler for coding agents",
+  "domain": "architect-studio.onrender.com",
+  "publicOrigin": "https://architect-studio.onrender.com",
+  "supportEmail": "support@architect-studio.example",
+  "logo": { "mark": "A", "background": "#06120F", "surface": "#10231D", "stroke": "#1E3D34", "accent": "#5EEAD4" },
+  "colors": { "bg": "#06120F", "surface": "#10231D", "border": "#1E3D34", "accent": "#5EEAD4", "text": "#E6F4F1", "muted": "#93B4AC" },
+  "legal": { "license": "Apache-2.0", "company": "Architect Studio contributors" }
+}
