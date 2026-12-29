@@ -11,6 +11,8 @@ and the checks that tell you it is healthy.
 | [`integration-evidence.md`](integration-evidence.md) | what those suites proved against real services, and the defects they found |
 | this page | migrations, backup and restore, health checks, upgrades |
 
+See [`runbook.md`](runbook.md) for health checks, boot failures, migration/rollback and incident triage.
+
 ## Deploy
 
 The image runs the API and the MCP HTTP transport:

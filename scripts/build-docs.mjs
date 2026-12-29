@@ -982,6 +982,14 @@ function build() {
   write("assets/docs.css", CSS);
   write("assets/search.js", SEARCH_JS);
   if (hasMermaid) cpSync(mermaidSource, join(OUT, "assets/mermaid.min.js"));
+  // The OpenAPI document and UI screenshots are part of the published reference.
+  const openapi = join(DOCS, "reference", "openapi.yaml");
+  if (existsSync(openapi)) {
+    mkdirSync(join(OUT, "reference"), { recursive: true });
+    cpSync(openapi, join(OUT, "reference", "openapi.yaml"));
+  }
+  const screenshots = join(DOCS, "screenshots");
+  if (existsSync(screenshots)) cpSync(screenshots, join(OUT, "screenshots"), { recursive: true });
 
   const index = searchIndex();
   for (const page of pages.values()) write(page.out, renderPage(page));

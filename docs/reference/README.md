@@ -189,3 +189,6 @@ set is enforced at boot — see
 | `SENTRY_ENVIRONMENT` | `NODE_ENV`, else `development` | Error event environment tag |
 | `SENTRY_RELEASE` | `architect-studio@<SERVICE_VERSION>` | Error event release |
 | `ARCHITECT_ALLOW_EPHEMERAL_STATE` | unset | `1` allows memory-backed state in production |
+
+The OpenAPI 3.1 document is also published with the docs site at
+[`openapi.yaml`](openapi.yaml) (generated from `packages/app/src/api-docs.ts`; `api-docs.test.ts` keeps it byte-for-byte in sync with the app version).

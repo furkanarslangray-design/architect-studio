@@ -25,7 +25,7 @@
 
 </div>
 
-![Animated demo: the Architect Studio canvas screen — palette, nodes with moving edges, inspector and saved-revision toast](docs/assets/demo.svg)
+![Screenshot of the live Architect Studio canvas: library drawer, nodes with typed edges, inspector and usage ring](docs/screenshots/canvas-1440.png)
 
 [**Live demo:** architect-studio.onrender.com](https://architect-studio.onrender.com) — free Render instance, the first request after idle takes 30–60 s.
 

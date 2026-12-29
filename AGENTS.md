@@ -170,7 +170,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `docs/reference/` | Uçlar, OpenAPI 3.1 (`openapi.yaml`, `packages/app/src/api-docs.ts`'ten üretilir), MCP araçları, `ArchState`, ortam değişkenleri, kotalar, krediler (`credits.md`), loglama (`logging.md`), hata izleme (`observability.md`), mail, clone, SonarCloud (`sonarcloud.md`) | API/env/şema/kredi/log/gözlemlenebilirlik/kalite başvurusu |
 | `docs/audit/` | Denetim raporları (`2026-12-27-denetim.md`: 20 bulgu, puanlama; `2026-12-29-denetim.md`: tam depo taraması) | Denetim bulgusu/kararı okunurken |
 | `docs/architecture.md` | Bileşen, istek ve kiracı veri yolu diyagramları | Mimari sorular |
-| `docs/operations/` | Dağıtım, migration, yedek, sağlık, test, CI/CD | Operasyon/CI işlerinde |
+| `docs/operations/` | Dağıtım, migration, yedek, sağlık, test, CI/CD, çalışma kitabı (`runbook.md`) | Operasyon/CI işlerinde |
 | `docs/security/` | Tehdit modeli, gizlilik, sır yönetimi, release build | Güvenlik işlerinde |
 | `docs/clients/` | Claude Code/Desktop, Cursor, VS Code MCP kurulumu | İstemci bağlantısı |
 | `docs/plan/` | Batch planları, ilerleme, yol haritası, devir özeti, bilinen konular, kapatılan eski dallar (`retired-wip.md`), denetimden ertelenenler (`audit-deferred.md`) | Plan/tarihçe |

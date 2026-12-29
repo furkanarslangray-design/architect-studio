@@ -1,4 +1,4 @@
-import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createServer as createHttpServer, type IncomingMessage } from "node:http";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { applyCodeToCanvas, compareCanvasWithCode, emptyState, safeParseStateReport, type ArchState } from "@architect-studio/core";
@@ -28,7 +28,8 @@ import {
   type CachedReverseResult,
   type ReverseOptions,
 } from "@architect-studio/reverse";
-import { createJobStore, ReverseJobLimitError, type ReverseJob, type ReverseJobEvent } from "./jobs";
+import { createJobStore, ReverseJobLimitError, type ReverseJob } from "./jobs";
+import { reversePayload, streamJobEvents } from "./reverse-jobs-http";
 import { UPLOAD_LIMITS, assertCanvasLimits } from "./limits";
 import {
   createStoreFromEnv as createObjectStoreFromEnv,
@@ -2186,67 +2187,6 @@ function reverseOptionsFrom(
         ? { cache: { dir: cacheDir } }
         : {}),
   };
-}
-
-function reversePayload(result: CachedReverseResult) {
-  return {
-    summary: summarizeReverse(result),
-    root: result.root,
-    state: result.state,
-    findings: result.findings,
-    warnings: result.warnings,
-    scannedFiles: result.scannedFiles,
-    cacheHit: result.cacheHit,
-    ...(result.model ? { model: result.model } : {}),
-    ...(result.rea
-      ? {
-          rea: {
-            engine: result.rea.engine,
-            detection: result.rea.detection,
-            scannedArtifacts: result.rea.scannedArtifacts,
-            warnings: result.rea.warnings,
-            findings: result.rea.findings,
-          },
-        }
-      : {}),
-  };
-}
-
-function streamJobEvents(
-  response: ServerResponse,
-  job: ReverseJob,
-  store: {
-    subscribe: (id: string, userId: string, listener: (event: ReverseJobEvent) => void) => () => void;
-  },
-  userId: string,
-): void {
-  response.writeHead(200, {
-    "Content-Type": "text/event-stream; charset=utf-8",
-    "Cache-Control": "no-store",
-    Connection: "keep-alive",
-    "X-Accel-Buffering": "no",
-  });
-  let lastSeq = 0;
-  let finished = false;
-  const write = (event: ReverseJobEvent) => {
-    if (finished || response.writableEnded) return;
-    if (event.seq <= lastSeq) return;
-    lastSeq = event.seq;
-    response.write(`id: ${event.seq}\ndata: ${JSON.stringify(event)}\n\n`);
-    if (event.type === "done" || event.type === "error") {
-      finished = true;
-      response.end();
-    }
-  };
-  // Subscribe before replaying so a job that finishes in between cannot be lost.
-  const unsubscribe = store.subscribe(job.id, userId, write);
-  for (const event of job.events) write(event);
-  if (finished || job.state !== "running") {
-    if (!response.writableEnded) response.end();
-    unsubscribe();
-    return;
-  }
-  response.on("close", unsubscribe);
 }
 
 function previewPayload(result: BuiltPackage, locale: Locale) {

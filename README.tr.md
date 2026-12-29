@@ -24,7 +24,7 @@
 
 </div>
 
-![Hareketli demo: Architect Studio tuval ekranı — palet, hareketli kenarlı düğümler, inspector ve kaydedildi bildirimi](docs/assets/demo.svg)
+![Canlı Architect Studio tuval ekran görüntüsü: kütüphane çekmecesi, türlü kenarlı düğümler, inspector ve kullanım halkası](docs/screenshots/canvas-1440.png)
 
 [**Canlı demo:** architect-studio.onrender.com](https://architect-studio.onrender.com) — ücretsiz Render örneği; boşta kaldıktan sonraki ilk istek 30–60 sn sürer.
 
