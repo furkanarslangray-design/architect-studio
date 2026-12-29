@@ -1,0 +1,33 @@
+name: Watchtower
+
+# Scheduled showcase and repository watch: wakes the live site, checks /canvas,
+# README links, internal links, recent main workflow runs and Dependabot
+# alerts. Problems go to one `watchtower` issue; a green run closes it.
+on:
+  schedule:
+    - cron: "23 5 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  security-events: read
+  actions: read
+
+concurrency:
+  group: watchtower
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - name: Check showcase and repository
+        run: node scripts/watchtower.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

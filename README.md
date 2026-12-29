@@ -553,7 +553,10 @@ child process are all skipped, and the response reports `cacheHit: true`.
 status, events }`. `GET /api/reverse/jobs/<id>/events` streams `scan → rea → merge →
 validate → done|error` as `text/event-stream`; the `done` event's `payload` is the full
 `/api/reverse` response. `GET /api/reverse/jobs/<id>` returns the status and the whole
-history; finished jobs are kept for 5 minutes (at most 50). Each job belongs to the user
+history; finished jobs are kept for 5 minutes (at most 50). An SSE reconnect can resume
+after the last seen event with `?after=<seq>` or the standard `Last-Event-ID` header,
+so no event is replayed twice (Postgres deployments also get the durable `reverse_jobs`
+queue schema from `0011_jobs.sql`). Each job belongs to the user
 that created it: list, status and events answer 404 for another account, one user may run
 at most 3 jobs at once (429 `reverse_busy`), and a running job is never pruned. The same
 queue and security limits apply.
@@ -907,13 +910,13 @@ flowchart LR
 ## Tests
 
 ```bash
-pnpm test        # nx run-many -t test — 864 tests in 127 files (852 passed, 12 skipped)
+pnpm test        # nx run-many -t test — 870 tests in 128 files (858 passed, 12 skipped)
 pnpm typecheck   # nx run-many -t typecheck — 13 projects
 pnpm build       # typecheck + test
 ```
 
-A full `pnpm exec vitest run` on 2026-12-29 reported 127 test files (124 passed, 3 skipped) and
-864 tests (852 passed, 12 skipped). The suites that drive Postgres and an S3-compatible store
+A full `pnpm exec vitest run` on 2026-12-29 reported 128 test files (125 passed, 3 skipped) and
+870 tests (858 passed, 12 skipped). The suites that drive Postgres and an S3-compatible store
 skip locally without `TEST_DATABASE_URL` / `TEST_S3_*`; CI runs them.
 
 | Package | Test files |
@@ -921,7 +924,7 @@ skip locally without `TEST_DATABASE_URL` / `TEST_S3_*`; CI runs them.
 | app | 72 |
 | core | 16 |
 | billing | 8 |
-| db | 8 |
+| db | 9 |
 | packager | 5 |
 | reverse | 6 |
 | mcp | 5 |

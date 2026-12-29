@@ -91,3 +91,17 @@ export const dbPackage: DbPackageInfo = {
   name: PACKAGE_NAME,
   root: `packages/${PACKAGE_NAME}`,
 };
+export {
+  createJobQueue,
+  createPostgresJobQueue,
+  sanitizeJobPayload,
+} from "./job-queue";
+export type {
+  EnqueueInput,
+  JobQueue,
+  JobQueueState,
+  PostgresJobQueueOptions,
+  QueryExecutor,
+  ReverseJobRow,
+  ReverseJobSummaryRow,
+} from "./job-queue";

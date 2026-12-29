@@ -263,6 +263,40 @@ export const rateLimitHits = pgTable(
   (table) => [primaryKey({ columns: [table.key, table.windowStart] })],
 );
 
+/**
+ * Persistent reverse job queue (migration `0011_jobs.sql`). `payload` never
+ * stores an API key; workers claim rows with `FOR UPDATE SKIP LOCKED` and hold
+ * a renewable lease (`lease_owner`, `lease_expires_at`).
+ */
+export const reverseJobs = pgTable(
+  "reverse_jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    idempotencyKey: text("idempotency_key"),
+    payload: jsonb("payload").notNull().default(sql`'{}'::jsonb`),
+    state: text("state").notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(3),
+    runAfter: timestamp("run_after", { withTimezone: true }).notNull().defaultNow(),
+    leaseOwner: text("lease_owner"),
+    leaseExpiresAt: timestamp("lease_expires_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    events: jsonb("events").notNull().default(sql`'[]'::jsonb`),
+    createdAt: createdAt(),
+    updatedAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("reverse_jobs_user_idempotency_key").on(table.userId, table.idempotencyKey),
+    index("reverse_jobs_claim_idx").on(table.state, table.runAfter, table.leaseExpiresAt),
+    index("reverse_jobs_by_user").on(table.userId, table.createdAt),
+    check("reverse_jobs_state_valid", sql`${table.state} in ('queued', 'running', 'done', 'error')`),
+    check("reverse_jobs_attempts_valid", sql`${table.attempts} >= 0 and ${table.maxAttempts} >= 1`),
+  ],
+);
+
 export const schema = {
   users,
   apiKeys,
@@ -277,4 +311,5 @@ export const schema = {
   creditBalances,
   creditLedger,
   rateLimitHits,
+  reverseJobs,
 };

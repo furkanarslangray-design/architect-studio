@@ -146,6 +146,18 @@ describe("reverse progress jobs", () => {
     const replay = await fetch(`${baseUrl}${job.events}`);
     expect(await replay.text()).toContain('"type":"done"');
 
+    // Resume with ?after=1 and Last-Event-ID: only newer events replay.
+    const resumed = await fetch(`${baseUrl}${job.events}?after=1`);
+    const resumedBody = await resumed.text();
+    const resumedSeq = resumedBody
+      .split("\n")
+      .filter((line) => line.startsWith("data: "))
+      .map((line) => (JSON.parse(line.slice(6)) as { seq: number }).seq);
+    expect(resumedSeq.length).toBeGreaterThan(0);
+    expect(Math.min(...resumedSeq)).toBeGreaterThan(1);
+    const headerResume = await fetch(`${baseUrl}${job.events}`, { headers: { "Last-Event-ID": "1" } });
+    expect(await headerResume.text()).not.toContain('"seq":1,');
+
     const status = reverseJobStatusSchema.parse(await (await fetch(`${baseUrl}${job.status}`)).json());
     expect(status.state).toBe("done");
   });

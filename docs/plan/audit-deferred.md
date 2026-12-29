@@ -26,4 +26,13 @@ güncellendi. Kapatılanlar listeden çıkarılır, kalanlar gerekçesiyle kalı
    - Satır içi stiller nonce'lu bloğa/dış dosyaya taşınınca daraltılmalı; ekranlar ve
      `/api/docs` görsel olarak kontrol edilmeli.
 
+4. **Kalıcı reverse kuyruğunun sunucuya bağlanması — açık (2026-12-29).**
+   - `0011_jobs.sql`, Drizzle `reverseJobs` şeması ve `packages/db/src/job-queue.ts` hazır
+     (claim/lease/heartbeat/retry+backoff/idempotency, sır temizleyen payload) ve birim
+     testleri var. SSE artık `?after=` ve `Last-Event-ID` ile devam ediyor.
+   - `POST /api/reverse/jobs` hâlâ süreç içi koşucuyu kullanıyor; ayrı bir worker döngüsü
+     (claim → kuyruk yüküyle `repoToStateCached` → olay/heartbeat → complete/fail) ve
+     Postgres'e bağlanma kablolaması ayrı tura kaldı. Bu yüzden süreç yeniden başlarsa
+     uçuştaki işler kaybolur; kuyruk tablosu boş kalır.
+
 Yeni ertelenen işler bu dosyaya tarih başlığıyla eklenir.

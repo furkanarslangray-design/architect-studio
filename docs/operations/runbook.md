@@ -37,9 +37,12 @@ local-model deployment. Invalid `RATE_LIMIT_*` values also stop boot in producti
 4. Rollback: redeploy the previous image tag. Migrations are additive; a destructive
    rollback needs the Neon backup from step 1.
 
-`0011_jobs.sql` adds the persistent reverse job queue; the app works without a worker
-until `POST /api/reverse/jobs` is enabled on a Postgres deployment, see
-[`../plan/audit-deferred.md`](../plan/audit-deferred.md).
+`0011_jobs.sql` adds the `reverse_jobs` table and `packages/db/src/job-queue.ts` implements
+the SQL queue (`FOR UPDATE SKIP LOCKED` claim, lease + heartbeat, retry with backoff,
+`(user_id, idempotency_key)` idempotency; API keys are stripped from the stored payload).
+`POST /api/reverse/jobs` still executes through the in-process runner until the worker loop
+is wired to this queue; see [`../plan/audit-deferred.md`](../plan/audit-deferred.md). For SSE
+reconnects the events route honours `?after=<seq>` and `Last-Event-ID`.
 
 ## 4. Quick incident checks
 

@@ -34,6 +34,7 @@ describe("postgres schema", () => {
       "processedWebhooks",
       "projects",
       "rateLimitHits",
+      "reverseJobs",
       "revisions",
       "sessions",
       "usageEvents",

@@ -1801,7 +1801,8 @@ export function createServer(options: ServerOptions = {}) {
 
       if (request.method === "GET" && request.url?.startsWith("/api/reverse/jobs/")) {
         if (!context) throw new HttpError(401, { message: "Unauthorized", code: "unauthorized" });
-        const match = /^\/api\/reverse\/jobs\/([^/]+)(\/events)?$/.exec(request.url);
+        const jobUrl = new URL(request.url, "http://localhost");
+        const match = /^\/api\/reverse\/jobs\/([^/]+)(\/events)?$/.exec(jobUrl.pathname);
         if (!match) throw new HttpError(404, { key: "error.notFound", code: "not_found" });
         // Another account's job is 404, exactly like an unknown id: existence
         // must not leak. `get` and `subscribe` both take the caller's id.
@@ -1816,7 +1817,10 @@ export function createServer(options: ServerOptions = {}) {
           });
           return;
         }
-        streamJobEvents(response, job, jobs, context.userId);
+        const rawAfter = request.headers["last-event-id"] ?? jobUrl.searchParams.get("after");
+        const afterText = Array.isArray(rawAfter) ? rawAfter[0] : rawAfter;
+        const after = afterText && /^\d+$/.test(afterText.trim()) ? Number(afterText.trim()) : 0;
+        streamJobEvents(response, job, jobs, context.userId, { after });
         return;
       }
 

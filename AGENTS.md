@@ -66,6 +66,8 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `quality.yml` | `typecheck` + kalite kontrolleri (link, Mermaid, TR/EN, placeholder, TODO, erişilebilirlik); main/schedule/manual tam depo, PR değişen dosyalar; PR yorumu + `docs/reports/quality.md` | Kalite veya tam tarama |
 | `release.yml` | `v*` etiketinde CHANGELOG bölümünü çıkarır, ghcr imajını yayınlar, GitHub release açar | Sürüm etiketi işinde |
 | `semgrep.yml` | Semgrep OSS güvenlik taraması (push/PR/haftalık/elle) | Güvenlik kuralı bulgusu |
+| `hygiene.yml` | actionlint, OSV lockfile taraması, knip (uyarı), PR dependency-review, Node 22/24 matrisi, kapsam tabanı | Bağımlılık/CI hijyeni |
+| `watchtower.yml` | Haftada iki kez canlı vitrin + README bağlantıları + iç bağlantılar + son workflow koşuları + Dependabot; sorunları tek `watchtower` issue'sunda tutar | Zamanlanmış nöbet botu |
 ### `scripts/`
 | Yol | Ne yapar | Ne zaman bakılır |
 |---|---|---|
@@ -93,7 +95,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `packages/cli` | Yayınlanacak `archstudio` npm sarmalı (`bin/archstudio.mjs`, `dist/cli.mjs`) | CLI paketleme/sürümünde |
 | `packages/cloud` | S3/R2 nesne deposu ve imzalı indirme linki; `src/index.ts` | Depolama/indirme işlerinde |
 | `packages/core` | `ArchState` şeması/göçü, metrik, tokenizer, metin, görev paketi; `src/index.ts`; `src/prompt.ts` model prompt ağ geçidi + `<untrusted_repo_content>` sarmalayıcı + sır redaksiyonu + SSRF koruması (`validateModelEndpoint`, özel IP engeli, `LLM_ALLOWED_HOSTS`, `LLM_ALLOW_PRIVATE_NETWORK`, DNS/IP kontrolü, `redirect: "error"`, port 80/443, yanıt gövdesi sınırı); `src/schema.ts` model cevabı Zod şemaları; `src/sandbox.ts` sabit container/kaynak limitleri; `src/scan.ts` sınırlı repo tarayıcı (5.000 dosya, 1 MB, derinlik 12, symlink yok); `src/i18n/` belge katalogları (`locales/*.ts`) ve arayüz kataloğu (`ui.ts`: `canvas.*`, `palette.*`, `run.*`, `settings.language*`, `nav.*`; 8 dil) | State sözleşmesi (kenar `type`: call/event/dependency, isteğe bağlı), model prompt ağ geçidi, sandbox/tarama sınırları, çeviri metinleri |
-| `packages/db` | Drizzle şeması, Postgres store'ları, RLS, migration; `src/index.ts`, `src/schema.ts` | Veritabanı/kalıcılık işlerinde |
+| `packages/db` | Drizzle şeması, Postgres store'ları, RLS, migration; `src/index.ts`, `src/schema.ts`, `src/job-queue.ts` (kalıcı `reverse_jobs` kuyruğu: claim/lease/retry/idempotency; `0011_jobs.sql`) | Veritabanı/kalıcılık işlerinde |
 | `packages/generators` | OpenAPI, AsyncAPI, Prisma, Mermaid ve doküman üreticileri; `src/index.ts` | Üretilen paket içeriği |
 | `packages/mcp` | Dört MCP aracı (stdio + HTTP); `src/index.ts`, `src/tools.ts`, `src/security.ts` | MCP araç/güvenlik işlerinde |
 | `packages/nx-plugin` | Yerel Nx paket üreticisi; `src/index.ts`, `generators/package/generator.ts` | Yeni workspace paketi üretirken |

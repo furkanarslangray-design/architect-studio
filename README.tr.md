@@ -466,7 +466,10 @@ events }` döner. `GET /api/reverse/jobs/<id>/events` `text/event-stream` olarak
 `/api/reverse` yanıtıdır. Biten işler 5 dakika saklanır (en fazla 50). Her iş onu oluşturan
 kullanıcıya aittir: liste, durum ve olaylar başka hesap için 404 döner, bir kullanıcı aynı
 anda en fazla 3 iş çalıştırır (429 `reverse_busy`), çalışan iş asla prune edilmez; aynı
-kuyruk ve güvenlik sınırları geçerlidir.
+kuyruk ve güvenlik sınırları geçerlidir. SSE yeniden bağlantısı son görülen olaydan sonra
+`?after=<seq>` veya standart `Last-Event-ID` başlığıyla devam eder; hiçbir olay iki kez
+tekrarlanmaz (Postgres dağıtımlarında `0011_jobs.sql` kalıcı `reverse_jobs` kuyruk
+şemasını da ekler).
 
 ## Proje ve revizyonlar (SQLite)
 
@@ -804,13 +807,13 @@ flowchart LR
 ## Testler
 
 ```bash
-pnpm test        # nx run-many -t test — 127 dosyada 864 test (852 geçti, 12 atlandı)
+pnpm test        # nx run-many -t test — 128 dosyada 870 test (858 geçti, 12 atlandı)
 pnpm typecheck   # nx run-many -t typecheck — 13 proje
 pnpm build       # typecheck + test
 ```
 
-2026-12-29 tarihli tam `pnpm exec vitest run` koşusu 127 test dosyası (124 geçti, 3 atlandı) ve
-864 test (852 geçti, 12 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
+2026-12-29 tarihli tam `pnpm exec vitest run` koşusu 128 test dosyası (125 geçti, 3 atlandı) ve
+870 test (858 geçti, 12 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
 `TEST_DATABASE_URL` / `TEST_S3_*` yokken yerelde atlanır; CI bunları koşar.
 
 | Paket | Test dosyası |
@@ -818,7 +821,7 @@ pnpm build       # typecheck + test
 | app | 72 |
 | core | 16 |
 | billing | 8 |
-| db | 8 |
+| db | 9 |
 | packager | 5 |
 | reverse | 6 |
 | mcp | 5 |

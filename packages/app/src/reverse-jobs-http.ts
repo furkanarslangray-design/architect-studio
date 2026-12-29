@@ -36,6 +36,7 @@ export function streamJobEvents(
     subscribe: (id: string, userId: string, listener: (event: ReverseJobEvent) => void) => () => void;
   },
   userId: string,
+  options: { after?: number } = {},
 ): void {
   response.writeHead(200, {
     "Content-Type": "text/event-stream; charset=utf-8",
@@ -43,7 +44,12 @@ export function streamJobEvents(
     Connection: "keep-alive",
     "X-Accel-Buffering": "no",
   });
-  let lastSeq = 0;
+  // Resume cursor: `?after=N` or the standard `Last-Event-ID` header. Events up
+  // to and including N are skipped, so a reconnect never replays a seen event.
+  let lastSeq =
+    typeof options.after === "number" && Number.isFinite(options.after) && options.after > 0
+      ? Math.floor(options.after)
+      : 0;
   let finished = false;
   const write = (event: ReverseJobEvent) => {
     if (finished || response.writableEnded) return;

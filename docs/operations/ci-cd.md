@@ -1,6 +1,6 @@
 # CI/CD pipelines
 
-Seven workflows live in `.github/workflows/`. Each one has a single owner job,
+Nine workflows live in `.github/workflows/`. Each one has a single owner job,
 a pinned runtime and a timeout; everything else in the repository is checked by
 `pnpm check:links` and `pnpm nx affected` locally.
 
@@ -13,6 +13,8 @@ a pinned runtime and a timeout; everything else in the repository is checked by
 | [`quality.yml`](../../.github/workflows/quality.yml) | `main` pushes, pull requests, weekly schedule (`41 4 * * 1`), manual dispatch | PR comment + `docs/reports/quality.md` | 20 min |
 | [`codeql.yml`](../../.github/workflows/codeql.yml) | `main` pushes, pull requests, weekly schedule (`17 3 * * 1`) | CodeQL alerts | 20 min |
 | [`semgrep.yml`](../../.github/workflows/semgrep.yml) | `main` pushes, pull requests, weekly schedule (`43 4 * * 4`), manual dispatch | nothing (fails the run) | 15 min |
+| [`hygiene.yml`](../../.github/workflows/hygiene.yml) | `main` pushes, pull requests, weekly schedule (`29 4 * * 2`), manual dispatch | nothing (fails the run) | 10-25 min/job |
+| [`watchtower.yml`](../../.github/workflows/watchtower.yml) | Monday and Thursday schedule (`23 5 * * 1,4`), manual dispatch | one `watchtower` issue (open/update/close) | 15 min |
 
 ## Permissions and secrets
 
@@ -25,6 +27,8 @@ a pinned runtime and a timeout; everything else in the repository is checked by
 | `quality.yml` | `contents: read`, `pull-requests: write` | none (`GITHUB_TOKEN` is built in for the PR comment) |
 | `codeql.yml` | `security-events: write`, `contents: read` | none |
 | `semgrep.yml` | `contents: read` | none (CLI runs without a registry token) |
+| `hygiene.yml` | `contents: read`, `pull-requests: read` | none |
+| `watchtower.yml` | `contents: read`, `issues: write`, `security-events: read`, `actions: read` | `GITHUB_TOKEN` (built in) |
 
 No workflow reads a model key, a database URL or a Polar token. Application
 secrets belong to the deployed service, never to CI.
@@ -59,6 +63,21 @@ tag pushes: the commit was already verified on `main`, and the tag belongs to
 `mermaid` to copy its runtime), runs `pnpm docs:build`, uploads `site/` and
 deploys it. A newer docs commit cancels the older run instead of deploying over
 it.
+
+**`hygiene.yml`** — light checks in separate jobs so one failure never hides
+another: `actionlint` (Docker image), OSV lockfile scan (`osv-scanner`),
+`knip` (advisory, run through `pnpm dlx` so no dependency enters the lockfile),
+`dependency-review-action` on pull requests (fails on high severity), a
+Node 22/24 compatibility matrix (`typecheck` + `check:links`) and a coverage
+floor (`lines/statements 80`, `functions 85`, `branches 70`, measured baseline
+around 88/85/89/75 with `--testTimeout=30000`). One run per ref at a time.
+
+**`watchtower.yml`** — Monday/Thursday bot (`scripts/watchtower.mjs`, plain Node
+fetch): wakes the live site and checks `/` and `/canvas`, checks public README
+links, runs `check-links`, inspects the last 15 `main` workflow runs and counts
+open Dependabot alerts. Problems go to a single `watchtower` issue (created or
+updated); a green run comments and closes it. `--dry-run` prints the report
+without touching issues.
 
 ## Dependency and action version policy
 
