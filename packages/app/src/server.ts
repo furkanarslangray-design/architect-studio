@@ -112,7 +112,7 @@ import { createOAuthServer, OAuthError, type GithubConfig } from "./oauth";
 import { createSessionService, parseCookies, tokensEqual, type SessionService } from "./sessions";
 import { createGuestService, type GuestService } from "./guest";
 
-export const APP_VERSION = "2.9.0";
+export const APP_VERSION = "2.10.0";
 
 type BuiltPackage = PackageResult & {
   state: ArchState;

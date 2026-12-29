@@ -585,7 +585,7 @@ sequenceDiagram
     participant A as Kodlama ajanı / tarayıcı
     participant M as pnpm mcp (tsx)
     A->>M: initialize
-    M-->>A: serverInfo (2.9.0), capabilities
+    M-->>A: serverInfo (2.10.0), capabilities
     A->>M: tools/list
     M-->>A: architect_generate, architect_preview,<br/>architect_validate, architect_reverse_engineer
     A->>M: tools/call architect_generate
@@ -915,9 +915,9 @@ README koddan güncellenir, tersi değil:
 
 | Yer | Değer | Kural |
 |---|---|---|
-| `package.json` → `version` | `2.9.0` | Tek kaynak |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.9.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
-| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.9.0` | MCP el sıkışmasında bildirilir |
+| `package.json` → `version` | `2.10.0` | Tek kaynak |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.10.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
+| `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.10.0` | MCP el sıkışmasında bildirilir |
 | Bu README başlığı, rozetler ve [Testler](#testler) tablosu | kodu izler | Bağımsız sürüm numarası yok |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Özel workspace paketleri; yayınlanmaz, sürüm numarası değildir |
 

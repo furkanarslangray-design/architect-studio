@@ -7,6 +7,51 @@ the release workflow publishes for that tag, so it must stay self-contained.
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-29
+
+Accessibility scanning, durable reverse jobs, stricter CSP and the white-label/showcase work.
+
+### Added
+
+- **Accessibility gate (`pnpm a11y`):** `scripts/a11y.mjs` visits `/giris`, `/workspace` and
+  `/canvas` with Playwright Chromium and axe-core (WCAG 2.1 A/AA + best practice), checks
+  keyboard focus, prints violations by page, severity and rule, and exits 1 on
+  critical/serious issues. Playwright and axe-core are devDependencies only; CI stays free of
+  browser jobs.
+- **Durable reverse queue wired:** in Postgres mode `POST /api/reverse/jobs` writes a
+  `reverse_jobs` row (`0011_jobs.sql`), a background worker claims it with lease, heartbeat
+  and retry/backoff, usage is recorded on completion/failure, and the job SSE stream reads
+  stored events with `?after=` / `Last-Event-ID` so a restart does not lose jobs or replay
+  seen events. Memory mode keeps the old in-process runner.
+- **White-label kit and showcase:** `brand/brand.json` + `scripts/brand.mjs` generate logo,
+  favicon, theme CSS and `packages/app/src/brand.ts`; `scripts/brand-leak.mjs` checks for
+  legacy names; `deploy/whitelabel/` has compose, env template and TR/EN install guides;
+  `examples/` ships runnable CLI/HTTP/MCP samples; `docs/showcase.md` is on the docs site;
+  `scripts/sbom.mjs` writes CycloneDX `sbom.cdx.json`; `server.json` drafts the MCP registry
+  entry (nothing published to npm).
+- **Hygiene and watchtower workflows:** actionlint, OSV, knip, PR dependency review,
+  Node 22/24 matrix and a coverage floor (`hygiene.yml`); a twice-weekly live check that keeps
+  one `watchtower` issue (`watchtower.yml`).
+
+### Changed
+
+- **CSP without inline styles:** 46 inline `style` attributes in `/giris`, `/workspace`,
+  `/hesap/*`, `/canvas` markup moved to utility classes (`layout-utilities.ts`); style tags
+  get the per-response nonce, so `style-src` is `'self'` + nonce only.
+- **Single-source canvas helpers:** `canvas-script.ts` embeds `canvas-tools.ts` function
+  sources instead of a hand copy.
+- **REA bridge split:** `packages/reverse/src/rea.ts` split into `rea-types.ts`,
+  `rea-findings.ts`, `rea-output.ts`; exports unchanged.
+- **Light theme contrast:** semantic text/border aliases follow the light theme; accessible
+  names include their visible text; the brand link uses its visible name.
+
+### Fixed
+
+- Docker smoke test now passes `LLM_ALLOWED_HOSTS`; actionlint loop counters; coverage job
+  runs unit coverage without forcing DB/S3 integration suites.
+- CodeQL regex findings, production `LLM_ALLOWED_HOSTS` requirement, login throttle bound,
+  shared `rate_limit_hits` table; see `docs/audit/2026-12-29-denetim.md`.
+
 ### Dependencies
 
 - `softprops/action-gh-release` 3.0.5 -> 3.0.6: release workflow only, no code.

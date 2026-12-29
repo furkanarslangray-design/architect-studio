@@ -1,7 +1,7 @@
 # Single-host white-label deployment. Fill deploy/whitelabel/.env first.
 services:
   app:
-    image: ${ARCHITECT_IMAGE:-ghcr.io/furkanarslangray-design/architect-studio:v2.9.0}
+    image: ${ARCHITECT_IMAGE:-ghcr.io/furkanarslangray-design/architect-studio:v2.10.0}
     restart: unless-stopped
     env_file: .env
     ports:

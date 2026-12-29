@@ -1,6 +1,6 @@
 {
   "name": "architect-studio-monorepo",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "mcpName": "io.github.furkanarslangray-design/archstudio",
   "packageManager": "pnpm@12.21.0",
   "private": true,
