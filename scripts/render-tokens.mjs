@@ -109,6 +109,16 @@ export function renderTokensCss(tokens) {
     lines.push("  --glass-highlight: rgba(11, 31, 26, 0.04);");
     lines.push("  --accent-soft: rgba(15, 118, 110, 0.12);");
     lines.push("  --accent-soft-strong: rgba(15, 118, 110, 0.2);");
+    // Semantic aliases used by the v3 layer and the canvas must follow the
+    // theme too; otherwise dark text lands on light cards (and the reverse).
+    if (light.fg) lines.push(`  --text-primary: ${light.fg};`);
+    if (light.muted) lines.push(`  --text-secondary: ${light.muted};`);
+    if (light.subtle) lines.push(`  --text-tertiary: ${light.subtle};`);
+    if (light.accent) lines.push(`  --focus-ring: ${light.accent};`);
+    if (light.card) lines.push(`  --surface-raised: ${light.card};`);
+    if (light.border) lines.push(`  --border-subtle: ${light.border};`);
+    if (light.borderStrong) lines.push(`  --border-strong: ${light.borderStrong};`);
+    lines.push("  --border-glass: rgba(15, 118, 110, 0.22);");
     lines.push("}");
   }
   return `${lines.join("\n")}\n`;

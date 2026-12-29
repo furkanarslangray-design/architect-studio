@@ -1,6 +1,8 @@
 // @vitest-environment node
+import { existsSync, readdirSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
+import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -52,8 +54,21 @@ async function loadChromium(): Promise<Chromium | undefined> {
   return undefined;
 }
 
+function findInstalledChromium(): string | undefined {
+  const cache = process.env.PLAYWRIGHT_BROWSERS_PATH || join(process.env.HOME ?? "", ".cache", "ms-playwright");
+  if (!existsSync(cache)) return undefined;
+  const dirs = readdirSync(cache).filter((name) => name.startsWith("chromium-")).sort().reverse();
+  for (const dir of dirs) {
+    for (const rel of ["chrome-linux64/chrome", "chrome-linux/chrome", "chrome-headless-shell-linux64/chrome-headless-shell"]) {
+      const candidate = join(cache, dir, rel);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return undefined;
+}
+
 function launchOptions(): Record<string, unknown> {
-  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH?.trim();
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH?.trim() || findInstalledChromium();
   return { headless: true, ...(executablePath ? { executablePath } : {}) };
 }
 

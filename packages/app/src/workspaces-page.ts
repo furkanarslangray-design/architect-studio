@@ -23,7 +23,7 @@ function renderLibrarySection(): string {
       <h3 class="card-title">${escapeLibraryHtml(card.name)}</h3>
       <p>${escapeLibraryHtml(card.summary)}</p>
       <div class="card-tags">${tags}</div>
-      <button class="btn btn-secondary btn-sm library-open ui-btn focus-ring" type="button" data-slug="${escapeLibraryHtml(card.slug)}" aria-label="${escapeLibraryHtml(card.name)} detayını aç" data-design="D26">Detayı aç</button>
+      <button class="btn btn-secondary btn-sm library-open ui-btn focus-ring" type="button" data-slug="${escapeLibraryHtml(card.slug)}" aria-label="${escapeLibraryHtml(card.name)} — Detayı aç" data-design="D26">Detayı aç</button>
     </article>`;
   }).join("\n    ");
   const tabs = LIBRARY_FILTERS.map(

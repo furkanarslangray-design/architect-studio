@@ -826,7 +826,7 @@ function sidebarNav(active: Active, locale: Locale): string {
 
 export function appHeader(active: Active, locale: Locale = "tr"): string {
   return `<header class="app-header">
-  <a class="brand focus-ring" href="/workspace" aria-label="${t(locale, "app.homeLabel")}">
+  <a class="brand focus-ring" href="/workspace">
     <span class="logo" aria-hidden="true">A</span>
     <span class="brand-text">architect-studio</span>
   </a>
@@ -836,7 +836,7 @@ export function appHeader(active: Active, locale: Locale = "tr"): string {
       <span class="badge" id="header-plan">plan</span>
       <span class="user-email" id="header-email"></span>
     </div>
-    <button class="icon-btn ui-btn focus-ring" id="command-open" type="button" aria-label="${locale === "tr" ? "Komut paleti" : "Command palette"}" title="${locale === "tr" ? "Komut paleti (Ctrl+K)" : "Command palette (Ctrl+K)"}"><span aria-hidden="true">⌘K</span></button>
+    <button class="icon-btn ui-btn focus-ring" id="command-open" type="button" aria-label="${locale === "tr" ? "Komut paleti (Ctrl+K) ⌘K" : "Command palette (Ctrl+K) ⌘K"}" title="${locale === "tr" ? "Komut paleti (Ctrl+K)" : "Command palette (Ctrl+K)"}"><span aria-hidden="true">⌘K</span></button>
     <button class="icon-btn ui-btn focus-ring" id="theme-toggle" type="button" aria-label="${locale === "tr" ? "Temayı değiştir" : "Toggle theme"}" aria-pressed="false" title="${locale === "tr" ? "Tema" : "Theme"}"><span aria-hidden="true">◐</span></button>
   </div>
 </header>`;

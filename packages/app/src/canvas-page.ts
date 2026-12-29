@@ -54,8 +54,8 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
     <a href="/hesap/ayarlar" class="focus-ring">${tr("nav.settings")}</a>
   </nav>
   <div class="top-actions">
-    <button class="btn ui-btn focus-ring" id="library-open" type="button" aria-label="Kütüphaneyi aç" title="Kütüphane" data-design="D31">Kütüphane</button>
-    <button class="btn btn-sm ui-btn focus-ring" id="command-open" type="button" aria-label="Komut paleti (Ctrl+K)" title="Komut paleti (Ctrl+K)" data-design="D32">⌘K</button>
+    <button class="btn ui-btn focus-ring" id="library-open" type="button" title="Kütüphaneyi aç" data-design="D31">Kütüphane</button>
+    <button class="btn btn-sm ui-btn focus-ring" id="command-open" type="button" aria-label="Komut paleti (Ctrl+K) ⌘K" title="Komut paleti (Ctrl+K)" data-design="D32">⌘K</button>
     <button class="btn btn-sm ui-btn focus-ring" id="theme-toggle" type="button" aria-label="Temayı değiştir" aria-pressed="false" title="Tema" data-design="D34">◐</button>
     <div class="usage-chip" id="usage-ring" hidden data-design="D35" title="Plan ve kota">
       <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="usage-track" cx="18" cy="18" r="14"></circle><circle class="usage-fill" id="usage-ring-fill" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"></circle></svg>
@@ -103,7 +103,7 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
       <button class="btn btn-sm ui-btn focus-ring" id="zoom-out" type="button" aria-label="${tr("canvas.zoomOut")}" title="${tr("canvas.zoomOut")}">−</button>
       <span class="zoom-label" id="zoom-level" aria-live="polite">100%</span>
       <button class="btn btn-sm ui-btn focus-ring" id="zoom-in" type="button" aria-label="${tr("canvas.zoomIn")}" title="${tr("canvas.zoomIn")}">+</button>
-      <button class="btn btn-sm ui-btn focus-ring" id="zoom-reset" type="button" aria-label="${tr("canvas.zoomReset")}" title="${tr("canvas.zoomReset")}">1:1</button>
+      <button class="btn btn-sm ui-btn focus-ring" id="zoom-reset" type="button" aria-label="${tr("canvas.zoomReset")} 1:1" title="${tr("canvas.zoomReset")}">1:1</button>
       <button class="btn btn-sm ui-btn focus-ring" id="auto-layout" type="button" aria-label="Otomatik yerleşim" title="Otomatik yerleşim" data-design="D37">⤢</button>
       <button class="btn btn-sm ui-btn focus-ring" id="export-png" type="button" aria-label="PNG olarak dışa aktar" title="PNG olarak dışa aktar">PNG</button>
       <span class="spacer" aria-hidden="true"></span>
@@ -118,7 +118,7 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
       <p class="empty" id="empty">${tr("canvas.empty")}</p>
       <div class="skeleton" id="loading"><span></span><span></span><span></span></div>
     </div>
-    <div class="minimap" id="minimap" role="button" tabindex="0" aria-label="Tuval mini haritası; tıkla ve o bölgeye git" data-design="D24 D33">
+    <div class="minimap" id="minimap" role="button" tabindex="0" aria-label="Mini harita — tıkla ve o bölgeye git" data-design="D24 D33">
       <span class="minimap-label" aria-hidden="true">Mini harita</span>
       <div id="minimap-nodes" aria-hidden="true"></div>
     </div>
