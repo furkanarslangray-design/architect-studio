@@ -77,6 +77,8 @@ interface Throttle {
   clear(key: string): void;
 }
 
+const MAX_THROTTLE_BUCKETS = 2000;
+
 function createThrottle(max: number, windowMs: number, now: () => number): Throttle {
   const buckets = new Map<string, { count: number; resetAt: number }>();
   const live = (key: string) => {
@@ -95,6 +97,18 @@ function createThrottle(max: number, windowMs: number, now: () => number): Throt
     fail(key) {
       const bucket = live(key);
       if (!bucket) {
+        // Bound the map: an attacker rotating addresses or emails must not grow
+        // it without limit. Drop expired buckets first, then the oldest one.
+        if (buckets.size >= MAX_THROTTLE_BUCKETS) {
+          const time = now();
+          for (const [bucketKey, entry] of buckets) {
+            if (entry.resetAt <= time) buckets.delete(bucketKey);
+          }
+          if (buckets.size >= MAX_THROTTLE_BUCKETS) {
+            const oldest = buckets.keys().next().value;
+            if (oldest !== undefined) buckets.delete(oldest);
+          }
+        }
         buckets.set(key, { count: 1, resetAt: now() + windowMs });
         return;
       }

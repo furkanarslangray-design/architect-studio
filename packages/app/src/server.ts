@@ -9,7 +9,7 @@ import {
   type TaskBuildOptions,
   type TestRunner,
 } from "@architect-studio/core";
-import { TOKENIZER_ID } from "@architect-studio/core";
+import { TOKENIZER_ID, trimTrailingSlashes } from "@architect-studio/core";
 import {
   DEFAULT_LOCALE,
   isLocale,
@@ -409,7 +409,7 @@ export function createServer(options: ServerOptions = {}) {
   const issuerUrl = options.auth?.issuerUrl?.trim() || (process.env.OAUTH_ISSUER_URL?.trim() ?? "");
   /** Public base URL for links in mail; never derived from the request Host header. */
   const welcomeOrigin = (): string =>
-    (issuerUrl || process.env.PUBLIC_ORIGIN?.trim() || PUBLIC_ORIGIN).replace(/\/+$/, "");
+    trimTrailingSlashes(issuerUrl || process.env.PUBLIC_ORIGIN?.trim() || PUBLIC_ORIGIN);
   // The auth store is also what creates a hosted tenant's `users` row, so a
   // Postgres project store needs it even when sign-in is disabled (local mode
   // still owns its own history).

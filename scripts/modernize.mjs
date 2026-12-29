@@ -144,8 +144,16 @@ const iconA11yRule = {
   apply(text) {
     const details = [];
     const out = text.replace(/<button\b([^>]*)>([\s\S]*?)<\/button>/g, (full, attrs, inner) => {
-      const plain = inner
-        .replace(/<[^>]*>/g, "")
+      // Strip tags until the text stops changing, then drop any stray angle
+      // brackets: one pass is not enough for nested input like `<scr<script>ipt>`.
+      let plain = inner;
+      for (;;) {
+        const next = plain.replace(/<[^>]*>/g, "");
+        if (next === plain) break;
+        plain = next;
+      }
+      plain = plain
+        .replace(/[<>]/g, "")
         .replace(/&[a-z#0-9]+;/gi, "")
         .trim();
       const hasGraphic = /<(?:svg|img|i|span)\b/i.test(inner);

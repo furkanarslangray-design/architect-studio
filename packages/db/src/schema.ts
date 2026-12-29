@@ -13,7 +13,7 @@
 
 import type { ArchState } from "@architect-studio/core";
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -247,6 +247,22 @@ export const creditLedger = pgTable(
   ],
 );
 
+/**
+ * Shared rate-limit counters (migration `0010_rate_limit.sql`): two app
+ * instances count one window instead of each keeping its own. Deliberately
+ * outside tenant isolation: the key is an address plus a token hash and no row
+ * names a user.
+ */
+export const rateLimitHits = pgTable(
+  "rate_limit_hits",
+  {
+    key: text("key").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    hits: integer("hits").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.key, table.windowStart] })],
+);
+
 export const schema = {
   users,
   apiKeys,
@@ -260,4 +276,5 @@ export const schema = {
   usageEvents,
   creditBalances,
   creditLedger,
+  rateLimitHits,
 };

@@ -29,6 +29,7 @@ describe("production error redaction", () => {
     GITHUB_CLIENT_ID: "test-client",
     GITHUB_CLIENT_SECRET: "test-secret",
     POLAR_ACCESS_TOKEN: "test-token",
+    LLM_ALLOWED_HOSTS: "api.openai.com",
   };
   const previousRequired = Object.fromEntries(Object.keys(required).map((key) => [key, process.env[key]]));
 

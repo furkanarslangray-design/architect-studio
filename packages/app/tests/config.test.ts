@@ -22,6 +22,7 @@ const COMPLETE_ENV: Record<string, string> = {
   S3_SECRET_ACCESS_KEY: "secret-key",
   POLAR_ACCESS_TOKEN: "polar-token",
   SESSION_SECRET: "session-secret",
+  LLM_ALLOWED_HOSTS: "api.openai.com,api.anthropic.com",
 };
 
 afterEach(() => {
@@ -64,6 +65,7 @@ describe("production configuration guard", () => {
       GITHUB_CLIENT_SECRET: COMPLETE_ENV.GITHUB_CLIENT_SECRET,
       POLAR_ACCESS_TOKEN: COMPLETE_ENV.POLAR_ACCESS_TOKEN,
       SESSION_SECRET: COMPLETE_ENV.SESSION_SECRET,
+      LLM_ALLOWED_HOSTS: COMPLETE_ENV.LLM_ALLOWED_HOSTS,
     };
     expect(allowsEphemeralState(ephemeralOnly)).toBe(true);
     expect(assertProductionConfig(ephemeralOnly)).toEqual([]);
@@ -124,6 +126,7 @@ describe("production configuration guard", () => {
       GITHUB_CLIENT_ID: COMPLETE_ENV.GITHUB_CLIENT_ID,
       GITHUB_CLIENT_SECRET: COMPLETE_ENV.GITHUB_CLIENT_SECRET,
       SESSION_SECRET: COMPLETE_ENV.SESSION_SECRET,
+      LLM_ALLOWED_HOSTS: COMPLETE_ENV.LLM_ALLOWED_HOSTS,
     });
     // No POLAR_* variable at all: the switch defaults to off, so the app starts.
     expect(() => createServer({ rateLimitPerMinute: 0 })).not.toThrow();
@@ -137,6 +140,7 @@ describe("production configuration guard", () => {
       GITHUB_CLIENT_ID: COMPLETE_ENV.GITHUB_CLIENT_ID,
       GITHUB_CLIENT_SECRET: COMPLETE_ENV.GITHUB_CLIENT_SECRET,
       SESSION_SECRET: COMPLETE_ENV.SESSION_SECRET,
+      LLM_ALLOWED_HOSTS: COMPLETE_ENV.LLM_ALLOWED_HOSTS,
     });
     expect(() => createServer({ rateLimitPerMinute: 0 })).toThrow(/POLAR_ACCESS_TOKEN/);
   });

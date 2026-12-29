@@ -812,7 +812,7 @@ kebab-case) and existing package names are rejected.
 | `REVERSE_TIMEOUT_MS` | `120000` | Job budget before `504 reverse_timeout`, also passed to `rea` |
 | `RATE_LIMIT_PER_MIN` | `120` | Per-IP write budget |
 | `RATE_LIMIT_EXPENSIVE_PER_MIN` | `20` | Tighter budget for chat, generate, preview, sandbox and reverse |
-| `LLM_ALLOWED_HOSTS` | unset (any public host) | Comma-separated host allowlist for the BYOK model `baseUrl` |
+| `LLM_ALLOWED_HOSTS` | **required in production**; unset elsewhere = any public host | Comma-separated host allowlist for the BYOK model `baseUrl` |
 | `LLM_ALLOW_PRIVATE_NETWORK` | unset | `1` allows a local model on loopback/private addresses (the only escape) |
 | `TRUST_PROXY` | unset | `1` trusts `X-Forwarded-For` behind a reverse proxy |
 | `TRUST_PROXY_HOPS` | `1` | Trusted proxy hops counted from the right of `X-Forwarded-For` |
@@ -907,19 +907,19 @@ flowchart LR
 ## Tests
 
 ```bash
-pnpm test        # nx run-many -t test — 860 tests in 126 files (848 passed, 12 skipped)
+pnpm test        # nx run-many -t test — 864 tests in 127 files (852 passed, 12 skipped)
 pnpm typecheck   # nx run-many -t typecheck — 13 projects
 pnpm build       # typecheck + test
 ```
 
-A full `pnpm exec vitest run` on 2026-12-27 reported 126 test files (123 passed, 3 skipped) and
-860 tests (848 passed, 12 skipped). The suites that drive Postgres and an S3-compatible store
+A full `pnpm exec vitest run` on 2026-12-29 reported 127 test files (124 passed, 3 skipped) and
+864 tests (852 passed, 12 skipped). The suites that drive Postgres and an S3-compatible store
 skip locally without `TEST_DATABASE_URL` / `TEST_S3_*`; CI runs them.
 
 | Package | Test files |
 |---|---|
 | app | 72 |
-| core | 15 |
+| core | 16 |
 | billing | 8 |
 | db | 8 |
 | packager | 5 |

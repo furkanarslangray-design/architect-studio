@@ -714,7 +714,7 @@ değil) ve var olan paket adı reddedilir.
 | `REVERSE_TIMEOUT_MS` | `120000` | İş bütçesi; aşımda `504 reverse_timeout`, `rea`'ya da geçer |
 | `RATE_LIMIT_PER_MIN` | `120` | IP başına yazma bütçesi |
 | `RATE_LIMIT_EXPENSIVE_PER_MIN` | `20` | Sohbet, üretim, önizleme, sandbox ve reverse için daha sıkı bütçe |
-| `LLM_ALLOWED_HOSTS` | yok (herkese açık hostlar) | BYOK model `baseUrl` için virgülle ayrılmış host izin listesi |
+| `LLM_ALLOWED_HOSTS` | **üretimde zorunlu**; diğer ortamlarda yoksa herkese açık hostlar | BYOK model `baseUrl` için virgülle ayrılmış host izin listesi |
 | `LLM_ALLOW_PRIVATE_NETWORK` | yok | `1` loopback/özel adreste yerel modele izin verir (tek kaçış) |
 | `TRUST_PROXY` | yok | Ters proxy arkasında `X-Forwarded-For`'a güvenir (`1`) |
 | `TRUST_PROXY_HOPS` | `1` | `X-Forwarded-For` içinde sağdan sayılan güvenilen proxy atlaması |
@@ -804,19 +804,19 @@ flowchart LR
 ## Testler
 
 ```bash
-pnpm test        # nx run-many -t test — 126 dosyada 860 test (848 geçti, 12 atlandı)
+pnpm test        # nx run-many -t test — 127 dosyada 864 test (852 geçti, 12 atlandı)
 pnpm typecheck   # nx run-many -t typecheck — 13 proje
 pnpm build       # typecheck + test
 ```
 
-2026-12-27 tarihli tam `pnpm exec vitest run` koşusu 126 test dosyası (123 geçti, 3 atlandı) ve
-860 test (848 geçti, 12 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
+2026-12-29 tarihli tam `pnpm exec vitest run` koşusu 127 test dosyası (124 geçti, 3 atlandı) ve
+864 test (852 geçti, 12 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
 `TEST_DATABASE_URL` / `TEST_S3_*` yokken yerelde atlanır; CI bunları koşar.
 
 | Paket | Test dosyası |
 |---|---|
 | app | 72 |
-| core | 15 |
+| core | 16 |
 | billing | 8 |
 | db | 8 |
 | packager | 5 |

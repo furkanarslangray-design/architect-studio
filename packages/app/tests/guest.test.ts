@@ -81,6 +81,9 @@ describe("hosted guest canvas", () => {
       ["GET", "/api/me", undefined],
       ["GET", `/api/projects/${projectId}/canvas`, undefined],
       ["PUT", `/api/projects/${projectId}/canvas`, JSON.stringify({ state: {}, version: null })],
+      ["POST", "/api/reverse", JSON.stringify({ path: "." })],
+      ["POST", "/api/reverse/jobs", JSON.stringify({ path: "." })],
+      ["GET", "/api/reverse/jobs", undefined],
     ] as const) {
       const response = await fetch(`${baseUrl}${path}`, { method, headers, ...(body ? { body } : {}) });
       await response.arrayBuffer();

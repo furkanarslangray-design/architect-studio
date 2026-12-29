@@ -168,7 +168,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `docs/getting-started/` | Kurulum, ilk üretim, ilk MCP bağlantısı, local–hosted farkı | Kurulum/dağıtım şekli |
 | `docs/guides/` | Uçtan uca kullanım rehberleri (fikir→paket, repo→state, sohbet, sandbox); projenin neyi çözdüğü `what-it-solves.md` | Kullanım akışı |
 | `docs/reference/` | Uçlar, OpenAPI 3.1 (`openapi.yaml`, `packages/app/src/api-docs.ts`'ten üretilir), MCP araçları, `ArchState`, ortam değişkenleri, kotalar, krediler (`credits.md`), loglama (`logging.md`), hata izleme (`observability.md`), mail, clone, SonarCloud (`sonarcloud.md`) | API/env/şema/kredi/log/gözlemlenebilirlik/kalite başvurusu |
-| `docs/audit/` | Denetim raporları (`2026-12-27-denetim.md`: 20 bulgu, puanlama) | Denetim bulgusu/kararı okunurken |
+| `docs/audit/` | Denetim raporları (`2026-12-27-denetim.md`: 20 bulgu, puanlama; `2026-12-29-denetim.md`: tam depo taraması) | Denetim bulgusu/kararı okunurken |
 | `docs/architecture.md` | Bileşen, istek ve kiracı veri yolu diyagramları | Mimari sorular |
 | `docs/operations/` | Dağıtım, migration, yedek, sağlık, test, CI/CD | Operasyon/CI işlerinde |
 | `docs/security/` | Tehdit modeli, gizlilik, sır yönetimi, release build | Güvenlik işlerinde |

@@ -32,6 +32,11 @@ export const PRODUCTION_REQUIRED_ENV = [
   // Session cookies are signed with their own secret; without one every restart
   // signs every browser out.
   "SESSION_SECRET",
+  // A production server must name the model hosts it is willing to call. Leaving
+  // the allowlist empty allows any public host and makes a DNS-rebinding or
+  // open-redirect mistake at the provider side reachable; local development can
+  // still leave it unset.
+  "LLM_ALLOWED_HOSTS",
 ] as const;
 
 /**
