@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.furkanarslangray-design/archstudio",
+  "title": "Architect Studio",
+  "description": "Architecture compiler: idea or repo to a verified agent package, with a canvas and API.",
+  "version": "2.9.0",
+  "repository": {
+    "url": "https://github.com/furkanarslangray-design/architect-studio",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://architect-studio.onrender.com/mcp"
+    }
+  ]
+}

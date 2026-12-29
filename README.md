@@ -1054,6 +1054,18 @@ the code, the README is wrong — fix the README in the same change.
 
 ## Deliberate limits
 
+- **Some hardening is still open on purpose for now.** The durable `reverse_jobs`
+  queue and worker exist (`0011_jobs.sql`, `packages/db/src/job-queue.ts`,
+  `packages/app/src/job-worker.ts`) but `POST /api/reverse/jobs` still runs through the
+  in-process runner, so a restart drops in-flight jobs. Pages still use inline styles and
+  `style-src 'unsafe-inline'`; Playwright/axe checks are local-only and not part of CI;
+  `canvas-tools` keeps a browser copy in `canvas-script.ts`. See
+  [`docs/plan/audit-deferred.md`](docs/plan/audit-deferred.md).
+- **White-label builds are source builds.** `brand/brand.json` plus `scripts/brand.mjs`
+  change the name, logo, favicon, colours and origin, but the customer rebuilds the image;
+  `LICENSE`/`NOTICE` stay Apache-2.0. The MCP registry entry stays a draft (`server.json`);
+  nothing is published to npm here.
+
 - **This is a hobby project for now, not a commercial SaaS.** No paid plans are sold: the
   Polar payment path is closed (`BILLING_ENABLED` stays false), checkout and webhook answer
   `503 billing_disabled`, and no subscription state leaves the process. The legal texts live

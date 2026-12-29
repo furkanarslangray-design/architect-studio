@@ -12,6 +12,7 @@ links, so the Markdown here stays the single source.
 
 | Folder | Read it when you want to… |
 |---|---|
+| [`showcase.md`](showcase.md) | see the live product, screenshots and three runnable examples |
 | [`getting-started/`](getting-started/README.md) | install the checkout, produce a first package, connect a first MCP client |
 | [`getting-started/local-vs-hosted.md`](getting-started/local-vs-hosted.md) | compare the free local/self-host shape with the hosted, paid one — identity, tenancy, storage, quotas and prices |
 | [`guides/`](guides/README.md) | what the project solves, then follow a task end to end: idea → package, repo → state, chat edits, sandbox verification |

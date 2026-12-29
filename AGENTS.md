@@ -54,7 +54,10 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `CHANGELOG.md` | Sürüm sürüm değişiklikler; en üst 2.9.0 | Sürüm ve release işinde |
 | `LICENSE` | Apache-2.0 lisansı | Lisans/atıf işinde |
 | `SECURITY.md`, `SUPPORT.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` | Güvenlik, destek, katkı ve davranış kuralları | Süreç veya politika sorusunda |
-| `examples/` | Örnek `ArchState`, corpus ve eval girdileri | State örneği veya eval işinde |
+| `examples/` | Örnek `ArchState`, corpus, eval girdileri ve çalışan CLI/HTTP/MCP örnekleri (`cli/run.sh`, `http-api/run.mjs`, `mcp/run.mjs`) | State örneği veya eval işinde |
+| `brand/` | Beyaz etiket marka kaynağı (`brand.json`, `schema.json`, `generated/`); `scripts/brand.mjs` üretir, `scripts/brand-leak.mjs` eski ad izini denetler | Marka/whitelabel işinde |
+| `deploy/whitelabel/` | Tek kurulumluk compose + `.env.example` + TR/EN kurulum adımları | Beyaz etiket kurulumunda |
+| `server.json` | MCP registry taslağı (`io.github.furkanarslangray-design/archstudio`, remote `/mcp`; npm yayını yok) | MCP yayın hazırlığında |
 | `design/figma-canvas-plugin/` | Figma eklentisi (`manifest.json`, `code.js`, `README.md`); 8 ekranı çizer | Tasarım/ekran çizimi işinde |
 ### `.github/workflows/`
 | Yol | Neyi denetler / yapar | Ne zaman bakılır |
@@ -85,6 +88,8 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `render-terminal-svg.mjs` | Gerçek CLI çıktısını terminal SVG'sine çevirir | README görseli üretirken |
 | `modernize.mjs` (`modernize.d.mts`) | Mekanik arayüz modernizasyonu: `--check` (yazmaz, eksik varsa 1) / `--write` / `--only=<kural>`; 6 kural (color-token, spacing-scale, component-markup, icon-a11y, focus-visible, reduced-motion), eşleme `design/tokens.json`'dan; idempotent; `packages/app/tests/modernize.test.ts` | Renk/boşluk/işaretleme modernizasyonu veya kural eklerken |
 | `render-tokens.mjs` (`render-tokens.d.mts`) | `design/tokens.json` → `packages/app/src/tokens.ts` tek kaynak üretimi (`--write` / `--check`); testi `modernize.test.ts` içinde | Token eklerken veya değiştirirken |
+| `sbom.mjs` | `pnpm-lock.yaml` → CycloneDX 1.5 `sbom.cdx.json` (`pnpm sbom`) | SBOM/tedarik zinciri işinde |
+| `brand-leak.mjs` | Marka sonrası eski ad ("Morluto", eski marka) kalıntısını `brand/generated`, `brand.ts`, `site/` içinde arar (LICENSE/NOTICE hariç) | Whitelabel doğrulaması |
 | `design.mjs` (`design.d.mts`) | Tasarım defteri CLI: `list`, `bind <sayfa> <D..>`, `check`, `apply <sayfa>` (şimdilik iskelet); `--dir=` ile dizin; `PAGE_FILES` sayfa→kaynak eşlemesi; `design.test.ts` | Deftere numara bağlarken/denetlerken |
 | `text.mjs` | Docs scriptleri için `escapeHtml`, `stripTags`, `headingSlug` | Docs renderer/başlık çapası |
 ### `packages/` (14 paket)

@@ -55,3 +55,17 @@ pnpm eval --record        # BYOK: call the model and rewrite the recordings
 Each case declares `id`, `idea` and expectations (`minNodes`, `minEntities`,
 `minDecisions`); a missing recording is a hard error, never a skipped case. The
 harness is described in [README → Eval harness](../README.md#eval-harness).
+
+## Runnable examples
+
+| Example | What it runs | Needs |
+|---|---|---|
+| [`cli/run.sh`](cli/run.sh) | CLI preview from `architecture.json` | nothing (offline, no key) |
+| [`http-api/run.mjs`](http-api/run.mjs) | `/api/health` + `POST /api/preview` | `pnpm dev` on `BASE_URL` |
+| [`mcp/run.mjs`](mcp/run.mjs) | MCP `initialize` + `tools/list` over stdio | nothing (offline) |
+
+```bash
+bash examples/cli/run.sh
+pnpm dev & node examples/http-api/run.mjs
+node examples/mcp/run.mjs
+```
