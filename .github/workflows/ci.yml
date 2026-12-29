@@ -183,6 +183,7 @@ jobs:
             -e POLAR_ACCESS_TOKEN=ci \
             architect-studio:ci
           for attempt in $(seq 1 30); do
+            echo "waiting for image health (attempt $attempt)"
             body=$(curl -s --max-time 2 http://127.0.0.1:3000/api/health || true)
             if echo "$body" | grep -q '"ok":true'; then
               echo "image answered: $body"
