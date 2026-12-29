@@ -127,7 +127,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `accounts.ts`, `auth-store.ts`, `sessions.ts`, `oauth.ts`, `api-keys.ts` | Kayıt/giriş, profil adı/e-postası, oturum listeleme/sonlandırma, store seçimi, imzalı oturum çerezi, OAuth 2.1, kişisel anahtarlar | Hesap/oturum/ayarlar |
 | `guest.ts` | Misafir oturumu: imzalı `architect_guest` çerezi (24 saat, hesap/tenant yetkisi yok); hosted `/canvas` girişsiz açılınca ve `POST /api/guest/session` ile verilir; `guest.test.ts` | Misafir/açık tuval işinde |
 | `web-search.ts` | Tavily/Brave anahtarlı arama, anahtarsız DuckDuckGo yedeği | Web araması değişince |
-| `jobs.ts` | Tersine mühendislik iş deposu ve SSE ilerleme akışı; `ReverseJob.userId` sahipliği (`create(userId)`, `list/get/subscribe(userId)`), kullanıcı başına `maxRunning` (3, aşımda 429 `reverse_busy`), prune çalışan işi silmez (bitmiş sınırı 50) | `/api/reverse/jobs` işlerinde |
+| `jobs.ts` | Bellek içi tersine mühendislik iş deposu ve SSE ilerleme akışı (Postgres modunda uç yerine `reverse_jobs` kuyruğu ve `streamQueueJobEvents` kullanılır); `ReverseJob.userId` sahipliği (`create(userId)`, `list/get/subscribe(userId)`), kullanıcı başına `maxRunning` (3, aşımda 429 `reverse_busy`), prune çalışan işi silmez (bitmiş sınırı 50) | `/api/reverse/jobs` işlerinde |
 | `reverse-queue.ts`, `reverse-guard.ts` | Sınırlı FIFO eşzamanlılık; `REVERSE_ROOTS` yol koruması | Tersine mühendislik sınırları |
 | `mcp-http.ts` | `/mcp` üzerinden durumsuz Streamable HTTP taşıması | MCP HTTP uç noktası |
 | `config.ts`, `listen-host.ts` | Üretim zorunlu env denetimi; `invalidRateLimitEnv`/`assertRateLimitEnv` (geçersiz `RATE_LIMIT_*` üretimde boot hatası); loopback/HOST politikası | Production/env güvenliği |
