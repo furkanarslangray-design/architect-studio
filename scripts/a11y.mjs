@@ -157,6 +157,18 @@ async function main() {
       process.exitCode = 1;
       return;
     }
+    // Seed one workspace so the /workspace scan also covers the card actions.
+    const seeded = await fetch(`${baseUrl}/api/workspaces`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "a11y check" }),
+    });
+    if (!seeded.ok) {
+      console.error(`a11y: could not seed a workspace (${seeded.status}).`);
+      server.cleanup();
+      process.exitCode = 1;
+      return;
+    }
   }
   const executablePath = findChromium();
   const browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });

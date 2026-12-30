@@ -112,6 +112,8 @@ export const TOKENS_CSS = `/* Generated from design/tokens.json by scripts/rende
   --color-success: #047857;
   --color-warning: #B45309;
   --color-danger: #B91C1C;
+  --color-danger-bg: #FEF2F2;
+  --color-danger-bg-hover: #FEE2E2;
   --color-ink: #FFFFFF;
   --color-grid: #DCEBE4;
   --surface-panel: rgba(255, 255, 255, 0.85);

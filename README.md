@@ -9,6 +9,7 @@
 [![CI status](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml)
 [![Docs site status](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/docs.yml/badge.svg?branch=main)](https://furkanarslangray-design.github.io/architect-studio/)
 [![Latest release](https://img.shields.io/github/v/release/furkanarslangray-design/architect-studio?sort=semver&display_name=tag)](https://github.com/furkanarslangray-design/architect-studio/releases)
+[![npm version](https://img.shields.io/npm/v/archstudio)](https://www.npmjs.com/package/archstudio)
 [![Last commit](https://img.shields.io/github/last-commit/furkanarslangray-design/architect-studio)](https://github.com/furkanarslangray-design/architect-studio/commits/main)
 [![Commit activity](https://img.shields.io/github/commit-activity/total/furkanarslangray-design/architect-studio)](https://github.com/furkanarslangray-design/architect-studio/graphs/commit-activity)
 [![Open issues](https://img.shields.io/github/issues/furkanarslangray-design/architect-studio)](https://github.com/furkanarslangray-design/architect-studio/issues)
@@ -61,6 +62,17 @@ Run it with no checkout, in one line:
 ```bash
 npx archstudio --idea "Postgres, Redis events, React storefront" --demo --extract out/package
 ```
+
+Or install the CLI once:
+
+```bash
+npm i -g archstudio
+archstudio --idea "Postgres, Redis events, React storefront" --demo --extract out/package
+```
+
+Published on npm: [`archstudio`](https://www.npmjs.com/package/archstudio) — the npm badge
+above and `npx archstudio --version` show the version from `package.json`; `npx archstudio`
+runs the latest release.
 
 `archstudio` is the package in `packages/cli`; `pnpm build:cli` builds the bundle it ships and
 `pnpm check:npx` runs the packed bin. From a clean checkout:

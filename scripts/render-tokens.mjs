@@ -98,6 +98,8 @@ export function renderTokensCss(tokens) {
         success: "--color-success",
         warning: "--color-warning",
         danger: "--color-danger",
+        dangerBg: "--color-danger-bg",
+        dangerBgHover: "--color-danger-bg-hover",
         ink: "--color-ink",
         grid: "--color-grid",
       };

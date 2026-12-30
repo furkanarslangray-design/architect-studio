@@ -5,6 +5,20 @@ Everything below runs offline; demo mode needs no API key.
 
 ## 1. Install
 
+### Run it from npm (no checkout)
+
+[![npm version](https://img.shields.io/npm/v/archstudio)](https://www.npmjs.com/package/archstudio)
+
+**{{version}} is published on npm** as [`archstudio`](https://www.npmjs.com/package/archstudio)
+(the version is filled from the root `package.json` at docs build time).
+
+```bash
+npx archstudio --idea "Postgres, Redis events, React storefront" --demo --extract out/package
+npm i -g archstudio   # optional: install the CLI once
+```
+
+### Work on the checkout
+
 Node **24.22.1** and pnpm **12.21.0** are pinned (`.nvmrc`, `devEngines.runtime`, `packageManager`).
 
 ```bash

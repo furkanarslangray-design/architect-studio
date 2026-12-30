@@ -9,6 +9,7 @@
 [![CI status](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/ci.yml)
 [![Docs site status](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/docs.yml/badge.svg?branch=main)](https://furkanarslangray-design.github.io/architect-studio/)
 [![Latest release](https://img.shields.io/github/v/release/furkanarslangray-design/architect-studio?sort=semver&display_name=tag)](https://github.com/furkanarslangray-design/architect-studio/releases)
+[![npm sürümü](https://img.shields.io/npm/v/archstudio?label=npm'de%20yay%C4%B1nda)](https://www.npmjs.com/package/archstudio)
 [![Last commit](https://img.shields.io/github/last-commit/furkanarslangray-design/architect-studio)](https://github.com/furkanarslangray-design/architect-studio/commits/main)
 [![Commit activity](https://img.shields.io/github/commit-activity/total/furkanarslangray-design/architect-studio)](https://github.com/furkanarslangray-design/architect-studio/graphs/commit-activity)
 [![Open issues](https://img.shields.io/github/issues/furkanarslangray-design/architect-studio)](https://github.com/furkanarslangray-design/architect-studio/issues)
@@ -62,6 +63,17 @@ Kopya almadan tek satırla çalıştır:
 ```bash
 npx archstudio --idea "Postgres, Redis events, React storefront" --demo --extract out/package
 ```
+
+CLI'yı bir kez global kurmak için:
+
+```bash
+npm i -g archstudio
+archstudio --idea "Postgres, Redis events, React storefront" --demo --extract out/package
+```
+
+npm'de yayında: [`archstudio`](https://www.npmjs.com/package/archstudio) — sürüm, üstteki
+npm rozetinde ve `npx archstudio --version` çıktısında `package.json` ile aynıdır;
+`npx archstudio` en son yayını çalıştırır.
 
 `archstudio`, `packages/cli` içindeki pakettir; `pnpm build:cli` yayınlanan paketi derler,
 `pnpm check:npx` gerçek `archstudio` komutunu çalıştırır. Temiz bir kopyada:

@@ -29,6 +29,8 @@ const REPO = "https://github.com/furkanarslangray-design/architect-studio";
 // The docs title comes from the same brand source as the app pages and mail.
 const brand = JSON.parse(readFileSync(join(ROOT, "brand", "brand.json"), "utf8"));
 const SITE_NAME = brand.docsTitle || `${brand.name} Docs`;
+// Package version comes from the root package.json, the single source of truth.
+const PACKAGE_VERSION = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
 
 const SECTIONS = [
   { dir: "", label: "Overview" },
@@ -182,7 +184,7 @@ const pages = new Map(); // docs-relative md path -> page
 const dirIndex = new Map(); // docs-relative dir -> page that indexes it
 
 for (const rel of sourceFiles) {
-  const markdown = readFileSync(join(DOCS, rel), "utf8");
+  const markdown = readFileSync(join(DOCS, rel), "utf8").replaceAll("{{version}}", PACKAGE_VERSION);
   const sectionDir = rel.includes("/") ? rel.split("/")[0] : "";
   const section = SECTIONS.find((entry) => entry.dir === sectionDir);
   const fallback = posix.basename(rel, ".md");

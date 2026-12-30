@@ -10,6 +10,24 @@ This tree is also published as a static site with a sidebar and search:
 `http://127.0.0.1:4173/`. The builder needs no extra dependency and rewrites
 links, so the Markdown here stays the single source.
 
+## Install from npm
+
+[![npm version](https://img.shields.io/npm/v/archstudio)](https://www.npmjs.com/package/archstudio)
+
+**{{version}} is published on npm** as [`archstudio`](https://www.npmjs.com/package/archstudio).
+The version in this note comes from the root `package.json` when the docs site is built.
+
+```bash
+npx archstudio --idea "Postgres, Redis events, React storefront" --demo --extract out/package
+```
+
+Or install the CLI once and run `archstudio` directly:
+
+```bash
+npm i -g archstudio
+archstudio --idea "Postgres, Redis events, React storefront" --demo --extract out/package
+```
+
 | Folder | Read it when you want to… |
 |---|---|
 | [`showcase.md`](showcase.md) | see the live product, screenshots and three runnable examples |
