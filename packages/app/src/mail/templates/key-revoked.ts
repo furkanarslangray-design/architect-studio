@@ -1,3 +1,4 @@
+import { BRAND } from "../../brand";
 import { defineTemplate } from "./define";
 
 export const keyRevoked = defineTemplate({
@@ -8,7 +9,7 @@ export const keyRevoked = defineTemplate({
       "Hi {{name}},\n\n" +
       "The API key {{keyName}} no longer works. Any client that used it will get a 401.\n" +
       "Create a new key in settings if you still need access.\n\n" +
-      "— Architect Studio",
+      `— ${BRAND.mailFromName}`,
   },
   tr: {
     subject: "Bir API anahtarı iptal edildi: {{keyName}}",
@@ -16,6 +17,6 @@ export const keyRevoked = defineTemplate({
       "Merhaba {{name}},\n\n" +
       "{{keyName}} API anahtarı artık çalışmıyor. Onu kullanan her istemci 401 alacak.\n" +
       "Hâlâ erişim gerekiyorsa ayarlardan yeni bir anahtar oluştur.\n\n" +
-      "— Architect Studio",
+      `— ${BRAND.mailFromName}`,
   },
 });

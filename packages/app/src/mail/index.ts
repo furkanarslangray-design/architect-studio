@@ -21,6 +21,7 @@ import { join } from "node:path";
 
 import pRetry from "p-retry";
 
+import { BRAND } from "../brand";
 import { logger } from "../logger";
 import { captureError } from "../observability";
 
@@ -278,7 +279,9 @@ export function createMailer(options: MailerOptions): MailSender {
 export function createMailerFromEnv(env: NodeJS.ProcessEnv = process.env, overrides: Partial<MailerOptions> = {}): MailSender {
   const apiUrl = env.MAIL_API_URL?.trim() || undefined;
   const apiKey = env.MAIL_API_KEY?.trim() || undefined;
-  const from = env.MAIL_FROM?.trim() || undefined;
+  const rawFrom = env.MAIL_FROM?.trim() || undefined;
+  // A bare address gets the brand's sender name; an explicit "Name <addr>" is kept.
+  const from = rawFrom && !rawFrom.includes("<") ? `${BRAND.mailFromName} <${rawFrom}>` : rawFrom;
   const requested = env.MAIL_MODE?.trim().toLowerCase();
   const mode: MailMode =
     requested === "live" ? "live" : requested === "capture" ? "capture" : apiUrl && apiKey && from ? "live" : "capture";

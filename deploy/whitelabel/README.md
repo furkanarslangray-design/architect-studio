@@ -3,13 +3,15 @@
 One-time setup for a single customer on one host. You need Docker, a domain and
 an S3-compatible bucket. Keep `LICENSE` and `NOTICE` from the repository root.
 
-1. **Brand.** Edit `brand/brand.json` (name, logo mark, colours, domain,
-   support e-mail). Run `node scripts/brand.mjs` and
-   `node scripts/brand-leak.mjs` to prove no old names remain. Rebuild/publish
-   your image from that commit; keep `legal.license` as `Apache-2.0`.
+1. **Brand.** Edit `brand/brand.json` (name, page title, logo mark, colours, domain,
+   support e-mail, e-mail sender name and docs title). Run `node scripts/brand.mjs`
+   and `node scripts/brand-leak.mjs` to prove no old names remain in pages, mail
+   templates, the docs builder or the built site. Rebuild/publish your image from
+   that commit and re-publish the docs site; keep `legal.license` as `Apache-2.0`.
 2. **Configure.** Copy `deploy/whitelabel/.env.example` to `.env`, set strong
    `POSTGRES_PASSWORD`/`SESSION_SECRET`, OAuth/GitHub keys, S3 settings,
-   `LLM_ALLOWED_HOSTS`, `PUBLIC_ORIGIN` and `MAIL_FROM` (brand name).
+   `LLM_ALLOWED_HOSTS`, `PUBLIC_ORIGIN` and `MAIL_FROM` (sender address; a bare address
+   gets the brand's `mailFromName` as display name, or write `Name <address>`).
 3. **Start.** `docker compose -f deploy/whitelabel/docker-compose.yml --env-file deploy/whitelabel/.env up -d`.
    The app runs `predeploy.mjs` (migrations as owner role), then serves on
    `127.0.0.1:3000`. Put a TLS reverse proxy in front and forward to that port;

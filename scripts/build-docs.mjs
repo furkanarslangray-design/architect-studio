@@ -26,7 +26,9 @@ const ROOT = process.cwd();
 const DOCS = join(ROOT, "docs");
 const OUT = join(ROOT, "site");
 const REPO = "https://github.com/furkanarslangray-design/architect-studio";
-const SITE_NAME = "Architect Studio Docs";
+// The docs title comes from the same brand source as the app pages and mail.
+const brand = JSON.parse(readFileSync(join(ROOT, "brand", "brand.json"), "utf8"));
+const SITE_NAME = brand.docsTitle || `${brand.name} Docs`;
 
 const SECTIONS = [
   { dir: "", label: "Overview" },
@@ -391,6 +393,10 @@ function rewriteHref(href, page) {
 
   // Images and other files under docs/assets are copied to site/assets.
   if (docsRel.startsWith("assets/")) return relUrl(page.out, docsRel);
+  // Published copies: screenshots and the OpenAPI document live at the same path in site/.
+  if (docsRel.startsWith("screenshots/") || docsRel === "reference/openapi.yaml") {
+    return relUrl(page.out, docsRel);
+  }
 
   const targetPage = pages.get(docsRel);
   if (!targetPage) return `${REPO}/blob/main/docs/${docsRel}${hash ? `#${hash}` : ""}`;

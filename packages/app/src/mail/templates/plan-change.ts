@@ -1,3 +1,4 @@
+import { BRAND } from "../../brand";
 import { defineTemplate } from "./define";
 
 export const planChange = defineTemplate({
@@ -8,7 +9,7 @@ export const planChange = defineTemplate({
       "Hi {{name}},\n\n" +
       "Your plan moved from {{fromPlan}} to {{toPlan}} on {{effectiveDate}}.\n" +
       "The new monthly allowance applies from that date.\n\n" +
-      "— Architect Studio",
+      `— ${BRAND.mailFromName}`,
   },
   tr: {
     subject: "Planın {{toPlan}} oldu",
@@ -16,6 +17,6 @@ export const planChange = defineTemplate({
       "Merhaba {{name}},\n\n" +
       "Planın {{effectiveDate}} tarihinde {{fromPlan}} planından {{toPlan}} planına geçti.\n" +
       "Yeni aylık hak o tarihten itibaren geçerli.\n\n" +
-      "— Architect Studio",
+      `— ${BRAND.mailFromName}`,
   },
 });

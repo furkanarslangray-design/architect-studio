@@ -1,8 +1,9 @@
 # White-label brand
 
 `brand/brand.json` is the single source for the white-label build: name, logo
-mark and colours, domain, support e-mail and legal attribution. The schema is
-[`brand.schema.json`](schema.json).
+mark and colours, domain, support e-mail and legal attribution, the page title
+(`pageTitle`), the e-mail sender name (`mailFromName`) and the docs site title
+(`docsTitle`). The schema is [`brand.schema.json`](schema.json).
 
 ```bash
 node scripts/brand.mjs            # validate + regenerate brand/generated and packages/app/src/brand.ts
@@ -12,7 +13,8 @@ node scripts/brand-leak.mjs       # fail if legacy names remain outside LICENSE/
 
 Generated files:
 
-- `packages/app/src/brand.ts` — runtime constants used by site assets (title, manifest, favicon, public origin) and docs.
+- `packages/app/src/brand.ts` — runtime constants used by site assets (title, manifest, favicon, public origin), page `<title>` tags (`pageTitle`), the API docs page, mail templates and the sender name (`mailFromName`); `scripts/build-docs.mjs` reads `docsTitle`.
+- `scripts/brand-leak.mjs` scans `brand/generated`, all of `packages/app/src`, `scripts/build-docs.mjs` and the built `site/` for legacy names when `brand.name` changes.
 - `brand/generated/logo.svg` and `brand/generated/favicon.svg` — from the mark and colours.
 - `brand/generated/brand.css` — colour custom properties.
 

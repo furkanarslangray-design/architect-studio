@@ -1,3 +1,4 @@
+import { BRAND } from "./brand";
 import { SITE_HEAD_TAGS } from "./site-assets";
 import { TOKENS_CSS } from "./tokens";
 import { THEME_BOOT_SCRIPT } from "./ui-shell";
@@ -166,7 +167,7 @@ export function buildOpenApiDocument(version: string): Record<string, unknown> {
   return {
     openapi: "3.1.0",
     info: {
-      title: "Architect Studio HTTP API",
+      title: `${BRAND.name} HTTP API`,
       version,
       description:
         "Endpoints served by packages/app/src/server.ts. Every route is listed in packages/app/src/api-docs.ts and matches the router; browser pages (/giris, /workspace, /canvas, /hesap/plan, /hesap/ayarlar) and the OAuth discovery routes are HTML/protocol surfaces documented in FRONTEND.md.",
@@ -231,7 +232,7 @@ ${rows}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-${SITE_HEAD_TAGS}<title>Architect Studio API docs ${escapeHtml(version)}</title>
+${SITE_HEAD_TAGS}<title>${escapeHtml(BRAND.name)} API docs ${escapeHtml(version)}</title>
 <style>
 ${TOKENS_CSS}
 html { color-scheme: dark; }
@@ -279,7 +280,7 @@ footer { margin-top: 28px; color: var(--text-tertiary); font-size: 13px; }
 </head>
 <body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D23 D29 D30">
 <main>
-<h1>Architect Studio HTTP API</h1>
+<h1>${escapeHtml(BRAND.name)} HTTP API</h1>
 <p>Version ${escapeHtml(version)} · ${API_ROUTES.length} operations · generated from the route table in <code>packages/app/src/api-docs.ts</code>.</p>
 <p>Error answers share one envelope: <code>{ error, code, requestId, details? }</code>. Every response also carries an <code>x-request-id</code> header.</p>
 <p>Machine-readable contract: <a href="https://github.com/furkanarslangray-design/architect-studio/blob/main/docs/reference/openapi.yaml">OpenAPI 3.1 YAML</a> · error codes and shared body fields: <a href="https://github.com/furkanarslangray-design/architect-studio/blob/main/README.md#http-api">README → HTTP API</a>.</p>

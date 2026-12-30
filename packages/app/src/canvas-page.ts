@@ -16,6 +16,7 @@
 
 import { messagesFor, type Locale } from "@architect-studio/core";
 
+import { BRAND } from "./brand";
 import { KIND_LABELS, LIBRARY_CARDS, LIBRARY_FILTERS, NODE_TARGETS, PATTERN_SEEDS } from "./library";
 import { CANVAS_CLIENT_SCRIPT } from "./canvas-script";
 import { CANVAS_CSS } from "./canvas-styles";
@@ -36,13 +37,13 @@ function renderPage(locale: Locale, guest = false): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle")}</title>
+${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle").replace(/^architect-studio/, BRAND.pageTitle)}</title>
 <style>${CANVAS_CSS}</style>
 </head>
 <body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D18 D19 D20 D21 D22 D23 D24 D27 D28 D29 D30 D31 D32 D33 D34 D35 D36 D37">
 <header class="topbar" data-design="D07">
-  <a class="logo focus-ring" href="/workspace" aria-label="${tr("app.homeLabel")}">A</a>
-  <span class="brand">architect-studio</span>
+  <a class="logo focus-ring" href="/workspace" aria-label="${tr("app.homeLabel")}">${BRAND.logo.mark}</a>
+  <span class="brand">${BRAND.name}</span>
   <span class="workspace-name" id="workspace-name">${tr("common.loading")}</span>
   <div class="tabs canvas-tabs" role="tablist" aria-label="Görünüm" data-design="D19">
     <button class="tab ui-btn focus-ring" id="tab-canvas" role="tab" type="button" aria-selected="true">Tuval</button>

@@ -1,3 +1,4 @@
+import { BRAND } from "../../brand";
 import { defineTemplate } from "./define";
 
 export const passwordReset = defineTemplate({
@@ -9,7 +10,7 @@ export const passwordReset = defineTemplate({
       "Use this link to set a new password: {{resetUrl}}\n" +
       "The link works for {{expiresInMinutes}} minutes and can be used once.\n" +
       "If you did not ask for this, ignore this message; the password stays as it is.\n\n" +
-      "— Architect Studio",
+      `— ${BRAND.mailFromName}`,
   },
   tr: {
     subject: "Parolanı sıfırla",
@@ -18,6 +19,6 @@ export const passwordReset = defineTemplate({
       "Yeni parola belirlemek için bu bağlantıyı kullan: {{resetUrl}}\n" +
       "Bağlantı {{expiresInMinutes}} dakika geçerli ve bir kez kullanılabilir.\n" +
       "Bunu sen istemediysen bu mesajı yok say; parola olduğu gibi kalır.\n\n" +
-      "— Architect Studio",
+      `— ${BRAND.mailFromName}`,
   },
 });

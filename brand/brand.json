@@ -1,6 +1,9 @@
 {
   "name": "Architect Studio",
   "shortName": "Architect",
+  "pageTitle": "Architect Studio",
+  "mailFromName": "Architect Studio",
+  "docsTitle": "Architect Studio Docs",
   "tagline": "Architecture compiler for coding agents",
   "domain": "architect-studio.onrender.com",
   "publicOrigin": "https://architect-studio.onrender.com",
