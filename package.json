@@ -13,6 +13,7 @@
     "coverage": "vitest run --coverage",
     "lint": "oxlint packages scripts",
     "a11y": "node scripts/a11y.mjs",
+    "live:e2e": "node scripts/live-e2e.mjs",
     "tokens:build": "node scripts/render-tokens.mjs --write",
     "test:watch": "vitest",
     "typecheck": "nx run-many -t typecheck",

@@ -178,3 +178,26 @@ sending traffic to it.
 - **Deploy order:** apply migrations with `predeploy` (`0010_rate_limit.sql` and
 `0011_jobs.sql` must exist) before the second instance starts; the app itself never runs
 migrations.
+
+## 9. Live E2E (scheduled)
+
+`.github/workflows/live-e2e.yml` runs daily at 06:00 UTC and on demand against
+`https://architect-studio.onrender.com`. It checks `/api/health` (200, `ok: true`,
+non-empty `version`), `/giris` (200 and the login form is visible) and `/api/docs`
+(200, HTML route table). When the repository secrets `LIVETESTEMAIL` and
+`LIVETESTPASSWORD` exist, it signs in with the test account and opens `/workspace`.
+The canvas smoke uses the anonymous guest canvas (`/canvas`), which stays in the
+browser, so the run creates no projects, workspaces or other records. Without the
+two secrets the run stays green and checks only the anonymous pages.
+
+- **Cold start:** the Render free plan sleeps. The health check polls for up to 90 s
+  and every step retries at most three times with a growing delay (10 s, then 25 s).
+  A step that still fails turns the run red.
+- **Run it by hand:** `gh workflow run live-e2e.yml`, then `gh run watch`.
+- **When it is red:** open Actions → Live E2E → the failed run. The log names the
+  first failing check; the `live-e2e-report` artifact holds `report.md`,
+  `report.json` and screenshots. A red `health` step means Render is down or the
+  deploy is broken; a red `login` step usually means the test account changed.
+- **Locally:** `pnpm exec playwright install chromium`, then
+  `LIVETESTEMAIL=... LIVETESTPASSWORD=... pnpm live:e2e`. `LIVE_URL` changes the
+  target (for example a local `http://127.0.0.1:3000`).
