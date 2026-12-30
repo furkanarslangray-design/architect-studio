@@ -749,6 +749,9 @@ değil) ve var olan paket adı reddedilir.
 |---|---|---|
 | `HOST` | `127.0.0.1` | Bağlanma adresi; ağa açık bağlanma + boş `REVERSE_ROOTS` uyarır ve reverse'i kapatır |
 | `PORT` | `3000` | HTTP portu |
+| `DATABASE_URL` | yok | Migration ve rol kurulumu için sahip Postgres bağlantısı; `APP_DATABASE_URL` ile Postgres modunu açar |
+| `APP_DATABASE_URL` | yok | Uygulama rolü (`architect_app`) bağlantısı; `DATABASE_URL` varsa zorunlu; projeler, oturumlar, rate limit, faturalama ve reverse işlerini instance'lar arasında paylaşır |
+| `SESSION_SECRET` | süreç başına rastgele | Oturum ve misafir çerezini imzalar; her instance'a aynı değeri verin |
 | `ARCHITECT_DB` | yok (bellek) / `pnpm dev`·`pnpm start` için `.architect/architect.db` | Projeler ve revizyonlar için SQLite dosyası |
 | `ARCHITECT_CACHE_DIR` | `.architect/cache` | Reverse önbellek dizini |
 | `REVERSE_CACHE` | açık | `0` reverse önbelleğini kapatır |
@@ -770,6 +773,28 @@ değil) ve var olan paket adı reddedilir.
 | `UPDATE_CORPUS` | yok | `1` paketleyici altın anlık görüntüsünü testte tazeler |
 | `SENTRY_DSN` | yok | İsteğe bağlı Sentry envelope uç noktası; yoksa ağ isteği yapılmaz |
 | `SENTRY_SAMPLE_RATE` | `1` | 0–1 arası hata olayı örnekleme oranı; geçersiz değer 1 sayılır |
+
+### Birden fazla instance ve `WEB_CONCURRENCY`
+
+Sunucu `WEB_CONCURRENCY` değerini okumaz ve worker süreci çatallamaz: bir Node süreci bir
+instance'dır. İki Render instance'ı (veya kümeli bir çalıştırıcıda `WEB_CONCURRENCY>1`)
+durumu ancak her instance aynı Postgres'i kullanırsa paylaşır:
+
+- **Paylaşılan durum için gerekli:** `DATABASE_URL` + `APP_DATABASE_URL` (projeler,
+kullanıcılar, oturumlar, API anahtarları, OAuth token'ları, faturalama,
+`rate_limit_hits` dakika sayaçları ve `reverse_jobs` kuyruğu), aynı `SESSION_SECRET`
+(çerez ve CSRF doğrulaması), aynı `S3_*` kovası (hosted indirmeler) ve aynı OAuth/mail
+değişkenleri.
+- **Paylaşımlı Postgres modu:** rate limit'ler `rate_limit_hits` tablosunda sabit dakika
+penceresiyle sayılır; biten pencereler ve süresi dolan oturumlar 5 dakikada bir
+temizlenir. Reverse worker'ları satırları `FOR UPDATE SKIP LOCKED` ile alır, lease'i
+kalp atışıyla yeniler ve çökme sonrası süresi dolan lease'i geri alır.
+`REVERSE_CONCURRENCY` instance başınadır; kullanıcı başına etkin iş sınırı (3) paylaşılan
+kuyruktan okunur.
+- **SQLite (`ARCHITECT_DB`) veya bellek modu:** yalnız tek instance. Rate limit, oturumlar
+ve reverse işleri süreçte kalır; `WEB_CONCURRENCY>1` ya da ikinci instance her sürece ayrı
+limit verir ve kuyruktaki işleri kaybeder. `WEB_CONCURRENCY=1` (varsayılan) ve tek
+instance kullanın. Ayrıntı: [`docs/operations/runbook.md`](docs/operations/runbook.md).
 
 ### `/api/reverse` güvenlik sınırları
 
@@ -850,21 +875,21 @@ flowchart LR
 ## Testler
 
 ```bash
-pnpm test        # nx run-many -t test — 131 dosyada 880 test (871 geçti, 9 atlandı)
+pnpm test        # nx run-many -t test — 133 dosyada 892 test (883 geçti, 9 atlandı)
 pnpm typecheck   # nx run-many -t typecheck — 13 proje
 pnpm build       # typecheck + test
 ```
 
-2026-12-30 tarihli tam `pnpm exec vitest run` koşusu 131 test dosyası (128 geçti, 3 atlandı) ve
-880 test (871 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
+2026-12-30 tarihli tam `pnpm exec vitest run` koşusu 133 test dosyası (130 geçti, 3 atlandı) ve
+892 test (883 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
 `TEST_DATABASE_URL` / `TEST_S3_*` yokken yerelde atlanır; CI bunları koşar.
 
 | Paket | Test dosyası |
 |---|---|
-| app | 75 |
+| app | 76 |
 | core | 16 |
 | billing | 8 |
-| db | 9 |
+| db | 10 |
 | packager | 5 |
 | reverse | 6 |
 | mcp | 5 |
@@ -989,13 +1014,14 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
 
 ## Bilinçli sınırlar
 
-- **Bazı refaktörler ve bir bağımlılık yükseltmesi bilerek açık.** `server.ts` tüm uç
-  gruplarını tek `createServer` kapanışında tutar (reverse HTTP/SSE yardımcıları zaten
-  `reverse-jobs-http.ts` içinde); `packages/cloud/src/index.ts` içindeki AWS SDK /
-  `@smithy/*` tip uyuşmazlığı gruplu Dependabot yükseltmesini (#51) engelliyor.
-  Playwright/axe kontrolleri (`pnpm a11y`) yalnız yerelde, CI'da değil. Kalıcı
-  `reverse_jobs` kuyruğu Postgres modunda bağlı; bellek modu süreç içi koşucuyu kullanır.
-  Ayrıntı: [`docs/plan/audit-deferred.md`](docs/plan/audit-deferred.md).
+- **Bir bağımlılık yükseltmesi bilerek açık.** `server.ts` artık yalnız çalışma zamanını
+  ve hata zarfını bağlar; uç grupları `packages/app/src/routes/*` (auth, billing, account,
+  mcp, docs, static, canvas, reverse, generate) ve `request-build.ts` içindedir.
+  `packages/cloud/src/index.ts` içindeki AWS SDK / `@smithy/*` tip uyuşmazlığı gruplu
+  Dependabot yükseltmesini (#51) engelliyor. Playwright/axe kontrolleri (`pnpm a11y`)
+  yalnız yerelde, CI'da değil. Kalıcı `reverse_jobs` kuyruğu Postgres modunda bağlı;
+  bellek modu süreç içi koşucuyu ve tek instance'ı kullanır. Ayrıntı:
+  [`docs/plan/audit-deferred.md`](docs/plan/audit-deferred.md).
 - **Beyaz etiket kaynaktan derlenir.** `brand/brand.json` ve `scripts/brand.mjs` ad, sayfa
   başlığı, logo, favicon, renk, köken, e-posta gönderici adı ve doküman başlığını değiştirir;
   müşteri imajı yeniden derler ve doküman sitesini yeniden yayınlar; `LICENSE`/`NOTICE`

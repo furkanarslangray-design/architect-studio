@@ -65,6 +65,16 @@ export function createPostgresStore(options: PostgresStoreOptions): TenantedStor
 
   const maxRevisions = Math.max(1, options.maxRevisions ?? DEFAULT_MAX_REVISIONS);
 
+  const pruneRateLimitHits = async (olderThanMs: number = 10 * 60_000): Promise<number> => {
+    const windowAgeMs = Math.max(0, Math.floor(olderThanMs));
+    const rows = (await tenants.db.execute(sql`
+      delete from rate_limit_hits
+       where window_start < now() - (${windowAgeMs}::int * interval '1 millisecond')
+      returning key
+    `)) as unknown as Array<{ key: string }>;
+    return rows.length;
+  };
+
   function toProject(row: {
     id: string;
     name: string;
@@ -420,18 +430,17 @@ export function createPostgresStore(options: PostgresStoreOptions): TenantedStor
       `)) as unknown as Array<{ hits: number | string; reset_epoch: number | string }>;
       const row = rows[0];
       if (!row) return { allowed: true, retryAfterMs: 0 };
-      // One request in two hundred sweeps finished windows; the table stays
-      // small without a cron job.
+      // One request in two hundred sweeps finished windows; the server also
+      // calls `pruneRateLimitHits` on a timer so idle windows cannot pile up.
       if (Number(row.hits) % 200 === 0) {
-        void tenants.db
-          .execute(sql`delete from rate_limit_hits where window_start < now() - interval '10 minutes'`)
-          .catch(() => undefined);
+        void pruneRateLimitHits().catch(() => undefined);
       }
       return {
         allowed: Number(row.hits) <= limit,
         retryAfterMs: Math.max(0, Number(row.reset_epoch) * 1000 - Date.now()),
       };
     },
+    pruneRateLimitHits,
     ready: () => tenants.ready(),
     close: () => tenants.close(),
   };

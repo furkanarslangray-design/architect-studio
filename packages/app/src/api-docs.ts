@@ -170,7 +170,7 @@ export function buildOpenApiDocument(version: string): Record<string, unknown> {
       title: `${BRAND.name} HTTP API`,
       version,
       description:
-        "Endpoints served by packages/app/src/server.ts. Every route is listed in packages/app/src/api-docs.ts and matches the router; browser pages (/giris, /workspace, /canvas, /hesap/plan, /hesap/ayarlar) and the OAuth discovery routes are HTML/protocol surfaces documented in FRONTEND.md.",
+        "Endpoints served by packages/app/src/server.ts and packages/app/src/routes/*. Every route is listed in packages/app/src/api-docs.ts and matches the router; browser pages (/giris, /workspace, /canvas, /hesap/plan, /hesap/ayarlar) and the OAuth discovery routes are HTML/protocol surfaces documented in FRONTEND.md.",
     },
     servers: [{ url: "http://127.0.0.1:3000", description: "Local default" }],
     paths,

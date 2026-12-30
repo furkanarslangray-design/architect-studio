@@ -172,7 +172,7 @@ set is enforced at boot — see
 | `REPRODUCIBLE` | unset | `1` zeros the duration metric |
 | `UPDATE_CORPUS` | unset | `1` refreshes the packager golden snapshot |
 | `DATABASE_URL` | unset | Owner connection: migrations and role setup |
-| `APP_DATABASE_URL` | unset | App role (`architect_app`); required when `DATABASE_URL` is set |
+| `APP_DATABASE_URL` | unset | App role (`architect_app`); required when `DATABASE_URL` is set; shares projects, sessions, rate-limit counters and reverse jobs between instances |
 | `TEST_DATABASE_URL` | unset | Gates the real-Postgres tests |
 | `OAUTH_ISSUER_URL` | unset | Public origin; enables OAuth |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | unset | GitHub OAuth app |
@@ -185,7 +185,7 @@ set is enforced at boot — see
 | `POLAR_PRODUCT_PRO`, `POLAR_PRODUCT_TEAM` | unset | Product → plan mapping |
 | `POLAR_CHECKOUT_URL` | unset | Upgrade link in `402` responses |
 | `ARCHITECT_QUOTA_<PLAN>_<ACTION>` | built-in table | Overrides a monthly quota |
-| `SESSION_SECRET` | per-process random | Signs the session cookie; required in production |
+| `SESSION_SECRET` | per-process random | Signs session and guest cookies; required in production and the same value on every instance |
 | `LOG_LEVEL` | `silent` in test, `debug` in development, `info` otherwise | Pino log level |
 | `SENTRY_DSN` | unset | Optional Sentry envelope endpoint for error capture; unset = no network |
 | `SENTRY_SAMPLE_RATE` | `1` | Error event sample rate from 0 to 1; `0` sends nothing, invalid values fall back to 1 |

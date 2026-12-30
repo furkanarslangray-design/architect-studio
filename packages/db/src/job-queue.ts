@@ -63,6 +63,8 @@ export interface JobQueue {
   complete(id: string, workerId: string, state: "done", event: Record<string, unknown>): Promise<ReverseJobRow | undefined>;
   fail(id: string, workerId: string, error: string, backoffMs: number): Promise<ReverseJobRow | undefined>;
   list(userId: string, limit?: number): Promise<ReverseJobSummaryRow[]>;
+  /** Exact queued/running count for one user, shared by all instances. */
+  countActive(userId: string): Promise<number>;
   get(userId: string, id: string): Promise<ReverseJobRow | undefined>;
 }
 
@@ -219,6 +221,14 @@ export function createJobQueue(exec: QueryExecutor): JobQueue {
         ...(raw.state === "done" || raw.state === "error" ? { finishedAt: iso(raw.updated_at) } : {}),
         events: Array.isArray(raw.events) ? raw.events.length : 0,
       }));
+    },
+
+    async countActive(userId) {
+      const rows = await exec(
+        `select count(*)::int as active from reverse_jobs where user_id = $1 and state in ('queued', 'running')`,
+        [userId],
+      );
+      return Number(rows[0]?.active ?? 0);
     },
 
     async get(userId, id) {

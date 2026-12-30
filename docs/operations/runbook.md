@@ -80,9 +80,12 @@ payload.
 
 - **Postgres mode:** `POST /api/reverse/jobs` enqueues into `reverse_jobs` and the
   in-server worker (`packages/app/src/job-worker.ts`, started automatically with the
-  Postgres store) claims, runs, streams events and marks `done`/`error`. A restart keeps
-  queued/running jobs; an expired lease is reclaimed by the next poll. SSE reconnects
-  resume with `?after=<seq>` or `Last-Event-ID`.
+  Postgres store) claims, runs, streams events and marks `done`/`error`. Two instances
+  each run a worker over the same table: `FOR UPDATE SKIP LOCKED` guarantees a row goes
+  to one worker, lease heartbeat keeps it alive, and an expired lease is reclaimed by the
+  next poll after a crash. A restart keeps queued/running jobs; SSE reconnects resume
+  with `?after=<seq>` or `Last-Event-ID`. The per-user active cap (3) is counted from
+  the table; `REVERSE_CONCURRENCY` is per instance.
 - **Memory mode (local/tests):** the same endpoint uses the in-process runner; jobs are
   lost on restart by design.
 
@@ -102,7 +105,7 @@ is not answering `429 reverse_busy` (running-job limit per user is 3).
 
 | Store | What it holds | Back up with |
 |---|---|---|
-| Postgres (`DATABASE_URL`) | users, plans, keys, OAuth tokens, projects, revisions, usage, webhook ledger, `reverse_jobs` | nightly `pg_dump`; restore with `pg_restore` |
+| Postgres (`DATABASE_URL`) | users, plans, keys, OAuth tokens, sessions, projects, revisions, usage, webhook ledger, `rate_limit_hits`, `reverse_jobs` | nightly `pg_dump`; restore with `pg_restore` |
 | SQLite (`ARCHITECT_DB`) | projects, revisions, package records | stop the server and copy `.db` plus `-wal`/`-shm`, or use SQLite online backup |
 | Object storage (`S3_BUCKET`) | generated ZIPs under `packages/{userId}/{sha256}.zip` | bucket versioning or `aws s3 sync` |
 
@@ -144,3 +147,34 @@ node scripts/a11y.mjs --port=3418          # different port for the built-in ser
 - **OAuth `insufficient_scope`:** the token lacks `architect:write`; request a new grant.
 - **Another account's reverse job:** 404 is expected (jobs are owner-scoped).
 - **CSRF 403 on browser writes:** the page must send `X-CSRF-Token` from `GET /api/me`.
+
+## 8. Two instances and `WEB_CONCURRENCY`
+
+The app does not read `WEB_CONCURRENCY` and does not fork worker processes. One Node
+process is one instance; `WEB_CONCURRENCY>1` in a clustered runner or a second Render
+instance starts separate servers. Share state by pointing every instance at the same
+Postgres and secrets:
+
+| Shared state | Required env / setting | Without it |
+| --- | --- | --- |
+| Projects, revisions, users, sessions, API keys, OAuth tokens, billing | `DATABASE_URL` (owner, migrations) + `APP_DATABASE_URL` (app role) on every instance | Each process keeps its own memory/SQLite state; sign-ins and projects are not shared |
+| Rate-limit minute counters | Same `APP_DATABASE_URL` (`rate_limit_hits` table, migration `0010_rate_limit.sql`) | Each process keeps its own window and doubles the allowance |
+| Sessions and CSRF cookies | Same `SESSION_SECRET` on every instance | A cookie from instance A is rejected on instance B |
+| Reverse job queue and worker | Same `APP_DATABASE_URL` (`reverse_jobs`, migration `0011_jobs.sql`) and a path under `REVERSE_ROOTS` present on every instance | Workers are per process; jobs are lost or claimed by only one instance |
+| Hosted downloads | Same `S3_BUCKET` / `S3_*` credentials | A download link from one instance points at an object another cannot find |
+| OAuth and mail | Same `OAUTH_ISSUER_URL`, `PUBLIC_ORIGIN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, mail variables | Redirects or links differ per instance |
+
+- **Postgres mode:** `rate_limit_hits` uses a fixed 60-second window and an atomic upsert
+(`insert ... on conflict do update`), so concurrent requests across instances count
+once. Every 5 minutes the server also runs `pruneRateLimitHits()` (windows older than
+10 minutes) and `pruneSessions()`; an active key never waits for the next sweep to
+expire. Postgres mode is the only supported way to run more than one instance.
+- **SQLite (`ARCHITECT_DB`) or memory mode:** single instance only. Keep
+`WEB_CONCURRENCY=1` (the default) and one instance; rate limits, sessions and reverse
+jobs are per process. A second instance would not share them.
+- **Health check after scaling:** `GET /api/projects` returns `mode: "postgres"` on every
+instance. If any instance says `sqlite`, fix `DATABASE_URL`/`APP_DATABASE_URL` before
+sending traffic to it.
+- **Deploy order:** apply migrations with `predeploy` (`0010_rate_limit.sql` and
+`0011_jobs.sql` must exist) before the second instance starts; the app itself never runs
+migrations.

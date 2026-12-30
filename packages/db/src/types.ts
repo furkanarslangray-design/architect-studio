@@ -130,6 +130,8 @@ export interface TenantedStore {
    * cannot each spend the whole limit. Fixed one-minute window.
    */
   rateLimit(key: string, limit: number, windowMs: number): Promise<RateLimitDecision>;
+  /** Removes finished rate-limit windows; called periodically and on demand. */
+  pruneRateLimitHits(olderThanMs?: number): Promise<number>;
   /** Fails fast with the driver's message when the database is unreachable. */
   ready(): Promise<void>;
   close(): Promise<void>;

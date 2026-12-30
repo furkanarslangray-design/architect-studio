@@ -81,6 +81,14 @@ describe("reverse job queue SQL surface", () => {
     expect(calls[0]!.params).toEqual(["job-1", "w1", "boom", 2000]);
   });
 
+  it("counts only queued/running rows for one user without a list cap", async () => {
+    const { calls, exec } = recorder([{ active: 2 }]);
+    const queue = createJobQueue(exec);
+    expect(await queue.countActive("user-1")).toBe(2);
+    expect(calls[0]!.query).toContain("state in ('queued', 'running')");
+    expect(calls[0]!.params).toEqual(["user-1"]);
+  });
+
   it("lists only the caller's jobs with an event count", async () => {
     const { calls, exec } = recorder([
       { ...baseRow, events: [{ seq: 1 }, { seq: 2 }], updated_at: new Date("2026-12-29T00:01:00Z") },

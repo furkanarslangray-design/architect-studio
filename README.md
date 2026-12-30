@@ -821,6 +821,9 @@ kebab-case) and existing package names are rejected.
 |---|---|---|
 | `HOST` | `127.0.0.1` | Bind address; a network bind with empty `REVERSE_ROOTS` warns and disables reverse |
 | `PORT` | `3000` | HTTP port |
+| `DATABASE_URL` | unset | Owner Postgres connection for migrations and role setup; enables Postgres mode with `APP_DATABASE_URL` |
+| `APP_DATABASE_URL` | unset | App role (`architect_app`) connection; required when `DATABASE_URL` is set; shares projects, sessions, rate limits, billing and reverse jobs across instances |
+| `SESSION_SECRET` | per-process random | Signs session and guest cookies; give every instance the same value |
 | `ARCHITECT_DB` | unset (memory) / `.architect/architect.db` for `pnpm dev` / `pnpm start` | SQLite file for projects and revisions |
 | `ARCHITECT_CACHE_DIR` | `.architect/cache` | Reverse cache directory |
 | `REVERSE_CACHE` | enabled | `0` disables the reverse cache |
@@ -842,6 +845,26 @@ kebab-case) and existing package names are rejected.
 | `UPDATE_CORPUS` | unset | `1` refreshes the packager golden snapshot in tests |
 | `SENTRY_DSN` | unset | Optional Sentry envelope endpoint for error capture; unset = no network |
 | `SENTRY_SAMPLE_RATE` | `1` | Error event sample rate from 0 to 1; invalid values fall back to 1 |
+
+### Multiple instances and `WEB_CONCURRENCY`
+
+The server does not read `WEB_CONCURRENCY` and does not fork worker processes: one Node
+process is one instance. Two Render instances (or `WEB_CONCURRENCY>1` in front of a
+clustered runner) share state only when every instance uses the same Postgres:
+
+- **Required for shared state:** `DATABASE_URL` + `APP_DATABASE_URL` (projects, users,
+sessions, API keys, OAuth tokens, billing, the `rate_limit_hits` minute counters and the
+`reverse_jobs` queue), the same `SESSION_SECRET` (cookie and CSRF validation), the same
+`S3_*` bucket (hosted downloads) and the same OAuth/mail variables.
+- **Shared Postgres mode:** rate limits are counted in `rate_limit_hits` with a fixed
+minute window; finished windows and expired sessions are pruned every 5 minutes. Reverse
+workers claim rows with `FOR UPDATE SKIP LOCKED`, renew a lease with a heartbeat and
+reclaim expired leases after a crash. `REVERSE_CONCURRENCY` is per instance; the per-user
+active-job cap (3) is read from the shared queue.
+- **SQLite (`ARCHITECT_DB`) or memory mode:** single instance only. Rate limits, sessions
+and reverse jobs stay in the process; `WEB_CONCURRENCY>1` or a second instance would give
+each process its own limits and lose queued jobs. Keep `WEB_CONCURRENCY=1` (the default)
+and one instance. See [`docs/operations/runbook.md`](docs/operations/runbook.md).
 
 ### `/api/reverse` security boundaries
 
@@ -927,21 +950,21 @@ flowchart LR
 ## Tests
 
 ```bash
-pnpm test        # nx run-many -t test — 880 tests in 131 files (871 passed, 9 skipped)
+pnpm test        # nx run-many -t test — 892 tests in 133 files (883 passed, 9 skipped)
 pnpm typecheck   # nx run-many -t typecheck — 13 projects
 pnpm build       # typecheck + test
 ```
 
-A full `pnpm exec vitest run` on 2026-12-30 reported 131 test files (128 passed, 3 skipped) and
-880 tests (871 passed, 9 skipped). The suites that drive Postgres and an S3-compatible store
+A full `pnpm exec vitest run` on 2026-12-30 reported 133 test files (130 passed, 3 skipped) and
+892 tests (883 passed, 9 skipped). The suites that drive Postgres and an S3-compatible store
 skip locally without `TEST_DATABASE_URL` / `TEST_S3_*`; CI runs them.
 
 | Package | Test files |
 |---|---|
-| app | 75 |
+| app | 76 |
 | core | 16 |
 | billing | 8 |
-| db | 9 |
+| db | 10 |
 | packager | 5 |
 | reverse | 6 |
 | mcp | 5 |
@@ -1071,13 +1094,13 @@ the code, the README is wrong — fix the README in the same change.
 
 ## Deliberate limits
 
-- **Some refactors and one dependency bump are still open on purpose.** `server.ts` keeps
-  all endpoint groups in one `createServer` closure (the reverse HTTP/SSE helpers already
-  live in `reverse-jobs-http.ts`); the AWS SDK / `@smithy/*` type mismatch in
-  `packages/cloud/src/index.ts` blocks the grouped Dependabot bump (#51). Playwright/axe
-  checks (`pnpm a11y`) are local-only and not part of CI. The durable `reverse_jobs` queue
-  is wired in Postgres mode; memory mode keeps the in-process runner. See
-  [`docs/plan/audit-deferred.md`](docs/plan/audit-deferred.md).
+- **One dependency bump is still open on purpose.** `server.ts` now only wires the
+  runtime and error envelope; endpoint groups live in `packages/app/src/routes/*` (auth,
+  billing, account, mcp, docs, static, canvas, reverse, generate) and `request-build.ts`.
+  The AWS SDK / `@smithy/*` type mismatch in `packages/cloud/src/index.ts` blocks the
+  grouped Dependabot bump (#51). Playwright/axe checks (`pnpm a11y`) are local-only and
+  not part of CI. The durable `reverse_jobs` queue is wired in Postgres mode; memory mode
+  keeps the in-process runner and a single instance.
 - **White-label builds are source builds.** `brand/brand.json` plus `scripts/brand.mjs`
   change the name, page title, logo, favicon, colours, origin, e-mail sender name and docs
   title, but the customer rebuilds the image and re-publishes the docs site;

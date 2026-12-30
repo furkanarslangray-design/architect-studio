@@ -73,6 +73,11 @@ function memoryQueue() {
         events: row.events.length,
       }));
     },
+    async countActive(userId) {
+      return [...rows.values()].filter(
+        (row) => row.userId === userId && (row.state === "queued" || row.state === "running"),
+      ).length;
+    },
     async get(userId, id) {
       const row = rows.get(id);
       return row && row.userId === userId ? { ...row } : undefined;
