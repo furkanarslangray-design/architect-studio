@@ -25,7 +25,7 @@
 
 </div>
 
-![Screenshot of the live Architect Studio canvas: library drawer, nodes with typed edges, inspector and usage ring](docs/screenshots/canvas-1440.png)
+![Real Architect Studio screens in the dark emerald theme: /giris sign-in and /workspace workspace list, captured from the running app](docs/assets/demo.svg)
 
 [**Live demo:** architect-studio.onrender.com](https://architect-studio.onrender.com) — free Render instance, the first request after idle takes 30–60 s.
 
@@ -55,6 +55,8 @@ bundled screens (`/giris`, `/workspace`, `/canvas`, `/hesap/plan`, `/hesap/ayarl
   OAuth 2.1/API keys, R2/S3 downloads, Polar billing and webhook security.
 
 ### Quick start
+
+Run it with no checkout, in one line:
 
 ```bash
 npx archstudio --idea "Postgres, Redis events, React storefront" --demo --extract out/package
@@ -101,6 +103,7 @@ Details: [`docs/reference/observability.md`](docs/reference/observability.md).
 | [Local vs hosted](docs/getting-started/local-vs-hosted.md) | what changes when you self-host or pay: identity, tenancy, storage, quotas |
 | [`docs/guides/`](docs/guides/README.md) | idea → package, repo → state, chat edits, sandbox |
 | [`docs/reference/`](docs/reference/README.md) | endpoints, MCP tools, `ArchState`, environment |
+| [OpenAPI 3.1 spec](https://furkanarslangray-design.github.io/architect-studio/reference/openapi.yaml) | machine-readable HTTP contract, published with the docs site (source: [`docs/reference/openapi.yaml`](docs/reference/openapi.yaml)) |
 | [`docs/architecture.md`](docs/architecture.md) | component, request and multi-tenant diagrams |
 | [`docs/operations/`](docs/operations/README.md) | deploy, migrations, backup, health |
 | [`docs/security/`](docs/security/README.md) | threat model and secret management |
@@ -277,10 +280,9 @@ nvm use` still works for an interactive shell. If neither is possible, skip the 
 (run without `useRea`, `rea.engine: "static"`) or point `ARCHITECT_REA_BIN=/path/to/rea` at
 a launcher that runs under a supported Node.
 
-The server serves the **HTTP API and MCP stdio**. `GET /` returns `200` + `application/json`
-with the API welcome response (name, version, `mode: "api"` and the active `/api/*`
-endpoints); every `/api/*` endpoint works. The canvas page is served at `/canvas` and
-`/workspace*` ([`FRONTEND.md`](FRONTEND.md)).
+The server serves the **HTTP API and MCP stdio**. `GET /` in a browser answers `302` to
+`/giris`; API clients use `/api/health` and `/api/version`. Every `/api/*` endpoint
+works. The canvas page is served at `/canvas` and `/workspace*` ([`FRONTEND.md`](FRONTEND.md)).
 
 ### BYOK
 
@@ -386,10 +388,10 @@ target so a downstream agent does not mix managers.
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/` | API welcome JSON (`name`, `version`, `mode`, `endpoints`) |
+| GET | `/` | `302` to `/giris` for browsers; API clients use `/api/health` and `/api/version` |
 | GET | `/api/health` | `{ ok, version }` |
 | GET | `/api/version` | Version, tokenizer and languages |
-| GET | `/api/docs` | API reference page (HTML) built from the same route table as the [OpenAPI 3.1 spec](docs/reference/openapi.yaml) |
+| GET | `/api/docs` | API reference page (HTML) built from the same route table as the [OpenAPI 3.1 spec](https://furkanarslangray-design.github.io/architect-studio/reference/openapi.yaml) ([source](docs/reference/openapi.yaml)) |
 | GET | `/giris` | Sign-in and registration screen |
 | GET | `/workspace` | Workspace list screen (cards, create, rename, delete) |
 | GET | `/canvas`, `/workspace/{id}`, `/workspace/{id}/uret` | Canvas, workspace canvas and run screen (one HTML document, no build step) |
@@ -418,7 +420,7 @@ target so a downstream agent does not mix managers.
 | GET | `/api/workspaces` | Workspaces with revision counts (`{ workspaces, count, empty, mode }`) |
 | POST | `/api/workspaces` | `{ name }` → `201 { workspace }` |
 | GET/PATCH/DELETE | `/api/workspaces/{id}` | Read, rename or delete one workspace (delete cascades revisions/packages) |
-| GET | `/api/projects` | Projects with revision counts (`mode: file\|memory`); compatibility alias |
+| GET | `/api/projects` | Projects with revision counts (`mode: file\|memory\|postgres`); compatibility alias |
 | POST | `/api/projects` | `{ name }` → `201 { project }` |
 | GET | `/api/projects/{id}` | Project, revision history and package count |
 | GET | `/api/projects/{id}/canvas` | Current canvas state, latest version id, revisions and package count |
@@ -910,18 +912,18 @@ flowchart LR
 ## Tests
 
 ```bash
-pnpm test        # nx run-many -t test — 873 tests in 129 files (861 passed, 12 skipped)
+pnpm test        # nx run-many -t test — 880 tests in 131 files (871 passed, 9 skipped)
 pnpm typecheck   # nx run-many -t typecheck — 13 projects
 pnpm build       # typecheck + test
 ```
 
-A full `pnpm exec vitest run` on 2026-12-29 reported 129 test files (126 passed, 3 skipped) and
-873 tests (861 passed, 12 skipped). The suites that drive Postgres and an S3-compatible store
+A full `pnpm exec vitest run` on 2026-12-30 reported 131 test files (128 passed, 3 skipped) and
+880 tests (871 passed, 9 skipped). The suites that drive Postgres and an S3-compatible store
 skip locally without `TEST_DATABASE_URL` / `TEST_S3_*`; CI runs them.
 
 | Package | Test files |
 |---|---|
-| app | 72 |
+| app | 75 |
 | core | 16 |
 | billing | 8 |
 | db | 9 |
@@ -1023,7 +1025,7 @@ projection of it, and the README is updated *from* the code — never the other 
 | Location | Value | Rule |
 |---|---|---|
 | `package.json` → `version` | `2.10.0` | Source of truth |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.10.0` | Served by `/`, `/api/health`, `/api/version` |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.10.0` | Served by `/api/health`, `/api/version` |
 | `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.10.0` | Reported in the MCP handshake |
 | This README title, badge and [Tests](#tests) table | follows the code | No independent number |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Private workspace packages; never published, never the release number |
@@ -1054,15 +1056,16 @@ the code, the README is wrong — fix the README in the same change.
 
 ## Deliberate limits
 
-- **Some hardening is still open on purpose for now.** The durable `reverse_jobs`
-  queue and worker exist (`0011_jobs.sql`, `packages/db/src/job-queue.ts`,
-  `packages/app/src/job-worker.ts`) but `POST /api/reverse/jobs` still runs through the
-  in-process runner, so a restart drops in-flight jobs. Pages still use inline styles and
-  `style-src 'unsafe-inline'`; Playwright/axe checks are local-only and not part of CI;
-  `canvas-tools` keeps a browser copy in `canvas-script.ts`. See
+- **Some refactors and one dependency bump are still open on purpose.** `server.ts` keeps
+  all endpoint groups in one `createServer` closure (the reverse HTTP/SSE helpers already
+  live in `reverse-jobs-http.ts`); the AWS SDK / `@smithy/*` type mismatch in
+  `packages/cloud/src/index.ts` blocks the grouped Dependabot bump (#51). Playwright/axe
+  checks (`pnpm a11y`) are local-only and not part of CI. The durable `reverse_jobs` queue
+  is wired in Postgres mode; memory mode keeps the in-process runner. See
   [`docs/plan/audit-deferred.md`](docs/plan/audit-deferred.md).
 - **White-label builds are source builds.** `brand/brand.json` plus `scripts/brand.mjs`
-  change the name, logo, favicon, colours and origin, but the customer rebuilds the image;
+  change the name, page title, logo, favicon, colours, origin, e-mail sender name and docs
+  title, but the customer rebuilds the image and re-publishes the docs site;
   `LICENSE`/`NOTICE` stay Apache-2.0. The MCP registry entry stays a draft (`server.json`);
   nothing is published to npm here.
 
