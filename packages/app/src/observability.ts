@@ -46,6 +46,8 @@ export interface CaptureOptions {
   fetchImpl?: typeof fetch;
   logger?: CaptureLogger;
   now?: () => Date;
+  /** Test seam for deterministic sampling; defaults to Math.random. */
+  random?: () => number;
 }
 
 export interface ParsedSentryDsn {
@@ -94,6 +96,15 @@ export function parseSentryDsn(dsn: string): ParsedSentryDsn | undefined {
     projectId,
     envelopeDsn: publicUrl.toString(),
   };
+}
+
+/** Reads SENTRY_SAMPLE_RATE (0..1); unset or invalid values mean 1 (send all). */
+export function resolveSampleRate(env: NodeJS.ProcessEnv): number {
+  const raw = env.SENTRY_SAMPLE_RATE?.trim();
+  if (!raw) return 1;
+  const rate = Number(raw);
+  if (!Number.isFinite(rate) || rate < 0 || rate > 1) return 1;
+  return rate;
 }
 
 function sanitizeValue(value: unknown, env: NodeJS.ProcessEnv, seen: WeakSet<object>): unknown {
@@ -307,6 +318,9 @@ async function captureInternal(
   if (!dsn) return;
   const parsed = parseSentryDsn(dsn);
   if (!parsed) return;
+  const sampleRate = resolveSampleRate(env);
+  if (sampleRate <= 0) return;
+  if (sampleRate < 1 && (options.random ?? Math.random)() >= sampleRate) return;
   const now = options.now?.() ?? new Date();
   if (isDuplicate(error, context, env, now.getTime())) return;
 

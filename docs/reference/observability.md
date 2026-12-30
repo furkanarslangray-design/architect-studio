@@ -41,6 +41,7 @@ Bu değişkenler isteğe bağlıdır; `config.ts` zorunlu üretim listesine ekle
 | Değişken | Varsayılan | Ne yapar |
 | --- | --- | --- |
 | `SENTRY_DSN` | boş | Envelope endpoint'ini, public key'i ve proje kimliğini belirler; boşsa hiçbir şey gönderilmez |
+| `SENTRY_SAMPLE_RATE` | `1` | 0–1 arası örnekleme oranı; `0` hiç göndermez, geçersiz değer `1` sayılır |
 | `SENTRY_ENVIRONMENT` | `NODE_ENV`, o da yoksa `development` | Olaydaki `environment` etiketi |
 | `SENTRY_RELEASE` | `architect-studio@<SERVICE_VERSION>` | Olaydaki `release` alanı |
 
@@ -64,6 +65,13 @@ Olay kurulmadan önce bağlam ve hata metni maskelenir:
   adresleri metinden silinir.
 
 Hassas değerler hata mesajına yazılsa bile olay gövdesine girmez.
+
+## Örnekleme
+
+`SENTRY_SAMPLE_RATE` 0 ile 1 arasında bir sayıdır; varsayılan `1`'dir (tüm olaylar
+gönderilir). `0.1` olayların yaklaşık %10'unu gönderir. Değer boşsa, sayı değilse
+veya aralık dışındaysa `1` kullanılır. Örnekleme tekrar denetiminden önce yapılır;
+elenen olay tekrar kaydına yazılmaz.
 
 ## Ağ hataları ve tekrar
 

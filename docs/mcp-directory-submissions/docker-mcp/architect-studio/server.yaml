@@ -1,0 +1,15 @@
+name: architect-studio
+type: remote
+meta:
+  category: code
+  tags:
+    - architecture
+    - code
+    - remote
+about:
+  title: Architect Studio
+  description: Architecture compiler: idea or repo to a verified agent package, with a canvas and API.
+  icon: https://www.google.com/s2/favicons?domain=architect-studio.onrender.com&sz=64
+remote:
+  transport_type: streamable-http
+  url: https://architect-studio.onrender.com/mcp

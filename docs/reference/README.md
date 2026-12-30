@@ -188,6 +188,7 @@ set is enforced at boot — see
 | `SESSION_SECRET` | per-process random | Signs the session cookie; required in production |
 | `LOG_LEVEL` | `silent` in test, `debug` in development, `info` otherwise | Pino log level |
 | `SENTRY_DSN` | unset | Optional Sentry envelope endpoint for error capture; unset = no network |
+| `SENTRY_SAMPLE_RATE` | `1` | Error event sample rate from 0 to 1; `0` sends nothing, invalid values fall back to 1 |
 | `SENTRY_ENVIRONMENT` | `NODE_ENV`, else `development` | Error event environment tag |
 | `SENTRY_RELEASE` | `architect-studio@<SERVICE_VERSION>` | Error event release |
 | `ARCHITECT_ALLOW_EPHEMERAL_STATE` | unset | `1` allows memory-backed state in production |

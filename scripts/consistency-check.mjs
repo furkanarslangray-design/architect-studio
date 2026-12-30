@@ -333,10 +333,24 @@ const mcpVersion = /export const MCP_SERVER_VERSION = "([^"]+)"/.exec(mcpText)?.
 if (mcpVersion && mcpVersion !== VERSION) {
   addHard("packages/mcp/src/index.ts", lineOf(mcpText, mcpText.indexOf("MCP_SERVER_VERSION")), `MCP_SERVER_VERSION ${mcpVersion} ≠ package.json ${VERSION}.`, ["packages/mcp/src/index.ts", "package.json"]);
 }
+const rootPackage = JSON.parse(read("package.json"));
 if (existsSync("packages/cli/package.json")) {
   const cli = JSON.parse(read("packages/cli/package.json"));
   if (cli.version !== VERSION) {
     addHard("packages/cli/package.json", 2, `CLI paket sürümü ${cli.version} ≠ kök paket sürümü ${VERSION}.`, ["packages/cli/package.json", "package.json"]);
+  }
+  if (rootPackage.mcpName && cli.mcpName !== rootPackage.mcpName) {
+    addHard("packages/cli/package.json", 2, `CLI mcpName ${cli.mcpName ?? "(yok)"} ≠ kök mcpName ${rootPackage.mcpName}.`, ["packages/cli/package.json", "package.json"]);
+  }
+}
+if (existsSync("server.json")) {
+  const serverText = read("server.json");
+  const serverJson = JSON.parse(serverText);
+  if (serverJson.version !== VERSION) {
+    addHard("server.json", lineOf(serverText, serverText.indexOf('"version"')), `server.json sürümü ${serverJson.version} ≠ package.json ${VERSION}; \`pnpm mcp:manifest\` çalıştır.`, ["server.json", "package.json"]);
+  }
+  if (rootPackage.mcpName && serverJson.name !== rootPackage.mcpName) {
+    addHard("server.json", lineOf(serverText, serverText.indexOf('"name"')), `server.json adı ${serverJson.name} ≠ package.json mcpName ${rootPackage.mcpName}; \`pnpm mcp:manifest\` çalıştır.`, ["server.json", "package.json"]);
   }
 }
 

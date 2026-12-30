@@ -57,7 +57,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `examples/` | Örnek `ArchState`, corpus, eval girdileri ve çalışan CLI/HTTP/MCP örnekleri (`cli/run.sh`, `http-api/run.mjs`, `mcp/run.mjs`) | State örneği veya eval işinde |
 | `brand/` | Beyaz etiket marka kaynağı (`brand.json`: ad, sayfa başlığı `pageTitle`, e-posta gönderici adı `mailFromName`, doküman başlığı `docsTitle`, logo, renkler, köken; `schema.json`, `generated/`); `scripts/brand.mjs` üretir, `scripts/brand-leak.mjs` eski ad izini denetler; bağlama testi `packages/app/tests/brand.test.ts` | Marka/whitelabel işinde |
 | `deploy/whitelabel/` | Tek kurulumluk compose + `.env.example` + TR/EN kurulum adımları | Beyaz etiket kurulumunda |
-| `server.json` | MCP registry taslağı (`io.github.furkanarslangray-design/archstudio`, remote `/mcp`; npm yayını yok) | MCP yayın hazırlığında |
+| `server.json` | Resmi MCP registry remote kaydı (`io.github.furkanarslangray-design/archstudio`, Streamable HTTP `/mcp`); `name`/`version` `scripts/mcp-manifest.mjs` ile `package.json` (`mcpName`, `version`) ve `packages/cli` `mcpName`'inden gelir; elle düzenlenmez | MCP yayın hazırlığında |
 | `design/figma-canvas-plugin/` | Figma eklentisi (`manifest.json`, `code.js`, `README.md`); 8 ekranı çizer | Tasarım/ekran çizimi işinde |
 ### `.github/workflows/`
 | Yol | Neyi denetler / yapar | Ne zaman bakılır |
@@ -66,6 +66,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `codeql.yml` | CodeQL ile JavaScript/TypeScript güvenlik analizi (push/PR/haftalık) | Güvenlik bulgusu geldiğinde |
 | `consistency.yml` | Kod ile belge/hukuk çapraz okuması; main/schedule/manual tam depo, PR değişen dosyalar; PR yorumu + `docs/reports/consistency.md` | Tutarsızlık veya ilk tam tarama |
 | `docs.yml` | `pnpm docs:build` ile statik docs sitesi kurar ve GitHub Pages'e dağıtır | Docs sitesi/yayın işinde |
+| `mcp-publish.yml` | `v*` etiketi ve `workflow_dispatch` ile `server.json`'u resmi MCP Registry'ye yayınlar: `mcp:manifest --write/--check`, sürümü sabit `mcp-publisher` ikilisi (Sigstore doğrulamalı) ve `mcp-publisher login github-oidc`; token saklanmaz, `id-token: write` | MCP registry yayınında |
 | `quality.yml` | `typecheck` + kalite kontrolleri (link, Mermaid, TR/EN, placeholder, TODO, erişilebilirlik); main/schedule/manual tam depo, PR değişen dosyalar; PR yorumu + `docs/reports/quality.md` | Kalite veya tam tarama |
 | `release.yml` | `v*` etiketinde CHANGELOG bölümünü çıkarır, ghcr imajını yayınlar, GitHub release açar | Sürüm etiketi işinde |
 | `semgrep.yml` | Semgrep OSS güvenlik taraması (push/PR/haftalık/elle) | Güvenlik kuralı bulgusu |
@@ -76,6 +77,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 |---|---|---|
 | `build-release.mjs` | Üretim imajı için tek ESM bundle (`dist/server.js`) üretir | İmaj/build işinde |
 | `build-cli.mjs` | `npx archstudio` paketi için `packages/cli/dist/cli.mjs` üretir | CLI paketi build'inde |
+| `mcp-manifest.mjs` | `server.json` adı (`mcpName`) ve sürümünü kök `package.json` + `packages/cli/package.json` ile hizalar (`--write` / `--check`); açıklama ≤100 karakter ve https remote doğrular; `pnpm mcp:manifest` / `pnpm mcp:manifest:check` | MCP registry yayını veya sürüm bump'ında |
 | `build-docs.mjs` | `docs/` altından bağımlılıksız statik site (`site/`) kurar; başlık `brand/brand.json` `docsTitle`'dan; `{{version}}` yer tutucusu kök `package.json` sürümüyle doldurulur; `openapi.yaml`, ekran görüntüleri ve `assets/` yayınlanır; `--serve` | Docs sitesi/preview |
 | `check-links.mjs` | Depodaki iç Markdown bağlantılarını ve başlık çapalarını denetler | Docs değişince, CI'da |
 | `check-toolchain.mjs` | `.nvmrc` ile `packageManager`/`engines` pinlerinin uyumunu denetler | Node/pnpm sürümü değişince |
@@ -121,7 +123,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `pipeline.ts` | Fikir/state/depo → önizleme → paket hattı | Üretim hattı değişince |
 | `llm.ts` | BYOK model çağrısı; anahtar yalnız istekle gelir, saklanmaz | Model/chat davranışı |
 | `logger.ts` | Pino JSON log; `LOG_LEVEL`, `requestId` child logger, `redact`, `flushLogger`; `docs/reference/logging.md` | Loglama değişince |
-| `observability.ts` | `captureError`, sıfır bağımlılıklı Sentry envelope gönderimi, `SENTRY_*`, gizleme, süreç/mail/reverse bağlama noktaları; `docs/reference/observability.md` | Hata izleme değişince |
+| `observability.ts` | `captureError`, sıfır bağımlılıklı Sentry envelope gönderimi, `SENTRY_DSN`, `SENTRY_SAMPLE_RATE` (0–1, varsayılan 1), `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, gizleme, süreç/mail/reverse bağlama noktaları; `docs/reference/observability.md` | Hata izleme değişince |
 | `billing.ts` | Billing store/gate/meter bağlantısı, kullanım sayımı, deneme (14 gün); `/api/quota` özeti | Ödeme yolu, kota özeti veya deneme |
 | `auth.ts` | İstekteki API anahtarı/OAuth kimliğini `AuthContext`e çevirir | Kimlik doğrulama |
 | `accounts.ts`, `auth-store.ts`, `sessions.ts`, `oauth.ts`, `api-keys.ts` | Kayıt/giriş, profil adı/e-postası, oturum listeleme/sonlandırma, store seçimi, imzalı oturum çerezi, OAuth 2.1, kişisel anahtarlar | Hesap/oturum/ayarlar |
@@ -175,6 +177,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 |---|---|---|
 | `docs/README.md` | Docs ağacının indeksi, npm kurulumu (`{{version}}` `package.json`'dan) ve yayın adresi | Belge ararken ilk durak |
 | `docs/getting-started/` | npm'den çalıştırma, kurulum, ilk üretim, ilk MCP bağlantısı, local–hosted farkı | Kurulum/dağıtım şekli |
+| `docs/mcp-directories.md`, `docs/mcp-directory-submissions/` | MCP dizin başvuru paketi: resmi registry, Glama, awesome-mcp-servers, mcpservers.org, Docker MCP, Smithery, Cursor adımları; hazır EN açıklama, hesap girişi işaretleri ve Docker/awesome PR dosyaları | MCP dizinlerine başvururken |
 | `docs/guides/` | Uçtan uca kullanım rehberleri (fikir→paket, repo→state, sohbet, sandbox); projenin neyi çözdüğü `what-it-solves.md` | Kullanım akışı |
 | `docs/reference/` | Uçlar, OpenAPI 3.1 (`openapi.yaml`, `packages/app/src/api-docs.ts`'ten üretilir), MCP araçları, `ArchState`, ortam değişkenleri, kotalar, krediler (`credits.md`), loglama (`logging.md`), hata izleme (`observability.md`), mail, clone, SonarCloud (`sonarcloud.md`) | API/env/şema/kredi/log/gözlemlenebilirlik/kalite başvurusu |
 | `docs/audit/` | Denetim raporları (`2026-12-27-denetim.md`: 20 bulgu, puanlama; `2026-12-29-denetim.md`: tam depo taraması) | Denetim bulgusu/kararı okunurken |

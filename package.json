@@ -25,6 +25,8 @@
     "eval": "tsx packages/app/src/eval-cli.ts",
     "generate": "tsx packages/app/src/cli.ts",
     "mcp": "tsx packages/mcp/src/index.ts",
+    "mcp:manifest": "node scripts/mcp-manifest.mjs --write",
+    "mcp:manifest:check": "node scripts/mcp-manifest.mjs --check",
     "sbom": "node scripts/sbom.mjs",
     "brand:build": "node scripts/brand.mjs",
     "brand:check": "node scripts/brand.mjs --check",

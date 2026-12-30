@@ -14,6 +14,7 @@ import {
   captureError,
   installProcessErrorHandlers,
   parseSentryDsn,
+  resolveSampleRate,
   sanitizeErrorData,
 } from "../src/observability";
 
@@ -48,6 +49,7 @@ afterEach(() => {
   delete process.env.SENTRY_DSN;
   delete process.env.SENTRY_ENVIRONMENT;
   delete process.env.SENTRY_RELEASE;
+  delete process.env.SENTRY_SAMPLE_RATE;
 });
 
 describe("error capture without a DSN", () => {
@@ -219,6 +221,55 @@ describe("Sentry envelope transport", () => {
     // The same error on a different request is still reported.
     await captureError(error, { ...context, requestId: "req_dedupe_2" }, options);
     expect(calls).toHaveLength(3);
+  });
+});
+
+describe("sampling", () => {
+  it("parses SENTRY_SAMPLE_RATE and falls back to 1 for invalid values", () => {
+    expect(resolveSampleRate({})).toBe(1);
+    expect(resolveSampleRate({ SENTRY_SAMPLE_RATE: "0" })).toBe(0);
+    expect(resolveSampleRate({ SENTRY_SAMPLE_RATE: "0.25" })).toBe(0.25);
+    expect(resolveSampleRate({ SENTRY_SAMPLE_RATE: "1" })).toBe(1);
+    expect(resolveSampleRate({ SENTRY_SAMPLE_RATE: "2" })).toBe(1);
+    expect(resolveSampleRate({ SENTRY_SAMPLE_RATE: "-1" })).toBe(1);
+    expect(resolveSampleRate({ SENTRY_SAMPLE_RATE: "nope" })).toBe(1);
+  });
+
+  it("sends no request when SENTRY_SAMPLE_RATE is 0", async () => {
+    const { calls, fetchImpl } = sentryFetch();
+    await captureError(new Error("never sampled"), { requestId: "req_sample_zero" }, {
+      env: { NODE_ENV: "test", SENTRY_DSN: DSN, SENTRY_SAMPLE_RATE: "0" },
+      fetchImpl,
+      logger: { error: vi.fn() },
+    });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("sends or drops events according to the sample rate", async () => {
+    const sent = sentryFetch();
+    await captureError(new Error("sampled in"), { requestId: "req_sample_in" }, {
+      env: { NODE_ENV: "test", SENTRY_DSN: DSN, SENTRY_SAMPLE_RATE: "0.5" },
+      fetchImpl: sent.fetchImpl,
+      random: () => 0.49,
+    });
+    expect(sent.calls).toHaveLength(1);
+
+    const dropped = sentryFetch();
+    await captureError(new Error("sampled out"), { requestId: "req_sample_out" }, {
+      env: { NODE_ENV: "test", SENTRY_DSN: DSN, SENTRY_SAMPLE_RATE: "0.5" },
+      fetchImpl: dropped.fetchImpl,
+      random: () => 0.5,
+    });
+    expect(dropped.calls).toHaveLength(0);
+
+    // Invalid values behave like the default (send all).
+    const fallback = sentryFetch();
+    await captureError(new Error("invalid rate"), { requestId: "req_sample_bad" }, {
+      env: { NODE_ENV: "test", SENTRY_DSN: DSN, SENTRY_SAMPLE_RATE: "bad" },
+      fetchImpl: fallback.fetchImpl,
+      random: () => 0.99,
+    });
+    expect(fallback.calls).toHaveLength(1);
   });
 });
 

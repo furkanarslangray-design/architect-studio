@@ -102,7 +102,8 @@ logger kapanışta flush edilir. Ayrıntı: [`docs/reference/logging.md`](docs/r
 
 Logların ötesinde hata izleme için isteğe bağlı `SENTRY_DSN` verilir; sunucu maskelenmiş
 olayları (istek kimliği, yol, yöntem, durum, sürüm, ortam) düz `fetch` ile Sentry zarf
-API'sine gönderir; değişken yoksa süreçten hiçbir şey çıkmaz. Ayrıntı:
+API'sine gönderir; değişken yoksa süreçten hiçbir şey çıkmaz. `SENTRY_SAMPLE_RATE`
+(0–1, varsayılan 1) gönderilecek olay oranını belirler. Ayrıntı:
 [`docs/reference/observability.md`](docs/reference/observability.md).
 
 ![Terminal: pnpm architect doctor sapma olmadığını raporlar, ardından pnpm generate 23 dosyalık bir paket üretir; metrikler 18/18, doğrulama ok](docs/assets/terminal-demo.svg)
@@ -767,6 +768,8 @@ değil) ve var olan paket adı reddedilir.
 | `TAVILY_API_KEY`, `BRAVE_API_KEY` | yok | Web arama sağlayıcıları (`auto` DuckDuckGo'ya düşer) |
 | `REPRODUCIBLE` | yok | `1` süre metriğini sıfırlar, hash sabitlenir |
 | `UPDATE_CORPUS` | yok | `1` paketleyici altın anlık görüntüsünü testte tazeler |
+| `SENTRY_DSN` | yok | İsteğe bağlı Sentry envelope uç noktası; yoksa ağ isteği yapılmaz |
+| `SENTRY_SAMPLE_RATE` | `1` | 0–1 arası hata olayı örnekleme oranı; geçersiz değer 1 sayılır |
 
 ### `/api/reverse` güvenlik sınırları
 

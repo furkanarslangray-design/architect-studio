@@ -102,6 +102,7 @@ the logger flushes on shutdown. Details: [`docs/reference/logging.md`](docs/refe
 For error tracking beyond logs, set optional `SENTRY_DSN` and the server sends
 redacted events (request id, route, method, status, version, environment) to the
 Sentry envelope API with plain `fetch`; without it nothing leaves the process.
+`SENTRY_SAMPLE_RATE` (0–1, default 1) controls how many events are sent.
 Details: [`docs/reference/observability.md`](docs/reference/observability.md).
 
 ![Terminal: pnpm architect doctor reports no drift, then pnpm generate writes a 23-file package with metrics 18/18 and validation ok](docs/assets/terminal-demo.svg)
@@ -839,6 +840,8 @@ kebab-case) and existing package names are rejected.
 | `TAVILY_API_KEY`, `BRAVE_API_KEY` | unset | Web search providers (`auto` falls back to DuckDuckGo) |
 | `REPRODUCIBLE` | unset | `1` zeros the duration metric for stable hashes |
 | `UPDATE_CORPUS` | unset | `1` refreshes the packager golden snapshot in tests |
+| `SENTRY_DSN` | unset | Optional Sentry envelope endpoint for error capture; unset = no network |
+| `SENTRY_SAMPLE_RATE` | `1` | Error event sample rate from 0 to 1; invalid values fall back to 1 |
 
 ### `/api/reverse` security boundaries
 

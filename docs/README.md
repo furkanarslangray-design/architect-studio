@@ -44,6 +44,7 @@ archstudio --idea "Postgres, Redis events, React storefront" --demo --extract ou
 | [`operations/testing.md`](operations/testing.md) | run the Postgres and object-storage integration suites, locally or in CI |
 | [`security/`](security/README.md) | read the threat model and the secret-handling rules |
 | [`clients/`](clients/README.md) | wire the MCP server into Claude Code, Claude Desktop, Cursor or VS Code |
+| [`mcp-directories.md`](mcp-directories.md) | submit the MCP server to official registry, Glama, awesome-mcp-servers, mcpservers.org, Docker MCP, Smithery and Cursor |
 | [`plan/`](plan/README.md) | read the plan: batches, progress log, roadmap, mission playbooks, handover summary and known issues |
 
 Repository-level files stay at the root: [`CHANGELOG.md`](../CHANGELOG.md),

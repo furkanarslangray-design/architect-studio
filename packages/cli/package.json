@@ -1,6 +1,7 @@
 {
   "name": "archstudio",
   "version": "2.10.0",
+  "mcpName": "io.github.furkanarslangray-design/archstudio",
   "private": false,
   "description": "AI Principal Architect \u2014 idea to a verified, entity-aware agent package",
   "type": "module",
