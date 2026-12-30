@@ -1,5 +1,6 @@
 import { t, type Locale } from "@architect-studio/core";
 
+import { BRAND } from "./brand";
 import { SITE_HEAD_TAGS } from "./site-assets";
 import { THEME_BOOT_SCRIPT, UI_CSS } from "./ui-shell";
 
@@ -246,8 +247,8 @@ function renderAuth(locale: Locale): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Architect Studio sign in and registration.">
-${SITE_HEAD_TAGS}<title>${loginTitle} — architect-studio</title>
+<meta name="description" content="${BRAND.name} sign in and registration.">
+${SITE_HEAD_TAGS}<title>${loginTitle} — ${BRAND.pageTitle}</title>
 <style>${UI_CSS}${AUTH_CSS}@media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -257,15 +258,15 @@ ${SITE_HEAD_TAGS}<title>${loginTitle} — architect-studio</title>
 <body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D12 D23 D29 D30">
 <div class="bg-fx" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="spark"></span><span class="spark"></span><span class="spark"></span><span class="spark"></span></div>
 <header class="auth-top" data-design="D07">
-  <a class="brand focus-ring" href="/giris" aria-label="Architect Studio">
-    <span class="logo" aria-hidden="true">A</span>
-    <span>architect-studio</span>
+  <a class="brand focus-ring" href="/giris" aria-label="${BRAND.name}">
+    <span class="logo" aria-hidden="true">${BRAND.logo.mark}</span>
+    <span>${BRAND.name}</span>
   </a>
   <span class="badge">${locale.toUpperCase()}</span>
 </header>
 <main class="auth-layout">
   <section class="auth-card" aria-labelledby="auth-title" data-design="D08 D03">
-    <div class="auth-brand"><span class="logo" aria-hidden="true">A</span><span>architect-studio</span></div>
+    <div class="auth-brand"><span class="logo" aria-hidden="true">${BRAND.logo.mark}</span><span>${BRAND.name}</span></div>
     <div class="auth-tabs" role="tablist" aria-label="Giriş veya kayıt" data-design="D09">
       <button class="auth-tab ui-btn focus-ring" id="auth-mode-login" role="tab" type="button" aria-selected="true">${loginTitle}</button>
       <button class="auth-tab ui-btn focus-ring" id="auth-mode-register" role="tab" type="button" aria-selected="false">${t(locale, "page.login.register")}</button>

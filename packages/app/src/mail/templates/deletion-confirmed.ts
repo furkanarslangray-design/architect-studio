@@ -1,3 +1,4 @@
+import { BRAND } from "../../brand";
 import { defineTemplate } from "./define";
 
 export const deletionConfirmed = defineTemplate({
@@ -8,7 +9,7 @@ export const deletionConfirmed = defineTemplate({
       "Hi {{name}},\n\n" +
       "The account and its projects were deleted on {{deletionDate}}.\n" +
       "The usage record without personal data stays for the period the law requires.\n\n" +
-      "— Architect Studio",
+      `— ${BRAND.mailFromName}`,
   },
   tr: {
     subject: "Hesabın silindi",
@@ -16,6 +17,6 @@ export const deletionConfirmed = defineTemplate({
       "Merhaba {{name}},\n\n" +
       "Hesap ve projeleri {{deletionDate}} tarihinde silindi.\n" +
       "Kişisel veri içermeyen kullanım kaydı, kanunun istediği süre boyunca kalır.\n\n" +
-      "— Architect Studio",
+      `— ${BRAND.mailFromName}`,
   },
 });

@@ -55,7 +55,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `LICENSE` | Apache-2.0 lisansı | Lisans/atıf işinde |
 | `SECURITY.md`, `SUPPORT.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` | Güvenlik, destek, katkı ve davranış kuralları | Süreç veya politika sorusunda |
 | `examples/` | Örnek `ArchState`, corpus, eval girdileri ve çalışan CLI/HTTP/MCP örnekleri (`cli/run.sh`, `http-api/run.mjs`, `mcp/run.mjs`) | State örneği veya eval işinde |
-| `brand/` | Beyaz etiket marka kaynağı (`brand.json`, `schema.json`, `generated/`); `scripts/brand.mjs` üretir, `scripts/brand-leak.mjs` eski ad izini denetler | Marka/whitelabel işinde |
+| `brand/` | Beyaz etiket marka kaynağı (`brand.json`: ad, sayfa başlığı `pageTitle`, e-posta gönderici adı `mailFromName`, doküman başlığı `docsTitle`, logo, renkler, köken; `schema.json`, `generated/`); `scripts/brand.mjs` üretir, `scripts/brand-leak.mjs` eski ad izini denetler; bağlama testi `packages/app/tests/brand.test.ts` | Marka/whitelabel işinde |
 | `deploy/whitelabel/` | Tek kurulumluk compose + `.env.example` + TR/EN kurulum adımları | Beyaz etiket kurulumunda |
 | `server.json` | MCP registry taslağı (`io.github.furkanarslangray-design/archstudio`, remote `/mcp`; npm yayını yok) | MCP yayın hazırlığında |
 | `design/figma-canvas-plugin/` | Figma eklentisi (`manifest.json`, `code.js`, `README.md`); 8 ekranı çizer | Tasarım/ekran çizimi işinde |
@@ -76,7 +76,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 |---|---|---|
 | `build-release.mjs` | Üretim imajı için tek ESM bundle (`dist/server.js`) üretir | İmaj/build işinde |
 | `build-cli.mjs` | `npx archstudio` paketi için `packages/cli/dist/cli.mjs` üretir | CLI paketi build'inde |
-| `build-docs.mjs` | `docs/` altından bağımlılıksız statik site (`site/`) kurar; `--serve` | Docs sitesi/preview |
+| `build-docs.mjs` | `docs/` altından bağımlılıksız statik site (`site/`) kurar; başlık `brand/brand.json` `docsTitle`'dan; `openapi.yaml`, ekran görüntüleri ve `assets/` yayınlanır; `--serve` | Docs sitesi/preview |
 | `check-links.mjs` | Depodaki iç Markdown bağlantılarını ve başlık çapalarını denetler | Docs değişince, CI'da |
 | `check-toolchain.mjs` | `.nvmrc` ile `packageManager`/`engines` pinlerinin uyumunu denetler | Node/pnpm sürümü değişince |
 | `check-npx.mjs` | CLI tarball'ını pack edip geçici ortamda `npm exec` ile dener | CLI paketleme işinde |
@@ -90,7 +90,7 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `render-tokens.mjs` (`render-tokens.d.mts`) | `design/tokens.json` → `packages/app/src/tokens.ts` tek kaynak üretimi (`--write` / `--check`); testi `modernize.test.ts` içinde | Token eklerken veya değiştirirken |
 | `sbom.mjs` | `pnpm-lock.yaml` → CycloneDX 1.5 `sbom.cdx.json` (`pnpm sbom`) | SBOM/tedarik zinciri işinde |
 | `a11y.mjs` | Playwright (Chromium) + axe-core ile `/giris`, `/workspace`, `/canvas` erişilebilirlik taraması (kontrast, aria, klavye odağı); kritik/ciddi ihlalde çıkış 1; `pnpm a11y [--url=] [--json]`. Playwright/axe yalnız `devDependencies`, tarayıcı indirmez (kurulu Chromium önbelleği veya `PLAYWRIGHT_CHROMIUM_PATH`); CI'da koşmaz | Erişilebilirlik denetimi/ihlali düzeltirken |
-| `brand-leak.mjs` | Marka sonrası eski ad ("Morluto", eski marka) kalıntısını `brand/generated`, `brand.ts`, `site/` içinde arar (LICENSE/NOTICE hariç) | Whitelabel doğrulaması |
+| `brand-leak.mjs` | Marka sonrası eski ad ("Morluto", eski marka) kalıntısını `brand/generated`, `packages/app/src` (sayfalar, API belgeleri, e-posta şablonları), `scripts/build-docs.mjs` ve `site/` içinde arar (LICENSE/NOTICE/test hariç) | Whitelabel doğrulaması |
 | `design.mjs` (`design.d.mts`) | Tasarım defteri CLI: `list`, `bind <sayfa> <D..>`, `check`, `apply <sayfa>` (şimdilik iskelet); `--dir=` ile dizin; `PAGE_FILES` sayfa→kaynak eşlemesi; `design.test.ts` | Deftere numara bağlarken/denetlerken |
 | `text.mjs` | Docs scriptleri için `escapeHtml`, `stripTags`, `headingSlug` | Docs renderer/başlık çapası |
 ### `packages/` (14 paket)
@@ -179,12 +179,13 @@ Hukuk metninde kaynak + lisans + bağlantı + durum yaz.
 | `docs/reference/` | Uçlar, OpenAPI 3.1 (`openapi.yaml`, `packages/app/src/api-docs.ts`'ten üretilir), MCP araçları, `ArchState`, ortam değişkenleri, kotalar, krediler (`credits.md`), loglama (`logging.md`), hata izleme (`observability.md`), mail, clone, SonarCloud (`sonarcloud.md`) | API/env/şema/kredi/log/gözlemlenebilirlik/kalite başvurusu |
 | `docs/audit/` | Denetim raporları (`2026-12-27-denetim.md`: 20 bulgu, puanlama; `2026-12-29-denetim.md`: tam depo taraması) | Denetim bulgusu/kararı okunurken |
 | `docs/architecture.md` | Bileşen, istek ve kiracı veri yolu diyagramları | Mimari sorular |
-| `docs/operations/` | Dağıtım, migration, yedek, sağlık, test, CI/CD, çalışma kitabı (`runbook.md`) | Operasyon/CI işlerinde |
+| `docs/operations/` | Dağıtım, migration, yedek, sağlık, test, CI/CD, çalışma kitabı (`runbook.md`: deploy, sırlar, yedek, `reverse_jobs` kuyruğu, a11y/axe, olay) | Operasyon/CI işlerinde |
 | `docs/security/` | Tehdit modeli, gizlilik, sır yönetimi, release build | Güvenlik işlerinde |
 | `docs/clients/` | Claude Code/Desktop, Cursor, VS Code MCP kurulumu | İstemci bağlantısı |
 | `docs/plan/` | Batch planları, ilerleme, yol haritası, devir özeti, bilinen konular, kapatılan eski dallar (`retired-wip.md`), denetimden ertelenenler (`audit-deferred.md`) | Plan/tarihçe |
 | `docs/superpowers/` | Tarihsel tasarım plan ve spesifikasyonları | Yalnız geçmiş bağlam |
 | `docs/reports/` | `consistency-check` ve `quality-check` tam tarama raporları | Denetim sonucunu okurken |
+| `docs/assets/` | README görselleri: `demo.svg` (`/giris` + `/workspace` canlı ekranları, koyu zümrüt/mint, kare değiştiren SVG), `terminal-demo.svg`, `social-preview.*` | README/doküman görseli işinde |
 | `docs/adr/` | Mimari karar kayıtları (`0001`–`0005`) ve indeks | Karar gerekçesi ararken |
 | `design/figma-canvas-plugin/` | Figma eklentisi ve ekran çizimleri README'si | Tasarım eklentisi işinde |
 | `design/tokens.json` | Koyu zümrüt palet, mint vurgu, soluk metin tonları, 8px boşluk ölçeği, yarıçap/gölge/hareket ve eski hex → token eşlemesi; `modernize.mjs` bunu okur | Tema/renk/ölçü veya modernizasyon işinde |

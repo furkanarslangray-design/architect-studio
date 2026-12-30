@@ -18,13 +18,14 @@
 [![Node version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffurkanarslangray-design%2Farchitect-studio%2Fmain%2Fpackage.json&query=%24.devEngines.runtime.version&label=node&logo=node.js&logoColor=white&color=339933)](package.json)
 [![CodeQL status](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/codeql.yml)
 [![Semgrep status](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/semgrep.yml/badge.svg?branch=main)](https://github.com/furkanarslangray-design/architect-studio/actions/workflows/semgrep.yml)
+[![M8ven Verified](https://m8ven.ai/badge/mcp/furkanarslangray-design-architect-studio-hx6k8f?variant=verified)](https://m8ven.ai/mcp/furkanarslangray-design-architect-studio-hx6k8f?s=readme)
 
 > **Dil / Language:** [Türkçe](README.tr.md) | [English](README.md)
 > **Canlı demo:** https://architect-studio.onrender.com
 
 </div>
 
-![Canlı Architect Studio tuval ekran görüntüsü: kütüphane çekmecesi, türlü kenarlı düğümler, inspector ve kullanım halkası](docs/screenshots/canvas-1440.png)
+![Koyu zümrüt temada gerçek Architect Studio ekranları: /giris giriş ve /workspace workspace listesi, çalışan uygulamadan alınmış ekran görüntüleri](docs/assets/demo.svg)
 
 [**Canlı demo:** architect-studio.onrender.com](https://architect-studio.onrender.com) — ücretsiz Render örneği; boşta kaldıktan sonraki ilk istek 30–60 sn sürer.
 
@@ -56,6 +57,8 @@ HTTP API, MCP sunucusu ve birlikte gelen ekranlarla (`/giris`, `/workspace`, `/c
 
 ### Hızlı başlangıç
 
+Kopya almadan tek satırla çalıştır:
+
 ```bash
 npx archstudio --idea "Postgres, Redis events, React storefront" --demo --extract out/package
 ```
@@ -85,6 +88,11 @@ başlığını okur ya da üretir, aynı değeri yanıt başlığı olarak döne
 bağlar; gizli alanlar ile `*_KEY` / `*_SECRET` / `*_TOKEN` anahtarları maskelenir ve
 logger kapanışta flush edilir. Ayrıntı: [`docs/reference/logging.md`](docs/reference/logging.md).
 
+Logların ötesinde hata izleme için isteğe bağlı `SENTRY_DSN` verilir; sunucu maskelenmiş
+olayları (istek kimliği, yol, yöntem, durum, sürüm, ortam) düz `fetch` ile Sentry zarf
+API'sine gönderir; değişken yoksa süreçten hiçbir şey çıkmaz. Ayrıntı:
+[`docs/reference/observability.md`](docs/reference/observability.md).
+
 ![Terminal: pnpm architect doctor sapma olmadığını raporlar, ardından pnpm generate 23 dosyalık bir paket üretir; metrikler 18/18, doğrulama ok](docs/assets/terminal-demo.svg)
 
 ### Dokümantasyon
@@ -96,6 +104,7 @@ logger kapanışta flush edilir. Ayrıntı: [`docs/reference/logging.md`](docs/r
 | [Yerel ve barındırılan](docs/getting-started/local-vs-hosted.md) | self-host ile ücretli sürüm arasındaki fark: kimlik, kiracılık, depolama, kotalar |
 | [`docs/guides/`](docs/guides/README.md) | fikir → paket, depo → state, sohbetle düzenleme, sandbox |
 | [`docs/reference/`](docs/reference/README.md) | uçlar, MCP araçları, `ArchState`, ortam değişkenleri |
+| [OpenAPI 3.1 spec](https://furkanarslangray-design.github.io/architect-studio/reference/openapi.yaml) | makine okunur HTTP sözleşmesi; doküman sitesiyle yayınlanır (kaynak: [`docs/reference/openapi.yaml`](docs/reference/openapi.yaml)) |
 | [`docs/architecture.md`](docs/architecture.md) | bileşen, istek ve çok kiracılı veri şemaları |
 | [`docs/operations/`](docs/operations/README.md) | dağıtım, migration, yedekleme, sağlık |
 | [`docs/security/`](docs/security/README.md) | tehdit modeli ve sır yönetimi |
@@ -214,9 +223,9 @@ komut şudur:
 pnpm generate -- --idea "Postgres, Redis events, React storefront" --demo --extract out/package
 ```
 
-Sunucu **HTTP API ve MCP stdio** sunar. `GET /`, `200` + `application/json` ile API
-karşılama yanıtı döner (ad, sürüm, `mode: "api"`, aktif `/api/*` uçları); tüm `/api/*`
-uçları çalışır.
+Sunucu **HTTP API ve MCP stdio** sunar. Tarayıcıda `GET /` `302` ile `/giris` adresine
+yönlendirir; API istemcileri `/api/health` ve `/api/version` kullanır. Tüm `/api/*` uçları
+çalışır.
 
 ## Boru hattı
 
@@ -342,10 +351,10 @@ ajan yöneticileri karıştırmaz.
 
 | Yöntem | Yol | Açıklama |
 |---|---|---|
-| GET | `/` | API karşılama JSON'u (`name`, `version`, `mode`, `endpoints`) |
+| GET | `/` | Tarayıcılar için `/giris` adresine `302`; API istemcileri `/api/health` ve `/api/version` kullanır |
 | GET | `/api/health` | `{ ok, version }` |
 | GET | `/api/version` | Sürüm, tokenizer ve diller |
-| GET | `/api/docs` | API referans sayfası (HTML); [OpenAPI 3.1 spec](docs/reference/openapi.yaml) ile aynı yol tablosundan üretilir |
+| GET | `/api/docs` | API referans sayfası (HTML); [OpenAPI 3.1 spec](https://furkanarslangray-design.github.io/architect-studio/reference/openapi.yaml) ([kaynak](docs/reference/openapi.yaml)) ile aynı yol tablosundan üretilir |
 | GET | `/giris` | Giriş ve kayıt ekranı |
 | GET | `/workspace` | Workspace listesi (kartlar, oluştur, yeniden adlandır, sil) |
 | GET | `/canvas`, `/workspace/{id}`, `/workspace/{id}/uret` | Tuval, workspace tuvali ve üretim ekranı (tek HTML belgesi, derleme adımı yok) |
@@ -358,18 +367,28 @@ ajan yöneticileri karıştırmaz.
 | POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Hesap ve oturum (`Set-Cookie`, yazmalarda CSRF belirteci) |
 | POST | `/api/guest/session` | Misafir tuvali için imzalı çerez (`/canvas` girişsiz açılır; misafir çalışması tarayıcıda kalır, kaydedilmez) |
 | GET | `/api/me` | Hesap, plan, deneme ve kotalar (`{user, trial, quotas}`) |
+| GET | `/api/quota` | Plan, kalan aylık kota, krediler, sıfırlama tarihi ve günlük/haftalık kullanım |
+| GET | `/api/settings/profile`, `PATCH /api/settings/profile` | Hesap adı ve e-postasını oku veya güncelle |
+| GET | `/api/settings/sessions`, `DELETE /api/settings/sessions/{id}`, `POST /api/settings/sessions/revoke-others` | Oturumları listele; birini veya diğerlerinin tümünü sonlandır |
 | POST | `/api/trial` | Denemeyi başlatır (`201`, `409 device_used`) |
 | POST | `/api/billing/checkout` | `{checkoutUrl}`; ödeme kapalıyken `503 billing_disabled` |
 | POST | `/api/webhooks/polar` | Polar webhook'u; imza süreç içinde doğrulanır |
-| GET/POST | `/api/keys`, `DELETE /api/keys/{id}` | `arch_live_*` API anahtarları: listele, bir kez oluştur, iptal et |
+| GET/POST | `/api/keys`, `DELETE /api/keys/{id}` | `arch_live_*` API anahtarları: bir kez düz belirteçle oluştur, önekle listele, iptal et |
 | POST | `/api/chat` | `{ state, message }` → güncel state, diyagram, dosyalar, değişiklikler |
 | POST | `/api/reverse` | `{ path, useRea? }` → `ArchState`, bulgular, özet, REA raporu |
 | POST | `/api/reverse/jobs` | `/api/reverse` ile aynı gövde; `202 { jobId, status, events }` |
+| GET | `/api/reverse/jobs` | Saklanan işler (`{ jobs: [{ id, state, createdAt, events }] }`) |
 | GET | `/api/reverse/jobs/{id}` | İş durumu ve tüm olay geçmişi |
 | GET | `/api/reverse/jobs/{id}/events` | `text/event-stream`: `scan → rea → merge → validate → done\|error` |
-| GET | `/api/projects` | Projeler ve revizyon sayıları (`mode: file\|memory`) |
+| GET | `/api/workspaces` | Revizyon sayılarıyla workspace listesi (`{ workspaces, count, empty, mode }`) |
+| POST | `/api/workspaces` | `{ name }` → `201 { workspace }` |
+| GET/PATCH/DELETE | `/api/workspaces/{id}` | Bir workspace'i oku, yeniden adlandır veya sil (silme revizyon/paketleri de siler) |
+| GET | `/api/projects` | Projeler ve revizyon sayıları (`mode: file\|memory\|postgres`); uyumluluk takma adı |
 | POST | `/api/projects` | `{ name }` → `201 { project }` |
 | GET | `/api/projects/{id}` | Proje, revizyon geçmişi ve paket sayısı |
+| GET | `/api/projects/{id}/canvas` | Güncel tuval durumu, son sürüm kimliği, revizyonlar ve paket sayısı |
+| PUT | `/api/projects/{id}/canvas` | `{ state, version, message?, source? }` → `201 { revision, version, revisionId }`; bayat sürümde `409 version_conflict` |
+| POST | `/api/projects/{id}/drift` | `{ path, state? }` → `{ drift, merged, code }`: tuval ↔ kod farkı (yalnız tuval, yalnız kod, değişen) ve birleşik state; hiç yazmaz |
 | POST | `/api/projects/{id}/revisions` | `{ state, message? }` → `201 { revision }` |
 | GET | `/api/projects/{id}/revisions` | Revizyon geçmişi, yeniden eskiye (state yok) |
 | POST | `/api/projects/{id}/restore/{revisionId}` | Revizyonu yeni bir revizyon olarak geri yükler |
@@ -403,6 +422,15 @@ Eski state'ler `parseStateReport` ile yükseltilir; uyarılar kaybolmaz: `/api/p
 `X-State-Warnings` başlığında döner (ZIP aktığı için JSON gövde yoktur), CLI ise
 `State migration: …` satırını stderr'e yazar; böylece `--preview` JSON'u stdout'ta makine
 tarafından okunabilir kalır.
+
+### Sohbetle mimari
+
+Mimari sohbet (`POST /api/chat`) doğal dil komutlarını (`Redis önbelleği ekle`, `Order
+entity'sine status alanı ekle`, `microservice'lere böl`) `ArchState` üzerine deterministik
+olarak uygular; BYOK modunda LLM devralır ve hata durumunda deterministik motora düşer.
+Alan ekleme yalnız açık bir alan ifadesi, tipli bir tanımlayıcı veya camelCase/snake_case
+bir tanımlayıcıda tetiklenir — yalnızca "add" içeren bir cümle alan sayılmaz. Mikroservis
+bölme yalnız `microservice(s)` veya servis sözcüğü + `split|böl|ayır` ile çalışır.
 
 ## Tersine mühendislik (REA)
 
@@ -807,18 +835,18 @@ flowchart LR
 ## Testler
 
 ```bash
-pnpm test        # nx run-many -t test — 129 dosyada 873 test (861 geçti, 12 atlandı)
+pnpm test        # nx run-many -t test — 131 dosyada 880 test (871 geçti, 9 atlandı)
 pnpm typecheck   # nx run-many -t typecheck — 13 proje
 pnpm build       # typecheck + test
 ```
 
-2026-12-29 tarihli tam `pnpm exec vitest run` koşusu 129 test dosyası (126 geçti, 3 atlandı) ve
-873 test (861 geçti, 12 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
+2026-12-30 tarihli tam `pnpm exec vitest run` koşusu 131 test dosyası (128 geçti, 3 atlandı) ve
+880 test (871 geçti, 9 atlandı) bildirdi. Postgres ve S3 uyumlu depoyu süren paketler,
 `TEST_DATABASE_URL` / `TEST_S3_*` yokken yerelde atlanır; CI bunları koşar.
 
 | Paket | Test dosyası |
 |---|---|
-| app | 72 |
+| app | 75 |
 | core | 16 |
 | billing | 8 |
 | db | 9 |
@@ -916,7 +944,7 @@ README koddan güncellenir, tersi değil:
 | Yer | Değer | Kural |
 |---|---|---|
 | `package.json` → `version` | `2.10.0` | Tek kaynak |
-| `packages/app/src/server.ts` → `APP_VERSION` | `2.10.0` | `/`, `/api/health`, `/api/version` tarafından sunulur |
+| `packages/app/src/server.ts` → `APP_VERSION` | `2.10.0` | `/api/health`, `/api/version` tarafından sunulur |
 | `packages/mcp/src/index.ts` → `MCP_SERVER_VERSION` | `2.10.0` | MCP el sıkışmasında bildirilir |
 | Bu README başlığı, rozetler ve [Testler](#testler) tablosu | kodu izler | Bağımsız sürüm numarası yok |
 | `packages/*/package.json` | `0.1.0` (`nx-plugin` `0.0.0`) | Özel workspace paketleri; yayınlanmaz, sürüm numarası değildir |
@@ -946,14 +974,16 @@ yaratırdı. Test sayıları, Node ve bağımlılık sürümleri de aynı politi
 
 ## Bilinçli sınırlar
 
-- **Bazı sertleştirmeler şimdilik bilerek açık.** Kalıcı `reverse_jobs` kuyruğu ve
-  worker'ı var (`0011_jobs.sql`, `packages/db/src/job-queue.ts`,
-  `packages/app/src/job-worker.ts`) ama `POST /api/reverse/jobs` hâlâ süreç içi koşucuyu
-  kullanıyor; yeniden başlatma uçuştaki işleri düşürür. Playwright/axe kontrolleri yalnız yerelde
-  (`pnpm a11y`), CI'da değil; `server.ts` uç grupları henüz bölünmedi.
+- **Bazı refaktörler ve bir bağımlılık yükseltmesi bilerek açık.** `server.ts` tüm uç
+  gruplarını tek `createServer` kapanışında tutar (reverse HTTP/SSE yardımcıları zaten
+  `reverse-jobs-http.ts` içinde); `packages/cloud/src/index.ts` içindeki AWS SDK /
+  `@smithy/*` tip uyuşmazlığı gruplu Dependabot yükseltmesini (#51) engelliyor.
+  Playwright/axe kontrolleri (`pnpm a11y`) yalnız yerelde, CI'da değil. Kalıcı
+  `reverse_jobs` kuyruğu Postgres modunda bağlı; bellek modu süreç içi koşucuyu kullanır.
   Ayrıntı: [`docs/plan/audit-deferred.md`](docs/plan/audit-deferred.md).
-- **Beyaz etiket kaynaktan derlenir.** `brand/brand.json` ve `scripts/brand.mjs` ad, logo,
-  favicon, renk ve kökeni değiştirir; müşteri imajı yeniden derler; `LICENSE`/`NOTICE`
+- **Beyaz etiket kaynaktan derlenir.** `brand/brand.json` ve `scripts/brand.mjs` ad, sayfa
+  başlığı, logo, favicon, renk, köken, e-posta gönderici adı ve doküman başlığını değiştirir;
+  müşteri imajı yeniden derler ve doküman sitesini yeniden yayınlar; `LICENSE`/`NOTICE`
   Apache-2.0 kalır. MCP kayıt girdisi taslaktır (`server.json`); buradan npm'e yayın
   yapılmaz.
 

@@ -1,5 +1,6 @@
 import { messagesFor, t, type AnyMessageKey, type Locale } from "@architect-studio/core";
 
+import { BRAND } from "./brand";
 import { SITE_HEAD_TAGS } from "./site-assets";
 import { TOKENS_CSS } from "./tokens";
 import { UTILITY_CSS } from "./layout-utilities";
@@ -829,8 +830,8 @@ function sidebarNav(active: Active, locale: Locale): string {
 export function appHeader(active: Active, locale: Locale = "tr"): string {
   return `<header class="app-header">
   <a class="brand focus-ring" href="/workspace">
-    <span class="logo" aria-hidden="true">A</span>
-    <span class="brand-text">architect-studio</span>
+    <span class="logo" aria-hidden="true">${BRAND.logo.mark}</span>
+    <span class="brand-text">${escapeAttr(BRAND.name)}</span>
   </a>
   <nav class="header-nav" aria-label="${t(locale, "nav.label")}">${headerNav(active, locale)}</nav>
   <div class="header-right">
@@ -1302,7 +1303,7 @@ export function appPage(options: {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="${escapeAttr(description)}">
-${SITE_HEAD_TAGS}<title>${escapeAttr(title)} — architect-studio</title>
+${SITE_HEAD_TAGS}<title>${escapeAttr(title)} — ${escapeAttr(BRAND.pageTitle)}</title>
 <style>${UI_CSS}</style>
 </head>
 <body${design ? ` data-design="${design}"` : ""}>

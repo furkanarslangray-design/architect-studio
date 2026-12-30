@@ -2,7 +2,9 @@
 
 Look-up pages for the HTTP surface, the MCP tools, the `ArchState` contract and
 the environment. Machine-readable HTTP contract: [`openapi.yaml`](openapi.yaml)
-(OpenAPI 3.1); human-readable page: `GET /api/docs` on a running server. The long-form prose (payloads, error semantics, examples) stays
+(OpenAPI 3.1), also published with the docs site at
+<https://furkanarslangray-design.github.io/architect-studio/reference/openapi.yaml>;
+human-readable page: `GET /api/docs` on a running server. The long-form prose (payloads, error semantics, examples) stays
 in the [README](../../README.md); this folder is the index and the moved
 contract documents.
 
@@ -14,7 +16,7 @@ on a loopback server and fails if the router stops serving it
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/` | API welcome JSON (`name`, `version`, `mode`, `endpoints`) |
+| GET | `/` | `302` to `/giris` for browsers; API clients use `/api/health` and `/api/version` |
 | GET | `/api/health` | `{ ok, version }` |
 | GET | `/api/version` | Version, tokenizer, languages |
 | GET | `/api/docs` | HTML API reference generated from `packages/app/src/api-docs.ts`; the same table produces [`openapi.yaml`](openapi.yaml) |
@@ -34,7 +36,7 @@ on a loopback server and fails if the router stops serving it
 | GET | `/api/workspaces/{id}` | Workspace, revisions, package count |
 | PATCH | `/api/workspaces/{id}` | `200 { workspace }`; `400 invalid_name` |
 | DELETE | `/api/workspaces/{id}` | `200 { deleted: true, workspaceId }`; cascades revisions and packages |
-| GET | `/api/projects` | Projects with revision counts (compatibility alias) |
+| GET | `/api/projects` | Projects with revision counts, `mode: file\|memory\|postgres` (compatibility alias) |
 | POST | `/api/projects` | `201 { project }` |
 | GET | `/api/projects/{id}` | Project, revisions, package count |
 | GET | `/api/projects/{id}/revisions` | Revision history |

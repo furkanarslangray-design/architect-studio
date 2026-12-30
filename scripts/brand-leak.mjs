@@ -6,10 +6,15 @@ import { join } from "node:path";
 const brand = JSON.parse(readFileSync("brand/brand.json", "utf8"));
 const legacy = ["Morluto", "Architect Studio"].filter((name) => name.toLowerCase() !== brand.name.toLowerCase());
 const roots = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
-const targets = roots.length > 0 ? roots : ["brand/generated", "packages/app/src/brand.ts", "site"];
+// Runtime surfaces: generated assets, every app page/template, the docs builder and the built site.
+const targets = roots.length > 0
+  ? roots
+  : ["brand/generated", "packages/app/src", "scripts/build-docs.mjs", "site"];
 const skip = /(LICENSE|NOTICE|CHANGELOG|archive\/legal|\.map$)/;
+const skippedSegments = /(^|\/)(tests?|__snapshots__)(\/|$)/;
 let hits = 0;
 function walk(path) {
+  if (skippedSegments.test(path)) return;
   if (!existsSync(path)) return;
   const info = statSync(path);
   if (info.isDirectory()) {
