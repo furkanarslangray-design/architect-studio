@@ -55,8 +55,8 @@ function renderLibrarySection(): string {
 
 
 const WORKSPACES_BODY = `
-<div class="sr-only" aria-hidden="true" data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D13 D14 D23 D29 D30"></div>
-<div class="sr-only" aria-hidden="true" data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D13 D14 D23 D29 D30"></div>
+<div class="sr-only" aria-hidden="true" data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D13 D14 D23 D29 D30 D38 D39 D42 D43"></div>
+<div class="sr-only" aria-hidden="true" data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D13 D14 D23 D29 D30 D38 D39 D42 D43"></div>
 <div class="page-head">
   <div>
     <p class="label">Çalışma alanı</p>
@@ -372,19 +372,25 @@ const WORKSPACES_SCRIPT = `
     saving = true;
     submit.disabled = true;
     submit.textContent = editingId ? "Kaydediliyor…" : "Oluşturuluyor…";
+    submit.setAttribute("data-state", "busy");
+    submit.setAttribute("aria-busy", "true");
     var method = editingId ? "PATCH" : "POST";
     var url = editingId ? "/api/workspaces/" + encodeURIComponent(editingId) : "/api/workspaces";
     APP.request(method, url, { name: name }).then(function (result) {
       saving = false;
       submit.disabled = false;
       submit.textContent = editingId ? "Kaydet" : "Oluştur";
+      submit.setAttribute("aria-busy", "false");
       if (APP.handleUnauthorized(result)) return;
       if (!result.ok) {
+        submit.setAttribute("data-state", "error");
         formError.hidden = false;
         formError.textContent = APP.errorText(result);
         nameInput.setAttribute("aria-invalid", "true");
+        APP.showToast(APP.errorText(result), "error", APP.errorCodeFor(result));
         return;
       }
+      submit.setAttribute("data-state", "done");
       var wasEdit = !!editingId;
       dialog.hidden = true;
       editingId = null;
@@ -394,8 +400,11 @@ const WORKSPACES_SCRIPT = `
       saving = false;
       submit.disabled = false;
       submit.textContent = editingId ? "Kaydet" : "Oluştur";
+      submit.setAttribute("data-state", "error");
+      submit.setAttribute("aria-busy", "false");
       formError.hidden = false;
       formError.textContent = "Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.";
+      APP.showToast("Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "error", "E000");
     });
   }
 
@@ -412,13 +421,13 @@ const WORKSPACES_SCRIPT = `
       APP.request("DELETE", "/api/workspaces/" + encodeURIComponent(id)).then(function (result) {
         if (APP.handleUnauthorized(result)) return;
         if (!result.ok) {
-          APP.showToast(APP.errorText(result), "error");
+          APP.showToast(APP.errorText(result), "error", APP.errorCodeFor(result));
           return;
         }
         APP.showToast("Workspace silindi.", "success");
         load();
       }).catch(function () {
-        APP.showToast("Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "error");
+        APP.showToast("Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "error", "E000");
       });
     });
   }
@@ -465,10 +474,10 @@ const WORKSPACES_SCRIPT = `
   function createFromTemplate(name) {
     APP.request("POST", "/api/workspaces", { name: name }).then(function (result) {
       if (APP.handleUnauthorized(result)) return;
-      if (!result.ok) { APP.showToast(APP.errorText(result), "error"); return; }
+      if (!result.ok) { APP.showToast(APP.errorText(result), "error", APP.errorCodeFor(result)); return; }
       APP.showToast("Şablondan workspace oluşturuldu.", "success");
       APP.redirect("/canvas");
-    }).catch(function () { APP.showToast("Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "error"); });
+    }).catch(function () { APP.showToast("Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "error", "E000"); });
   }
   Array.prototype.forEach.call(document.querySelectorAll("[data-template-name]"), function (button) {
     button.addEventListener("click", function () {

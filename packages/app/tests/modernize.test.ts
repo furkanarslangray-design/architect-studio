@@ -65,7 +65,7 @@ describe("token layer", () => {
   it("generates packages/app/src/tokens.ts from design/tokens.json", () => {
     const expected = renderTokensModule(loadSourceTokens(resolve(repo, "design/tokens.json")));
     expect(readFileSync(resolve(repo, "packages/app/src/tokens.ts"), "utf8")).toBe(expected);
-    expect(TOKENS_CSS).toContain("--color-bg: #06120F;");
+    expect(TOKENS_CSS).toContain("--color-bg: #0A0D0C;");
     expect(TOKENS_CSS).toContain("--bg: var(--color-bg);");
     expect(TOKENS_CSS).toContain("--space-8: 64px;");
     expect(TOKENS_CSS).toContain("--focus-ring: #5EEAD4;");

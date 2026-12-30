@@ -3,7 +3,7 @@ import { t, type Locale } from "@architect-studio/core";
 import { appPage, localizeHtml } from "./ui-shell";
 
 const PLAN_BODY = `
-<div class="sr-only" aria-hidden="true" data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D23 D29 D30"></div>
+<div class="sr-only" aria-hidden="true" data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D23 D29 D30 D38 D39 D42 D43"></div>
 <div class="page-head">
   <div>
     <p class="label">Hesap</p>
@@ -308,28 +308,39 @@ const PLAN_SCRIPT = `
     upgrading = true;
     button.disabled = true;
     button.textContent = "Yönlendiriliyor…";
+    button.setAttribute("data-state", "busy");
+    button.setAttribute("aria-busy", "true");
     APP.request("POST", "/api/billing/checkout", {}).then(function (result) {
       upgrading = false;
+      button.setAttribute("aria-busy", "false");
       if (APP.handleUnauthorized(result)) return;
       if (result.ok && result.data && result.data.checkoutUrl) {
+        button.setAttribute("data-state", "done");
         APP.redirect(result.data.checkoutUrl);
         return;
       }
       if (result.status === 503) {
         upgradeUnavailable = true;
+        button.setAttribute("data-state", "error");
         button.textContent = "Destek ile iletişim";
         button.disabled = true;
         APP.setBanner(banner, APP.errorText(result), APP.errorCode(result), "warn");
+        APP.showToast(APP.errorText(result), "error", APP.errorCodeFor(result));
         return;
       }
       button.disabled = false;
       button.textContent = "Planı yükselt";
+      button.setAttribute("data-state", "error");
       APP.setBanner(banner, APP.errorText(result), APP.errorCode(result), "danger");
+      APP.showToast(APP.errorText(result), "error", APP.errorCodeFor(result));
     }).catch(function () {
       upgrading = false;
       button.disabled = false;
       button.textContent = "Planı yükselt";
+      button.setAttribute("data-state", "error");
+      button.setAttribute("aria-busy", "false");
       APP.setBanner(banner, "Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "network_error", "danger");
+      APP.showToast("Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "error", "E000");
     });
   });
 
@@ -338,22 +349,31 @@ const PLAN_SCRIPT = `
     if (button.disabled) return;
     button.disabled = true;
     button.textContent = "Başlatılıyor…";
+    button.setAttribute("data-state", "busy");
+    button.setAttribute("aria-busy", "true");
     var body = {};
     if (me && me.user && me.user.email) body.email = me.user.email;
     APP.request("POST", "/api/trial", body).then(function (result) {
       button.disabled = false;
+      button.setAttribute("aria-busy", "false");
       button.textContent = "14 günlük denemeyi başlat";
       if (APP.handleUnauthorized(result)) return;
       if (!result.ok) {
+        button.setAttribute("data-state", "error");
         APP.setBanner(banner, APP.errorText(result), APP.errorCode(result), "danger");
+        APP.showToast(APP.errorText(result), "error", APP.errorCodeFor(result));
         return;
       }
+      button.setAttribute("data-state", "done");
       APP.showToast("Pro denemesi başladı.", "success");
       load();
     }).catch(function () {
       button.disabled = false;
+      button.setAttribute("data-state", "error");
+      button.setAttribute("aria-busy", "false");
       button.textContent = "14 günlük denemeyi başlat";
       APP.setBanner(banner, "Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "network_error", "danger");
+      APP.showToast("Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "error", "E000");
     });
   });
 

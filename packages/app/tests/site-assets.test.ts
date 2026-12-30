@@ -33,7 +33,7 @@ describe("public site assets", () => {
     expect(body).toBe(SITE_ICON_SVG);
     expect(body).toContain("<svg");
     expect(body).toContain("#5EEAD4");
-    expect(body).toContain("#06120F");
+    expect(body).toContain("#0A0D0C");
   });
 
   it("serves a web app manifest with name, colours and an icon", async () => {
@@ -56,8 +56,8 @@ describe("public site assets", () => {
     expect(manifest.start_url).toBe("/giris");
     expect(manifest.scope).toBe("/");
     expect(manifest.display).toBe("standalone");
-    expect(manifest.theme_color).toBe("#06120F");
-    expect(manifest.background_color).toBe("#06120F");
+    expect(manifest.theme_color).toBe("#0A0D0C");
+    expect(manifest.background_color).toBe("#0A0D0C");
     expect(manifest.icons.length).toBeGreaterThan(0);
     expect(manifest.icons[0].type).toBe("image/svg+xml");
     expect(manifest.icons[0].src).toMatch(/^data:image\/svg\+xml;base64,/);
@@ -113,7 +113,7 @@ describe("page head tags", () => {
       const html = await response.text();
       expect(html, path).toContain('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,');
       expect(html, path).toContain('<link rel="manifest" href="/manifest.webmanifest">');
-      expect(html, path).toContain('<meta name="theme-color" content="#06120F">');
+      expect(html, path).toContain('<meta name="theme-color" content="#0A0D0C">');
       const csp = response.headers.get("content-security-policy") ?? "";
       expect(csp, path).toContain("manifest-src 'self'");
     }

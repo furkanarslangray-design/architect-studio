@@ -48,14 +48,14 @@ describe("canvas page route", () => {
   });
 
   it("carries the layout, tokens and node kinds from FRONTEND.md", () => {
-    for (const token of ["#06120F", "#10231D", "#132B24", "#1E3D34", "#E6F4EF", "#93B4AA", "#5EEAD4"]) {
+    for (const token of ["#0A0D0C", "#111615", "#141A18", "#222A27", "#E2E8E5", "#98A59F", "#5EEAD4"]) {
       expect(CANVAS_PAGE).toContain(token);
     }
-    expect(CANVAS_PAGE).toContain("240px");
-    expect(CANVAS_PAGE).toContain("300px");
-    expect(CANVAS_PAGE).toContain("56px");
+    expect(CANVAS_PAGE).toContain("196px");
+    expect(CANVAS_PAGE).toContain("280px");
+    expect(CANVAS_PAGE).toContain("38px");
     expect(CANVAS_PAGE).toContain("44px");
-    expect(CANVAS_PAGE).toContain("background-size: 40px 40px");
+    expect(CANVAS_PAGE).toContain("background-size: 16px 16px");
     expect(CANVAS_PAGE).toContain("width: 200px; height: 96px");
     for (const kind of ["service", "database", "queue"]) {
       expect(CANVAS_PAGE).toContain(`data-kind="${kind}"`);
@@ -1071,5 +1071,96 @@ describe("canvas library drawer and extras", () => {
     await wait();
     expect(guest.dom.window.document.getElementById("usage-ring")?.hidden).toBe(true);
     guest.dom.window.close();
+  });
+});
+
+describe("CAD UI", () => {
+  it("shows live status metrics for nodes, validation and token target", async () => {
+    const { dom } = renderCanvas({ storage: { "architect-canvas-tour": "1" } });
+    const { window } = dom;
+    await wait();
+    const doc = window.document;
+    expect(doc.getElementById("status-nodes")?.textContent).toBe("0");
+    expect(doc.getElementById("status-validation")?.textContent).toBe("100%");
+    const initialTokens = Number(doc.getElementById("status-tokens")?.textContent);
+    doc.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    doc.querySelectorAll<HTMLButtonElement>(".palette-row")[1].click();
+    expect(doc.getElementById("status-nodes")?.textContent).toBe("2");
+    expect(doc.getElementById("status-validation")?.textContent).toBe("100%");
+    expect(Number(doc.getElementById("status-tokens")?.textContent)).toBeGreaterThan(initialTokens);
+    dom.window.close();
+  });
+
+  it("saves with Ctrl+S and moves the button through busy, done and error", async () => {
+    const { dom, calls } = renderCanvas({ storage: { "architect-canvas-tour": "1" } });
+    const { window } = dom;
+    await wait();
+    window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true, cancelable: true }));
+    const save = window.document.getElementById("save") as HTMLButtonElement;
+    expect(save.getAttribute("data-state")).toBe("busy");
+    expect(save.getAttribute("aria-busy")).toBe("true");
+    await wait();
+    expect(calls.some((call) => call.method === "PUT" && call.url === "/api/projects/p1/canvas")).toBe(true);
+    expect(save.getAttribute("data-state")).toBe("done");
+    expect(window.document.getElementById("save-state")?.textContent).toBe("kaydedildi");
+    dom.window.close();
+
+    const failed = renderCanvas({
+      storage: { "architect-canvas-tour": "1" },
+      routes: { "PUT /api/projects/p1/canvas": () => response(500, { error: "Server failed", code: "internal" }) },
+    });
+    await wait();
+    failed.dom.window.document.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    (failed.dom.window.document.getElementById("save") as HTMLButtonElement).click();
+    await wait();
+    const failedSave = failed.dom.window.document.getElementById("save") as HTMLButtonElement;
+    expect(failedSave.getAttribute("data-state")).toBe("error");
+    const toast = failed.dom.window.document.getElementById("toast") as HTMLElement;
+    expect(toast.hidden).toBe(false);
+    expect(toast.textContent).toMatch(/^E500 · /);
+    expect(failed.dom.window.document.querySelectorAll("#toast")).toHaveLength(1);
+    failed.dom.window.close();
+  });
+
+  it("deletes the selected node with Delete and pans with Space + drag", async () => {
+    const { dom } = renderCanvas({ storage: { "architect-canvas-tour": "1" } });
+    const { window } = dom;
+    await wait();
+    const doc = window.document;
+    const canvas = doc.getElementById("canvas") as HTMLElement;
+    doc.querySelectorAll<HTMLButtonElement>(".palette-row")[0].click();
+    expect(doc.querySelectorAll(".node")).toHaveLength(1);
+    const node = doc.querySelector<HTMLElement>(".node")!;
+    node.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 10, clientY: 10 }));
+    window.dispatchEvent(new window.MouseEvent("mouseup", { bubbles: true }));
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+    expect(doc.querySelectorAll(".node")).toHaveLength(0);
+
+    const stage = doc.getElementById("stage") as HTMLElement;
+    const before = stage.style.transform;
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true, cancelable: true }));
+    expect(canvas.classList.contains("pan-ready")).toBe(true);
+    canvas.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, clientX: 100, clientY: 100 }));
+    window.dispatchEvent(new window.MouseEvent("mousemove", { bubbles: true, clientX: 140, clientY: 130 }));
+    window.dispatchEvent(new window.MouseEvent("mouseup", { bubbles: true }));
+    window.dispatchEvent(new window.KeyboardEvent("keyup", { key: " ", code: "Space", bubbles: true }));
+    expect(canvas.classList.contains("pan-ready")).toBe(false);
+    expect(stage.style.transform).not.toBe(before);
+    dom.window.close();
+  });
+
+  it("lists page navigation commands in the canvas palette", async () => {
+    const { dom } = renderCanvas({ storage: { "architect-canvas-tour": "1" } });
+    const { window } = dom;
+    await wait();
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true }));
+    const input = window.document.getElementById("command-input") as HTMLInputElement;
+    input.value = "sayfa";
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    const labels = [...window.document.querySelectorAll("#command-list button")].map((button) => button.textContent || "");
+    expect(labels.join(" | ")).toContain("Plan ve kota");
+    expect(labels.join(" | ")).toContain("Ayarlar");
+    dom.window.close();
   });
 });

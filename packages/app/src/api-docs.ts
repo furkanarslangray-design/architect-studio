@@ -269,6 +269,21 @@ tbody tr:hover td { background: var(--accent-soft); }
 .m-put, .m-patch { background: rgb(251 191 36 / 0.14); color: var(--warning); }
 .m-delete { background: var(--danger-bg); color: var(--danger); }
 footer { margin-top: 28px; color: var(--text-tertiary); font-size: 13px; }
+/* CAD v4: mat zemin, 1px kenar, küçük yarıçap, animasyon yok. */
+* { animation: none !important; }
+body { background: var(--bg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; padding: 28px 16px 56px; }
+main { animation: none; }
+h1 { font-size: 24px; letter-spacing: 0; font-weight: 600; }
+h2 { font-size: 11px; letter-spacing: 0.1em; color: var(--text-tertiary); margin: 24px 0 8px; }
+a { color: var(--text-primary); text-decoration-color: var(--border-strong); text-underline-offset: 2px; }
+a:hover { text-decoration-color: var(--accent); }
+.table-wrap { border-radius: var(--radius-lg); background: var(--surface-panel); border: 1px solid var(--border-subtle); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+th, td { padding: 8px 10px; font-size: 13px; }
+th { font-size: 10px; letter-spacing: 0.1em; color: var(--text-tertiary); }
+tbody tr:hover td { background: var(--card-hover); }
+.m { border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); min-width: 54px; font-size: 10px; padding: 2px 6px; }
+.m-post { background: var(--card-hover); color: var(--text-secondary); }
+td code, th code { font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   body { padding: 24px 14px 56px; }
   th, td { padding: 10px 12px; }

@@ -11,18 +11,18 @@ export const BRAND = {
   "supportEmail": "support@architect-studio.example",
   "logo": {
     "mark": "A",
-    "background": "#06120F",
-    "surface": "#10231D",
-    "stroke": "#1E3D34",
+    "background": "#0A0D0C",
+    "surface": "#111615",
+    "stroke": "#222A27",
     "accent": "#5EEAD4"
   },
   "colors": {
-    "bg": "#06120F",
-    "surface": "#10231D",
-    "border": "#1E3D34",
+    "bg": "#0A0D0C",
+    "surface": "#111615",
+    "border": "#222A27",
     "accent": "#5EEAD4",
-    "text": "#E6F4F1",
-    "muted": "#93B4AC"
+    "text": "#E2E8E5",
+    "muted": "#98A59F"
   },
   "legal": {
     "license": "Apache-2.0",

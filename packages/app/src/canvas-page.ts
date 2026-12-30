@@ -40,7 +40,7 @@ function renderPage(locale: Locale, guest = false): string {
 ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle").replace(/^architect-studio/, BRAND.pageTitle)}</title>
 <style>${CANVAS_CSS}</style>
 </head>
-<body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D18 D19 D20 D21 D22 D23 D24 D27 D28 D29 D30 D31 D32 D33 D34 D35 D36 D37">
+<body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D18 D19 D20 D21 D22 D23 D24 D27 D28 D29 D30 D31 D32 D33 D34 D35 D36 D37 D38 D39 D40 D41 D42 D43">
 <header class="topbar" data-design="D07">
   <a class="logo focus-ring" href="/workspace" aria-label="${tr("app.homeLabel")}">${BRAND.logo.mark}</a>
   <span class="brand">${BRAND.name}</span>
@@ -248,10 +248,17 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle").replace(/^architect-studio/, BR
   </section>
 </main>
 
-<footer class="statusbar">
-  <span id="counts">0</span>
+<footer class="statusbar" aria-label="Durum çubuğu" data-design="D40">
+  <span class="status-metrics">
+    <span id="counts">0</span>
+    <span class="status-metric">düğüm <b id="status-nodes">0</b></span>
+    <span class="status-metric">doğrulama <b id="status-validation">100%</b></span>
+    <span class="status-metric">hedef ~<b id="status-tokens">0</b> tok</span>
+  </span>
   <span class="status-right"><span class="status-dot" id="status-dot" aria-hidden="true"></span><span id="save-state">${tr("canvas.unsaved")}</span></span>
 </footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden data-design="D43"></div>
 
 <div class="drawer-backdrop" id="library-backdrop" hidden></div>
 <aside class="library-drawer" id="library-drawer" role="dialog" aria-modal="true" aria-labelledby="library-title" hidden data-design="D31">
@@ -304,6 +311,9 @@ ${SITE_HEAD_TAGS}<title>${tr("canvas.pageTitle").replace(/^architect-studio/, BR
       <li><span>Kütüphane çekmecesi</span><kbd>Kütüphane</kbd></li>
       <li><span>Komut paleti</span><kbd>Ctrl + K</kbd></li>
       <li><span>Geri al / İleri al</span><kbd>Ctrl + Z / Ctrl + Shift + Z</kbd></li>
+      <li><span>Kaydet</span><kbd>Ctrl + S</kbd></li>
+      <li><span>Seçili düğümü / bağlantıyı sil</span><kbd>Delete</kbd></li>
+      <li><span>Tuvali kaydır</span><kbd>Space + sürükle</kbd></li>
       <li><span>Otomatik yerleşim</span><kbd>⤢</kbd></li>
       <li><span>Dışa aktar (PNG / SVG / JSON)</span><kbd>Komut paleti</kbd></li>
       <li><span>Bu yardım</span><kbd>?</kbd></li>

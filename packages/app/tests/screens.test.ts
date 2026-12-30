@@ -106,7 +106,7 @@ describe("screen routes", () => {
       const html = await res.text();
       expect(html, path).toContain('name="viewport"');
       expect(html, path).toContain('lang="tr"');
-      for (const token of ["#06120F", "#10231D", "#132B24", "#1E3D34", "#E6F4EF", "#93B4AA", "#5EEAD4"]) {
+      for (const token of ["#0A0D0C", "#111615", "#141A18", "#222A27", "#E2E8E5", "#98A59F", "#5EEAD4"]) {
         expect(html, `${path} ${token}`).toContain(token);
       }
       for (const marker of markers) expect(html, `${path} ${marker}`).toContain(marker);
@@ -227,6 +227,7 @@ describe("sign-in and registration screen", () => {
 
     expect(submit.disabled).toBe(true);
     expect(submit.textContent).toBe("Giriş yapılıyor…");
+    expect(submit.getAttribute("data-state")).toBe("busy");
     const posted = calls.find((call) => call.method === "POST" && call.url === "/api/auth/login");
     expect(posted?.body).toEqual({ email: "ada@example.test", password: "wrong-password" });
 
@@ -239,6 +240,11 @@ describe("sign-in and registration screen", () => {
     expect(error?.textContent).toContain("E-posta veya parola yanlış.");
     expect(window.document.getElementById("auth-error-code")?.textContent).toBe("invalid_credentials");
     expect(password.getAttribute("aria-invalid")).toBe("true");
+    expect(submit.getAttribute("data-state")).toBe("error");
+    const notice = window.document.getElementById("toast") as HTMLElement;
+    expect(notice.hidden).toBe(false);
+    expect(notice.textContent).toMatch(/^E401 · /);
+    expect(window.document.querySelectorAll("#toast")).toHaveLength(1);
     dom.window.close();
   });
 
@@ -866,5 +872,63 @@ describe("language selection over HTTP", () => {
     } finally {
       await new Promise<void>((resolve, reject) => local.close((error) => (error ? reject(error) : resolve())));
     }
+  });
+});
+
+describe("CAD command palette and notices", () => {
+  function routes(extra: Record<string, Handler> = {}) {
+    return {
+      "GET /api/me": () =>
+        response(200, {
+          user: { id: "local", plan: "pro", email: null, authenticated: false },
+          trial: { endsAt: null, active: false },
+          quotas: {},
+        }),
+      "GET /api/workspaces": () => response(200, { workspaces: [], count: 0, empty: true, mode: "memory" }),
+      ...extra,
+    };
+  }
+
+  it("filters the page palette with typing and runs the selected command with Enter", async () => {
+    const { dom } = render(WORKSPACES_PAGE, { path: "/workspace", routes: routes() });
+    await wait();
+    const { window } = dom;
+    const doc = window.document;
+    doc.dispatchEvent(new window.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true }));
+    const palette = doc.getElementById("command-palette") as HTMLElement;
+    expect(palette.hidden).toBe(false);
+    const input = doc.getElementById("command-input") as HTMLInputElement;
+    input.value = "tema";
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    const visible = Array.from(palette.querySelectorAll("a")).filter((link) => !(link.parentNode as HTMLElement).hidden);
+    expect(visible).toHaveLength(1);
+    expect(visible[0].textContent).toContain("Temayı değiştir");
+    expect(visible[0].getAttribute("aria-selected")).toBe("true");
+    const before = doc.documentElement.getAttribute("data-theme");
+    input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(doc.documentElement.getAttribute("data-theme")).not.toBe(before);
+    expect(palette.hidden).toBe(true);
+    dom.window.close();
+  });
+
+  it("shows a workspace error as one technical-coded notice and marks the button error", async () => {
+    const { dom } = render(WORKSPACES_PAGE, {
+      path: "/workspace",
+      routes: routes({ "POST /api/workspaces": () => response(422, { error: "Invalid name", code: "invalid_name" }) }),
+    });
+    await wait();
+    const { window } = dom;
+    const doc = window.document;
+    (doc.getElementById("new-workspace") as HTMLButtonElement).click();
+    (doc.getElementById("workspace-name") as HTMLInputElement).value = "Orders";
+    const submit = doc.getElementById("workspace-submit") as HTMLButtonElement;
+    submit.click();
+    await wait();
+    expect(submit.getAttribute("data-state")).toBe("error");
+    const notice = doc.getElementById("toast") as HTMLElement;
+    expect(notice.hidden).toBe(false);
+    expect(notice.textContent).toMatch(/^E400 · /);
+    expect(doc.querySelectorAll("#toast")).toHaveLength(1);
+    dom.window.close();
   });
 });

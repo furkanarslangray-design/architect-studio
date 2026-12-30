@@ -57,6 +57,8 @@ ${CANVAS_TOOLS_SOURCE}
   var HISTORY_LIMIT = 50;
   var nameEditPushed = false;
   var paletteLastFocus = null;
+  var toastTimer = null;
+  var spaceHeld = false;
 
   function byId(id) { return document.getElementById(id); }
 
@@ -103,6 +105,9 @@ ${CANVAS_TOOLS_SOURCE}
   var syncList = byId("sync-list");
   var syncApply = byId("sync-apply");
   var counts = byId("counts");
+  var statusNodes = byId("status-nodes");
+  var statusValidation = byId("status-validation");
+  var statusTokens = byId("status-tokens");
   var saveLabel = byId("save-state");
   var statusDot = byId("status-dot");
   var workspaceName = byId("workspace-name");
@@ -200,10 +205,65 @@ ${CANVAS_TOOLS_SOURCE}
 
   function runViewActive() { return view === "run"; }
 
+  function validationPercent() {
+    var nodes = state.nodes || [];
+    var edges = state.edges || [];
+    var total = nodes.length + edges.length;
+    if (!total) return 100;
+    var ok = 0;
+    var seen = {};
+    nodes.forEach(function (node) {
+      var name = String(node.name == null ? "" : node.name).trim();
+      var valid = Boolean(node.id) && !seen[node.id] && name.length >= 1 && name.length <= 80 && NODE_TYPES.indexOf(node.kind) >= 0;
+      if (node.id) seen[node.id] = true;
+      if (valid) ok += 1;
+    });
+    edges.forEach(function (edge) {
+      var valid = Boolean(edge.from) && Boolean(edge.to) && edge.from !== edge.to && seen[edge.from] && seen[edge.to] && EDGE_TYPES.indexOf(edge.type || "call") >= 0;
+      if (valid) ok += 1;
+    });
+    return Math.round((ok / total) * 100);
+  }
+
+  function estimatedTokens() {
+    try { return Math.ceil(JSON.stringify(state).length / 4); } catch (error) { return 0; }
+  }
+
+  /* Tek bildirim: hata sağ altta teknik kodla görünür, yığın oluşmaz. */
+  function errorCodeFor(result) {
+    var status = result && result.status;
+    var data = (result && result.data) || {};
+    var code = data.code ? String(data.code) : "";
+    var byCode = {
+      invalid_state: "E422", validation_failed: "E422", invalid_request: "E400", invalid_name: "E400",
+      version_conflict: "E409", quota_exhausted: "E402", credits_exhausted: "E402", plan_required: "E402",
+      unauthorized: "E401", forbidden: "E403", not_found: "E404", rate_limited: "E429", payload_too_large: "E413"
+    };
+    if (byCode[code]) return byCode[code];
+    if (!status) return "E000";
+    if (status >= 500) return "E500";
+    return "E" + String(status);
+  }
+
+  function showToast(message, kind, code) {
+    var toast = byId("toast");
+    if (!toast) return;
+    var prefix = kind === "error" ? (code || "E500") + " · " : "";
+    toast.textContent = prefix + message;
+    toast.className = "toast" + (kind ? " " + kind : "");
+    toast.setAttribute("data-kind", kind || "info");
+    toast.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.hidden = true; }, 6000);
+  }
+
   function renderStatus() {
     counts.textContent = runViewActive()
       ? T("canvas.stepsCount", { count: document.querySelectorAll("#steps .step").length })
       : T("canvas.counts", { nodes: state.nodes.length, edges: state.edges.length });
+    if (statusNodes) statusNodes.textContent = String(state.nodes.length);
+    if (statusValidation) statusValidation.textContent = validationPercent() + "%";
+    if (statusTokens) statusTokens.textContent = String(estimatedTokens());
     var stateKey = saveState === "saved" ? "canvas.saved" : saveState === "failed" ? "canvas.saveFailed" : "canvas.unsaved";
     var label = busy ? busy : saving ? T("canvas.savingState") : T(stateKey);
     saveLabel.textContent = label;
@@ -224,6 +284,8 @@ ${CANVAS_TOOLS_SOURCE}
     reason = list.length ? list[0] : "";
     saveButton.disabled = saving || reason !== "";
     saveButton.textContent = saving ? T("canvas.saving") : T("canvas.save");
+    saveButton.setAttribute("data-state", saving ? "busy" : saveState === "failed" ? "error" : saveState === "saved" ? "done" : "idle");
+    saveButton.setAttribute("aria-busy", saving ? "true" : "false");
     saveReason.textContent = reason;
     saveReason.hidden = reason === "";
     saveReason.setAttribute("title", list.join(" "));
@@ -235,6 +297,10 @@ ${CANVAS_TOOLS_SOURCE}
     var running = busy !== null;
     previewButton.disabled = blocked || running;
     generateButton.disabled = blocked || running;
+    previewButton.setAttribute("data-state", busy ? "busy" : "idle");
+    generateButton.setAttribute("data-state", busy ? "busy" : "idle");
+    previewButton.setAttribute("aria-busy", busy ? "true" : "false");
+    generateButton.setAttribute("aria-busy", busy ? "true" : "false");
     generateButton.textContent = busy === T("canvas.generating") ? T("canvas.generating") : T("canvas.generate");
     previewButton.textContent = busy === T("canvas.previewing") ? T("canvas.previewing") : T("canvas.preview");
     var why = blocked ? T("canvas.blockRun") : "";
@@ -734,6 +800,7 @@ ${CANVAS_TOOLS_SOURCE}
   }
 
   nodesLayer.addEventListener("mousedown", function (event) {
+    if (spaceHeld) return;
     var card = event.target.closest ? event.target.closest(".node") : null;
     if (!card) return;
     event.preventDefault();
@@ -756,6 +823,7 @@ ${CANVAS_TOOLS_SOURCE}
       return;
     }
     if (panDrag) {
+      canvas.classList.add("panning");
       panX = panDrag.x + (event.clientX - panDrag.startX);
       panY = panDrag.y + (event.clientY - panDrag.startY);
       applyTransform();
@@ -778,6 +846,7 @@ ${CANVAS_TOOLS_SOURCE}
       onClickNode(id);
     }
     panDrag = null;
+    canvas.classList.remove("panning");
   });
 
   nodesLayer.addEventListener("touchstart", function (event) {
@@ -839,11 +908,12 @@ ${CANVAS_TOOLS_SOURCE}
   });
 
   canvas.addEventListener("mousedown", function (event) {
-    if (event.target.closest && event.target.closest(".node")) return;
-    if (event.target.closest && event.target.closest(".edge-group")) return;
-    if (selectedEdgeId) { selectedEdgeId = null; render(); }
+    if (!spaceHeld && event.target.closest && event.target.closest(".node")) return;
+    if (!spaceHeld && event.target.closest && event.target.closest(".edge-group")) return;
+    if (selectedEdgeId && !spaceHeld) { selectedEdgeId = null; render(); }
     if (panDrag) return;
     panDrag = { startX: event.clientX, startY: event.clientY, x: panX, y: panY };
+    canvas.classList.add("pan-ready");
   });
 
   canvas.addEventListener("wheel", function (event) {
@@ -1014,6 +1084,25 @@ ${CANVAS_TOOLS_SOURCE}
       event.preventDefault();
       if (byId("command-palette").hidden) openPalette(); else closePalette();
       return;
+    }
+    if (mod && !event.altKey && (event.key === "s" || event.key === "S")) {
+      event.preventDefault();
+      if (saving) return;
+      if (GUEST) { showToast(T("guest.saveDisabled"), "error", "E403"); return; }
+      if (blockers().length === 0 && projectId) {
+        writeCanvas({ state: state, version: version, message: T("canvas.messageSaved"), source: "canvas" });
+      }
+      return;
+    }
+    if (!typing && (event.key === " " || event.code === "Space") && !mod && !event.altKey) {
+      var targetTag = event.target && event.target.tagName;
+      var dialogOpen = !byId("command-palette").hidden || !byId("library-drawer").hidden || !byId("tour-dialog").hidden || !byId("shortcuts-dialog").hidden || !byId("leave-dialog").hidden;
+      if (!dialogOpen && targetTag !== "BUTTON" && targetTag !== "A" && targetTag !== "SUMMARY") {
+        spaceHeld = true;
+        canvas.classList.add("pan-ready");
+        event.preventDefault();
+        return;
+      }
     }
     if (mod && !event.altKey && (event.key === "z" || event.key === "Z")) {
       if (typing) return;
@@ -1212,6 +1301,7 @@ ${CANVAS_TOOLS_SOURCE}
         } else {
           showBanner(bannerText, described.text, bannerCode, described.code, "danger");
         }
+        showToast(described.text, "error", errorCodeFor(result));
         render();
         return;
       }
@@ -1226,6 +1316,7 @@ ${CANVAS_TOOLS_SOURCE}
       saving = false;
       saveState = "failed";
       showBanner(bannerText, T("common.networkError"), bannerCode, "network_error", "danger");
+      showToast(T("common.networkError"), "error", "E000");
       render();
     });
   }
@@ -1332,6 +1423,17 @@ ${CANVAS_TOOLS_SOURCE}
   saveButton.addEventListener("click", function () {
     if (saving || blockers().length > 0) return;
     writeCanvas({ state: state, version: version, message: T("canvas.messageSaved"), source: "canvas" });
+  });
+
+  window.addEventListener("keyup", function (event) {
+    if (event.key === " " || event.code === "Space") {
+      spaceHeld = false;
+      if (!panDrag) canvas.classList.remove("pan-ready");
+    }
+  });
+  window.addEventListener("blur", function () {
+    spaceHeld = false;
+    canvas.classList.remove("pan-ready");
   });
 
   window.addEventListener("beforeunload", function (event) {
@@ -2084,6 +2186,11 @@ ${CANVAS_TOOLS_SOURCE}
   }
 
   var COMMANDS = [
+    { id: "go-workspace", label: "Sayfa: Workspace'ler", hint: "sayfa geçiş workspace" },
+    { id: "go-plan", label: "Sayfa: Plan ve kota", hint: "sayfa hesap plan" },
+    { id: "go-settings", label: "Sayfa: Ayarlar", hint: "sayfa hesap ayarlar" },
+    { id: "go-docs", label: "Sayfa: API belgeleri", hint: "sayfa docs" },
+    { id: "save", label: "Kaydet", hint: "kaydet", keys: "Ctrl+S" },
     { id: "library", label: "Kütüphaneyi aç", hint: "desen teknoloji kart" },
     { id: "new-node", label: "Yeni düğüm ekle", hint: "servis düğüm" },
     { id: "layout", label: "Otomatik yerleşim", hint: "düzen hizala" },
@@ -2101,7 +2208,15 @@ ${CANVAS_TOOLS_SOURCE}
   var paletteResults = [];
   function runCommand(id) {
     closePalette();
-    if (id === "library") openLibrary();
+    if (id === "go-workspace") { try { window.location.assign("/workspace"); } catch (error) { window.location.href = "/workspace"; } }
+    else if (id === "go-plan") { try { window.location.assign("/hesap/plan"); } catch (error) { window.location.href = "/hesap/plan"; } }
+    else if (id === "go-settings") { try { window.location.assign("/hesap/ayarlar"); } catch (error) { window.location.href = "/hesap/ayarlar"; } }
+    else if (id === "go-docs") { try { window.location.assign("/api/docs"); } catch (error) { window.location.href = "/api/docs"; } }
+    else if (id === "save") {
+      if (GUEST) showToast(T("guest.saveDisabled"), "error", "E403");
+      else if (!saving && blockers().length === 0 && projectId) writeCanvas({ state: state, version: version, message: T("canvas.messageSaved"), source: "canvas" });
+    }
+    else if (id === "library") openLibrary();
     else if (id === "new-node") addNode("service", "Servis");
     else if (id === "layout") runAutoLayout();
     else if (id === "fit") fitView();

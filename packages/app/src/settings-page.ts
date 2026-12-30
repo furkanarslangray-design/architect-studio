@@ -3,7 +3,7 @@ import { localeNames, t, type Locale } from "@architect-studio/core";
 import { appPage, localizeHtml } from "./ui-shell";
 
 const SETTINGS_BODY = `
-<div class="sr-only" aria-hidden="true" data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D14 D23 D29 D30"></div>
+<div class="sr-only" aria-hidden="true" data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D11 D12 D14 D23 D29 D30 D38 D39 D42 D43"></div>
 <div class="page-head">
   <div>
     <p class="label" data-i18n="page.settings.account">Hesap</p>
@@ -428,11 +428,11 @@ const SETTINGS_SCRIPT = `
       navigator.clipboard.writeText(token).then(function () {
         APP.showToast("Kopyalandı.", "success");
       }).catch(function () {
-        APP.showToast("Kopyalanamadı; anahtarı elle seçip kopyala.", "error");
+        APP.showToast("Kopyalanamadı; anahtarı elle seçip kopyala.", "error", "E500");
       });
       return;
     }
-    APP.showToast("Panoya erişim yok; anahtarı elle seçip kopyala.", "error");
+    APP.showToast("Panoya erişim yok; anahtarı elle seçip kopyala.", "error", "E403");
   }
 
   profileForm.addEventListener("submit", function (event) {
@@ -541,14 +541,14 @@ const SETTINGS_SCRIPT = `
         if (APP.handleUnauthorized(result)) return;
         if (!result.ok) {
           button.disabled = false;
-          APP.showToast(APP.errorText(result), "error");
+          APP.showToast(APP.errorText(result), "error", APP.errorCodeFor(result));
           return;
         }
         APP.showToast("API anahtarı iptal edildi.", "success");
         loadKeys();
       }).catch(function () {
         button.disabled = false;
-        APP.showToast("Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "error");
+        APP.showToast("Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "error", "E000");
       });
     });
   });
@@ -571,7 +571,7 @@ const SETTINGS_SCRIPT = `
         if (APP.handleUnauthorized(result)) return;
         if (!result.ok) {
           button.disabled = false;
-          APP.showToast(APP.errorText(result), "error");
+          APP.showToast(APP.errorText(result), "error", APP.errorCodeFor(result));
           return;
         }
         if (isCurrent) {
@@ -582,7 +582,7 @@ const SETTINGS_SCRIPT = `
         loadSessions();
       }).catch(function () {
         button.disabled = false;
-        APP.showToast("Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "error");
+        APP.showToast("Sunucuya ulaşılamadı. Ağı kontrol edip yeniden dene.", "error", "E000");
       });
     });
   });

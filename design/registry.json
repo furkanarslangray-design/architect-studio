@@ -559,6 +559,98 @@
       },
       "test": "işlem geri alınır ve ileri alınır, yığın 50 adımla sınırlı",
       "implemented": true
+    },
+    {
+      "id": "D38",
+      "title": "CAD mat arayüz jetonları",
+      "kind": "token",
+      "settings": {
+        "surface": "mat nötr koyu zümrüt",
+        "border": "1px",
+        "radius": "2-4px",
+        "motion": "100ms",
+        "glow": "yok",
+        "mono": "sayılar ve kod"
+      },
+      "test": "tokens.json mat palet, küçük yarıçap ve 100ms hareketi taşır; tokens.ts üretimiyle eşleşir",
+      "implemented": true
+    },
+    {
+      "id": "D39",
+      "title": "Sayfa komut paleti (Enter ile çalıştırma)",
+      "kind": "bilesen",
+      "settings": {
+        "shortcut": "Ctrl/Cmd+K",
+        "pages": [
+          "/workspace",
+          "/canvas",
+          "/hesap/plan",
+          "/hesap/ayarlar",
+          "/api/docs"
+        ],
+        "keys": "ok tuşları + Enter",
+        "filter": "yazarak süzme"
+      },
+      "test": "Ctrl+K paleti açar, yazınca süzer, Enter seçili komutu çalıştırır, Esc kapatır",
+      "implemented": true
+    },
+    {
+      "id": "D40",
+      "title": "Durum çubuğu canlı metrikler",
+      "kind": "bilesen",
+      "settings": {
+        "position": "alt durum çubuğu",
+        "metrics": [
+          "düğüm sayısı",
+          "doğrulama yüzdesi",
+          "tahmini token hedefi"
+        ],
+        "mono": true
+      },
+      "test": "durum çubuğu düğüm, doğrulama yüzdesi ve token hedefini canlı gösterir",
+      "implemented": true
+    },
+    {
+      "id": "D41",
+      "title": "Tuval kısayolları (Delete, Ctrl+S, Space+sürükle)",
+      "kind": "sayfa-ozelligi",
+      "settings": {
+        "delete": "Delete",
+        "save": "Ctrl/Cmd+S",
+        "pan": "Space + sürükle"
+      },
+      "test": "Delete seçileni siler, Ctrl+S kaydeder, Space basılıyken sürükleme tuvali kaydırır",
+      "implemented": true
+    },
+    {
+      "id": "D42",
+      "title": "Buton durumları (bekliyor/işleniyor/tamam/hata)",
+      "kind": "bilesen",
+      "settings": {
+        "states": [
+          "idle",
+          "busy",
+          "done",
+          "error"
+        ],
+        "attribute": "data-state",
+        "indicator": "küçük durum karesi"
+      },
+      "test": "kaydet, giriş ve form butonları data-state değerini işlem boyunca değiştirir",
+      "implemented": true
+    },
+    {
+      "id": "D43",
+      "title": "Tek kodlu hata bildirimi",
+      "kind": "bilesen",
+      "settings": {
+        "position": "sağ alt",
+        "format": "E402 · mesaj",
+        "stack": false,
+        "code": "teknik kod"
+      },
+      "test": "hata bildirimi sağ altta tek öğede teknik kodla görünür",
+      "implemented": true
     }
   ]
 }

@@ -143,6 +143,17 @@ const AUTH_SCRIPT = `
     if (result && result.data && (result.data.code === "invalid_email" || result.data.code === "email_taken")) {
       email.setAttribute("aria-invalid", "true");
     }
+    var techCodes = { invalid_credentials: "E401", email_taken: "E409", invalid_email: "E422", invalid_password: "E422", rate_limited: "E429", csrf_failed: "E403", network_error: "E000" };
+    var tech = techCodes[code] || (result && result.status ? (result.status >= 500 ? "E500" : "E" + result.status) : "E422");
+    submit.setAttribute("data-state", "error");
+    var notice = document.getElementById("toast");
+    if (notice) {
+      notice.textContent = tech + " · " + message;
+      notice.className = "toast error";
+      notice.hidden = false;
+      if (window.__toastTimer) clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(function () { notice.hidden = true; }, 6000);
+    }
   }
 
   function startCountdown(seconds) {
@@ -171,6 +182,8 @@ const AUTH_SCRIPT = `
     submit.textContent = busy
       ? (mode === "login" ? "Giriş yapılıyor…" : "Hesap açılıyor…")
       : (mode === "login" ? "Giriş yap" : "Kayıt ol");
+    submit.setAttribute("data-state", busy ? "busy" : "idle");
+    submit.setAttribute("aria-busy", busy ? "true" : "false");
   }
 
   function post(path) {
@@ -203,6 +216,7 @@ const AUTH_SCRIPT = `
         return;
       }
       hideError();
+      submit.setAttribute("data-state", "done");
       csrf = result.data.csrfToken || null;
       APP.redirect("/workspace");
     }).catch(function () {
@@ -255,7 +269,7 @@ ${SITE_HEAD_TAGS}<title>${loginTitle} — ${BRAND.pageTitle}</title>
 </style>
 <script>${THEME_BOOT_SCRIPT}</script>
 </head>
-<body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D12 D23 D29 D30">
+<body data-design="D01 D02 D03 D04 D05 D06 D07 D08 D09 D10 D12 D23 D29 D30 D38 D42 D43">
 <div class="bg-fx" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="spark"></span><span class="spark"></span><span class="spark"></span><span class="spark"></span></div>
 <header class="auth-top" data-design="D07">
   <a class="brand focus-ring" href="/giris" aria-label="${BRAND.name}">

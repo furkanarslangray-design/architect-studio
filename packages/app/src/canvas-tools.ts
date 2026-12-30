@@ -182,9 +182,9 @@ export function canvasToSvg(state: ToolState, title?: string): string {
       const label = esc(String(node.name || "").slice(0, 26));
       const kind = esc(node.props && node.props.role ? node.props.role : node.kind);
       return (
-        `<g><rect x="${p.x}" y="${p.y}" width="200" height="96" rx="16" fill="#10231D" stroke="#1E3D34" />` +
-        `<text x="${p.x + 16}" y="${p.y + 40}" fill="#E6F4EF" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600">${label}</text>` +
-        `<text x="${p.x + 16}" y="${p.y + 64}" fill="#93B4AA" font-family="Inter, system-ui, sans-serif" font-size="11">${kind}</text></g>`
+        `<g><rect x="${p.x}" y="${p.y}" width="200" height="96" rx="4" fill="#111615" stroke="#222A27" />` +
+        `<text x="${p.x + 16}" y="${p.y + 40}" fill="#E2E8E5" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600">${label}</text>` +
+        `<text x="${p.x + 16}" y="${p.y + 64}" fill="#98A59F" font-family="Inter, system-ui, sans-serif" font-size="11">${kind}</text></g>`
       );
     })
     .join("");
@@ -192,7 +192,7 @@ export function canvasToSvg(state: ToolState, title?: string): string {
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
-    `${heading}<rect width="${width}" height="${height}" fill="#06120F" />${lines}${boxes}</svg>\n`
+    `${heading}<rect width="${width}" height="${height}" fill="#0A0D0C" />${lines}${boxes}</svg>\n`
   );
 }
 

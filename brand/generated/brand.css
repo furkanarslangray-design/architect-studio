@@ -1,8 +1,8 @@
 :root {
-  --brand-bg: #06120F;
-  --brand-surface: #10231D;
-  --brand-border: #1E3D34;
+  --brand-bg: #0A0D0C;
+  --brand-surface: #111615;
+  --brand-border: #222A27;
   --brand-accent: #5EEAD4;
-  --brand-text: #E6F4F1;
-  --brand-muted: #93B4AC;
+  --brand-text: #E2E8E5;
+  --brand-muted: #98A59F;
 }
