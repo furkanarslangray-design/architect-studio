@@ -51,4 +51,4 @@ for (const [file, content] of outputs) {
   }
 }
 if (check && stale > 0) process.exit(1);
-console.log(check ? "brand: up to date" : `brand: generated ${outputs.length} files for ${brand.name}`);
+console.log(check ? "brand: up to date" : `brand: generated ${outputs.length} files`);
