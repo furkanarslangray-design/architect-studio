@@ -14,5 +14,6 @@ const preview = await fetch(`${base}/api/preview`, {
   body: JSON.stringify({ state, demo: true, locale: "en" }),
 });
 const body = await preview.json();
-console.log("preview", preview.status, "files:", body.files?.length ?? 0, "summary:", safe(JSON.stringify(body.summary ?? body.error)));
+const files = Array.isArray(body.files) ? body.files.length : 0;
+console.log("preview", Number(preview.status), "files:", files, "result:", preview.ok ? "ok" : "error");
 if (!preview.ok) process.exit(1);
